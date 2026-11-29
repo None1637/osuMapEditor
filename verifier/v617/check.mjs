@@ -15,7 +15,7 @@ ok(!sidecar.includes('TempoUseQuickAlgorithm'), '侧车保留 v600 默认 Tempo 
 ok(sidecar.includes('requestId, ok = true, rate, seconds'), 'play-ack 附实际起播秒数与流 id (v619)');
 ok(!audio.includes('killSidecar'), '主进程 BASS 生命周期未恢复 v601 的超时终止逻辑');
 ok(store.includes('this.clock.heardNowMs()') && !store.includes('bassAudiblePositionMs'), '无后续 Available 动态缓冲补偿');
-ok(bridge.includes('onBassPosition') && preload.includes('onBassPosition'), 'v619 轻量 BASS 位置订阅桥接完整');
+ok(bridge.includes('bassPosition()') && preload.includes('bassPosition:'), 'v625 按需位置查询桥接完整');
 ok(store.includes("rel == null || serverRoot === 'external'"), '保留 v611 Songs 外谱面音频路径支持');
 ok(!fs.existsSync(path.join(root, 'native/LazerAudioProbe')) && !fs.existsSync(path.join(root, 'src/osu/clock/bassPosition.ts')), '后续慢放专用探针与补偿代码已移除');
 console.log(failures ? `VERIFIER_V617_FAILED: ${failures}` : 'VERIFIER_V617_ALL_TESTS_PASSED');

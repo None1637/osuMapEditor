@@ -8,10 +8,10 @@ const sidecar = fs.readFileSync(path.join(root, 'native/BassAudioSidecar/Program
 const store = fs.readFileSync(path.join(root, 'src/osu/store.ts'), 'utf8');
 let failures = 0;
 const ok = (cond, msg) => { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); };
-ok(sidecar.includes('}, null, 0, 50)') && sidecar.includes('now - lastBufferSampleMs >= 1000'), '50ms 轻量位置事件, Available 仅每秒校准 (v620)');
-ok(store.includes('msg.requestId !== this.bassRequestId'), '旧流位置事件被丢弃');
-ok(store.includes('this.clock.onStartedAtCtxTime(this.actx.currentTime, msg.seconds * 1000 - bufferMs)'), 'hitsound 的 AudioClock 使用 BASS 可闻位置 (v620)');
-ok(store.includes('p.seconds * 1000 - p.bufferMs + (performance.now() - p.atMs) * this.playbackRate'), '时间轴由 BASS 可闻位置推进 (v620)');
+ok(!sidecar.includes('positionTimer') && store.includes('startBassPositionPolling'), '侧车无位置定时器, 渲染端按需查询 BASS 流位置 (v625)');
+ok(store.includes('gen !== this.bassGen') && store.includes('startBassPositionPolling'), '旧流查询经 bassGen 丢弃 (v625)');
+ok(store.includes('this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000)'), 'hitsound 的 AudioClock 使用 BASS 流位置 (v625)');
+ok(store.includes('p.seconds * 1000 + (performance.now() - p.atMs) * this.playbackRate'), '时间轴由 BASS 原始位置推进 (v624)');
 ok(store.includes('const bassPosition = this.bassActive ? this.positionMs() : null'), '暂停保留 BASS 位置');
 
 const port = 9561, sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -51,7 +51,7 @@ try {
   const sync = await evalJs(`(() => { const s = window.__osuStore; return { bass: s.bassActive, sync: s.bassSync, now: performance.now(), current: s.positionMs(), clockRaw: s.clock.rawNowMs() }; })()`);
   ok(sync.bass && sync.sync, `25% BASS 唯一时间源运行 (${JSON.stringify(sync)})`);
   if (sync.sync) {
-    const expected = sync.sync.seconds * 1000 - sync.sync.bufferMs + (sync.now - sync.sync.atMs) * 0.25;
+    const expected = sync.sync.seconds * 1000 + (sync.now - sync.sync.atMs) * 0.25;
     ok(Math.abs(sync.current - expected) < 20, `时间轴与 BASS 位置差 <20ms (${(sync.current - expected).toFixed(1)}ms)`);
     ok(Math.abs(sync.clockRaw - expected) < 20, `hitsound 时钟与 BASS 位置差 <20ms (${(sync.clockRaw - expected).toFixed(1)}ms)`);
   }

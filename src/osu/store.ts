@@ -20,7 +20,7 @@ import { defaultNewPoint, effectivePointAt, activePointAt, snapTimeToRedBeat, me
 import { resnapSliderLength, snapPlacementTime, placementLength, pendingSliderTimeline, sliderLengthSnapDivisor, snapSliderLength, parseBSplineType, resolveSliderCurveType, splitSliderAtAnchors, deleteSliderPoints } from './sliderPath'; // v156: 重新计算滑条长度; v357: 粘贴锚点节拍吸附; v364: 调试暴露吸附纯函数; v388: 选中集 B4 判定; v409: 锚点处分割; v424: 批量删锚点; v490: 锚点粘贴改建新滑条 (v408 插入管线引用随之移除)
 import { sliderVelocityAt, svPointAt } from './parser'; // v366: 调试暴露 (SV 绿线边界验证)
 import { snapshotNodes, withRedPartners, transformNodesFromSnapshot, nodeSelectionEquals } from './nodeSelection';
-import { lockDistanceAfterTransform } from './spacing'; // v583 // v304: F08 节点选区快捷键变换; v462: 无差别 emit 守卫
+import { lockDistanceAfterTransform, lockDistancesAfterReverse } from './spacing'; // v583/v621 // v304: F08 节点选区快捷键变换; v462: 无差别 emit 守卫
 import { setDisplayFlag as applyDisplayFlag, setDisplayNumber as applyDisplayNumber, setDisplayString as applyDisplayString, type BoolDisplayKey, type DisplaySettings, type StrDisplayKey } from './displaySettings'; // v132: 显示设置
 import { setEditorPref as applyEditorPref, type EditorPrefKey } from './editorPrefs'; // v381: 通用编辑器偏好
 import { setVolume as applyVolume, musicGain, effectsGain, type VolumeSettings } from './volumeSettings'; // v144: 音量设置
@@ -410,11 +410,13 @@ class EditorStore {
   private bassEndTimer: ReturnType<typeof setTimeout> | null = null;
   private bassUnavailable = false;
   bassActive = false;
-  bassSync: { seconds: number; bufferMs: number; atMs: number } | null = null; // v620: BASS 位置与同点输出缓冲
-  private nativeBassPosition: { seconds: number; bufferMs: number; atMs: number } | null = null;
-  private bassBufferMs: number | null = null;
+  bassSync: { seconds: number; atMs: number } | null = null; // v624: BASS 原始位置时间源, 禁止校准
+  private nativeBassPosition: { seconds: number; atMs: number } | null = null;
   private bassVisualMs: number | null = null;
-  private bassRequestId: number | null = null;
+  private bassPositionTimer: ReturnType<typeof setInterval> | null = null;
+  private bassPositionPending = false;
+  private bassPaused = false; // v623: 原生暂停流可恢复
+  debugBassCalls = { play: 0, resume: 0, pause: 0, stop: 0 }; // v623: 快速暂停回归诊断
   private clock: AudioClock | null = null;
   private scheduler: HitSoundScheduler | null = null;
   private hitBuffers = new Map<string, AudioBuffer>(); // stem(如 "soft-hitnormal") -> 谱面自定义采样
@@ -605,19 +607,23 @@ class EditorStore {
   cursorOsu: { x: number; y: number } | null = null;
   private listeners = new Set<() => void>();
 
-  constructor() {
-    getElectronAPI()?.onBassPosition(msg => {
-      if (!this.bassActive || this.bassRequestId === null || msg.requestId !== this.bassRequestId || !this.actx || !this.clock) return;
-      // v620: 缓冲每秒校准一次, EMA 只抑制估算波动; 音乐/时间轴/音效统一用可闻位置
-      if (Number.isFinite(msg.bufferMs)) {
-        const next = Math.max(0, msg.bufferMs!);
-        this.bassBufferMs = this.bassBufferMs === null ? next : this.bassBufferMs + (next - this.bassBufferMs) * 0.2;
-      }
-      const bufferMs = this.bassBufferMs ?? 0;
-      this.clock.onStartedAtCtxTime(this.actx.currentTime, msg.seconds * 1000 - bufferMs);
-      this.nativeBassPosition = { seconds: msg.seconds, bufferMs, atMs: performance.now() };
-      this.bassSync = { ...this.nativeBassPosition };
-    });
+  private startBassPositionPolling(gen: number) {
+    if (this.bassPositionTimer) clearInterval(this.bassPositionTimer);
+    const api = getElectronAPI();
+    if (!api) return;
+    const tick = async () => {
+      if (this.bassPositionPending || gen !== this.bassGen || !this.bassActive || !this.actx || !this.clock) return;
+      this.bassPositionPending = true;
+      try {
+        const r = await api.bassPosition();
+        if (gen !== this.bassGen || !this.bassActive || !this.actx || !this.clock || typeof r.seconds !== 'number') return;
+        this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000);
+        this.nativeBassPosition = { seconds: r.seconds, atMs: performance.now() };
+        this.bassSync = { ...this.nativeBassPosition };
+      } finally { this.bassPositionPending = false; }
+    };
+    void tick();
+    this.bassPositionTimer = setInterval(() => { void tick(); }, 50);
   }
 
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
@@ -856,10 +862,7 @@ class EditorStore {
     if (!api || !this.beatmap || !this.audioBuffer || !this.audioUrl || this.bassUnavailable) return false;
     const gen = ++this.bassGen;
     if (this.bassEndTimer) clearTimeout(this.bassEndTimer);
-    this.nativeBassPosition = null;
-    this.bassBufferMs = null;
-    this.bassVisualMs = null;
-    this.bassRequestId = null;
+    if (this.bassPositionTimer) { clearInterval(this.bassPositionTimer); this.bassPositionTimer = null; }
     this.bassActive = true;
     const fail = () => {
       if (gen !== this.bassGen) return;
@@ -867,32 +870,50 @@ class EditorStore {
       this.bassUnavailable = true; // 防止侧车缺失时在 pause/play 间无限重试
       if (this.playing) { this.pause(); this.play(); }
     };
-    void (async () => {
-      let audioData: ArrayBuffer | undefined;
-      if (rel == null || serverRoot === 'external') {
-        // v611: Songs 外谱面也按原始字节交给 BASS, 避免误拼到 Songs 根目录
-        const res = await fetch(this.audioUrl!); // 非曲库来源: 主进程按原始字节落临时文件
-        if (!res.ok) throw new Error(`audio read failed: ${res.status}`);
-        audioData = await res.arrayBuffer();
-      }
-      if (gen !== this.bassGen) return;
-      const r = await api.bassPlay({
-        folderRel: rel ?? null, audioFilename: this.beatmap!.general.audioFilename, audioData,
-        offset, rate: this.playbackRate, volume: musicGain(),
-      });
-      if (!r.ok) fail();
-      else if (this.clock && this.actx && typeof r.seconds === 'number') {
-        // v620: 起播即锚定可闻位置, 后续 position 继续共用该时间源
-        this.bassRequestId = r.requestId ?? null;
-        this.bassBufferMs = Math.max(0, r.bufferMs ?? 0);
-        this.nativeBassPosition = { seconds: r.seconds, bufferMs: this.bassBufferMs, atMs: performance.now() };
+    if (this.bassPaused) {
+      // v623: 原生暂停恢复 — 不重建文件/Tempo 流，保留原位置与流状态
+      this.debugBassCalls.resume++;
+      this.bassPaused = false;
+      this.nativeBassPosition = null; this.bassVisualMs = null;
+      void (async () => {
+        const r = await api.bassResume();
+        if (!r.ok) { fail(); return; }
+        if (gen !== this.bassGen || !this.clock || !this.actx || typeof r.seconds !== 'number') return;
+        this.nativeBassPosition = { seconds: r.seconds, atMs: performance.now() };
         this.bassSync = { ...this.nativeBassPosition };
-        this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000 - this.bassBufferMs);
-        this.rebuildEventsIfDirty();
-        this.scheduler?.resync();
-        this.resyncLoops();
-      }
-    })().catch(fail);
+        this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000);
+        this.rebuildEventsIfDirty(); this.scheduler?.resync(); this.resyncLoops();
+        this.startBassPositionPolling(gen);
+      })().catch(fail);
+    } else {
+      this.debugBassCalls.play++;
+      this.nativeBassPosition = null; this.bassVisualMs = null;
+
+      void (async () => {
+        let audioData: ArrayBuffer | undefined;
+        if (rel == null || serverRoot === 'external') {
+          // v611: Songs 外谱面也按原始字节交给 BASS, 避免误拼到 Songs 根目录
+          const res = await fetch(this.audioUrl!); // 非曲库来源: 主进程按原始字节落临时文件
+          if (!res.ok) throw new Error(`audio read failed: ${res.status}`);
+          audioData = await res.arrayBuffer();
+        }
+        if (gen !== this.bassGen) return;
+        const r = await api.bassPlay({
+          folderRel: rel ?? null, audioFilename: this.beatmap!.general.audioFilename, audioData,
+          offset, rate: this.playbackRate, volume: musicGain(),
+        });
+        if (!r.ok) fail();
+        else if (this.clock && this.actx && typeof r.seconds === 'number') {
+            this.nativeBassPosition = { seconds: r.seconds, atMs: performance.now() };
+          this.bassSync = { ...this.nativeBassPosition };
+          this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000);
+          this.rebuildEventsIfDirty();
+          this.scheduler?.resync();
+          this.resyncLoops();
+          this.startBassPositionPolling(gen);
+        }
+      })().catch(fail);
+    }
     this.bassEndTimer = setTimeout(() => {
       if (gen !== this.bassGen) return;
       this.bassEndTimer = null; this.bassActive = false; this.playing = false;
@@ -901,16 +922,25 @@ class EditorStore {
     return true;
   }
 
-  private stopBass() {
+  private stopBass(pauseOnly = false) {
     this.bassGen++;
     if (this.bassEndTimer) { clearTimeout(this.bassEndTimer); this.bassEndTimer = null; }
-    if (this.bassActive) void getElectronAPI()?.bassStop();
+    if (pauseOnly && (this.bassActive || this.bassPaused)) {
+      this.bassPaused = true; // v623: 仅用户暂停时保留原生流
+      this.debugBassCalls.pause++;
+      void getElectronAPI()?.bassPause();
+    } else {
+      this.debugBassCalls.stop++;
+      // v631: 原生暂停后 bassActive=false，但旧流仍存在；销毁时也必须覆盖暂停流。
+      if (this.bassActive || this.bassPaused) void getElectronAPI()?.bassStop();
+      this.bassPaused = false;
+    }
     this.bassActive = false;
+    if (this.bassPositionTimer) { clearInterval(this.bassPositionTimer); this.bassPositionTimer = null; }
+    this.bassPositionPending = false;
     this.bassSync = null;
     this.nativeBassPosition = null;
-    this.bassBufferMs = null;
     this.bassVisualMs = null;
-    this.bassRequestId = null;
   }
 
   // 调试: 最近排程的 hitsound 记录 (排查"音效不对"类问题用, 上限 300 条)
@@ -1069,8 +1099,8 @@ class EditorStore {
     this.ensureDefaultSamples();
   }
 
-  private stopSource() {
-    this.stopBass(); // v599: 暂停/换谱/重建支路时同步停止原生 BASS 音乐
+  private stopSource(pauseOnly = false) {
+    this.stopBass(pauseOnly); // v623: 用户暂停保留原生流; 换谱/重建仍销毁
     if (this.source) { try { this.source.onended = null; this.source.stop(); } catch { /* noop */ } this.source = null; }
     if (this.sourceGain) { try { this.sourceGain.disconnect(); } catch { /* noop */ } this.sourceGain = null; } // v216
     if (this.tempoEndTimer) { clearTimeout(this.tempoEndTimer); this.tempoEndTimer = null; }
@@ -1228,13 +1258,16 @@ class EditorStore {
       let h: number;
       if (this.bassActive && this.nativeBassPosition) {
         const p = this.nativeBassPosition;
-        const raw = p.seconds * 1000 - p.bufferMs + (performance.now() - p.atMs) * this.playbackRate; // v620: 统一可闻位置
+        const raw = p.seconds * 1000 + (performance.now() - p.atMs) * this.playbackRate;
         if (this.bassVisualMs === null || raw > this.bassVisualMs) this.bassVisualMs = raw;
         h = this.bassVisualMs;
       } else h = this.clock.heardNowMs();
       if (this.resumeFloorMs !== null) {
-        if (h < this.resumeFloorMs) return this.resumeFloorMs;
-        this.resumeFloorMs = null;
+        if (this.bassActive) this.resumeFloorMs = null;
+        else {
+          if (h < this.resumeFloorMs) return this.resumeFloorMs;
+          this.resumeFloorMs = null;
+        }
       }
       return h;
     }
@@ -2473,7 +2506,7 @@ class EditorStore {
     if (objs.length === 1 && objs[0].type !== 'slider') return; // lazer CanReverse: 选中 >1 或任一滑条
     this.pushUndo();
     const changed = new Set(reverseSelection(bm, objs));
-    if (this.distanceLock) for (const s of lockDistanceAfterTransform(bm, objs)) changed.add(s); // v583
+    if (this.distanceLock) for (const s of lockDistancesAfterReverse(bm, objs)) changed.add(s); // v621: 选区内部也逐件校正
     for (const s of changed) invalidatePath(s.id);
     bm.hitObjects.sort((a, b) => a.time - b.time);
     this.transformSeq++; // v613/v614
@@ -2651,9 +2684,11 @@ class EditorStore {
   seek(t: number) {
     this.resetWheelGesture(); // v514: 显式 seek 取消尚未补发的滚轮余量
     t = Math.max(0, t);
-    if (this.playing) {
-      // 播放中seek: 先暂停(避免位置被回放), 重启 source 重新锚定时钟
-      this.pause();
+    const resume = this.playing;
+    if (resume) this.pause();
+    // v631: seek 必须重建目标位置的原生流，不能沿用普通暂停后的 resume。
+    if (this.bassPaused) this.stopSource();
+    if (resume) {
       this.currentTime = t;
       this.play();
       return;
@@ -2889,7 +2924,7 @@ class EditorStore {
       this.audio?.pause(); // v509: 从 HTML 慢放兜底切回时不得留下第二路声音
       const clock = this.ensureClock();
       this.actx!.resume().catch(() => { });
-      this.stopSource();
+      this.stopSource(this.bassPaused); // v623: 从原生暂停恢复时保留流, 其他重建照常清理
       const offset0 = this.currentTime / 1000;
       if (offset0 >= this.audioBuffer.duration) { this.playing = false; this.emit(); return; }
       // v251: 采样网格吸附 (机制见 seekWhilePlaying) — 引擎重建 (含变速重启) 同样保证
@@ -3008,7 +3043,7 @@ class EditorStore {
     this.resumeFloorMs = null; // v261: 暂停即失效 (下次 play 重新记录)
     this.playing = false;
     this.htmlAudioActive = false; // v509: 必须先取回 <audio> 位置再清标志
-    this.stopSource();
+    this.stopSource(true); // v623: 用户暂停走原生 pause/resume, 不重建慢放流
     this.stopSlideLoops();
     this.audio?.pause();
     this.emit();
@@ -3025,9 +3060,11 @@ class EditorStore {
       ((!this.rateAdjustPitch && this.tempoActive && this.tempoNode) ||
         (this.rateAdjustPitch && this.rateActive && this.rateNode));
     this.playbackRate = rate;
+    // v631: 倍率属于流属性；即使当前暂停，也不能在下次播放时恢复旧倍率的原生流。
+    if (this.bassPaused) this.stopSource();
     if (this.playing) {
       if (seamless) this.seekWhilePlaying(this.positionMs());
-      else { this.pause(); this.play(); }
+      else { this.pause(); this.stopSource(); this.play(); }
     }
     this.emit();
   }
@@ -3038,6 +3075,7 @@ class EditorStore {
   setRateAdjustPitch(v: boolean) {
     if (this.rateAdjustPitch === v) return;
     this.rateAdjustPitch = v;
+    if (this.bassPaused) this.stopSource(); // v631: 模式变化同样不得恢复旧原生流
     // 变速引擎按模式预热 (v382: 变调=sinc 重采样, 不变调=signalsmith)
     // v447: 模式互斥 — 预热目标引擎前销毁另一引擎 (并存 = 双倍 PCM 常驻, 实测 +48MB/130s@48k)
     if (this.audioBuffer) { if (v) { this.destroyTempoNode(); this.ensureRateNode(); } else { this.destroyRateNode(); this.ensureTempoNode(); } }
@@ -3047,6 +3085,7 @@ class EditorStore {
     }
     if (this.playing && this.playbackRate !== 1) {
       this.pause();
+      this.stopSource();
       this.play();
     }
     this.emit();

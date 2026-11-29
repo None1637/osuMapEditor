@@ -8,10 +8,10 @@ const sidecar = fs.readFileSync(path.join(root, 'native/BassAudioSidecar/Program
 const store = fs.readFileSync(path.join(root, 'src/osu/store.ts'), 'utf8');
 let failures = 0;
 const ok = (cond, msg) => { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); };
-ok(sidecar.includes('}, null, 0, 50)') && sidecar.includes('now - lastBufferSampleMs >= 1000'), '50ms 轻量位置事件, Available 仅每秒校准');
-ok(store.includes('msg.requestId !== this.bassRequestId'), '旧流位置事件被丢弃');
-ok(store.includes('this.clock.onStartedAtCtxTime(this.actx.currentTime, msg.seconds * 1000 - bufferMs)'), 'hitsound 的 AudioClock 使用 BASS 可闻位置');
-ok(store.includes('p.seconds * 1000 - p.bufferMs + (performance.now() - p.atMs) * this.playbackRate'), '时间轴由 BASS 可闻位置推进');
+ok(!sidecar.includes('positionTimer') && store.includes('startBassPositionPolling'), '侧车无位置定时器, 渲染端按需查询 BASS 流位置 (v625)');
+ok(store.includes('gen !== this.bassGen') && store.includes('startBassPositionPolling'), '旧流查询经 bassGen 丢弃 (v625)');
+ok(store.includes('this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000)'), 'hitsound 的 AudioClock 使用 BASS 流位置 (v625)');
+ok(store.includes('p.seconds * 1000 + (performance.now() - p.atMs) * this.playbackRate'), '时间轴由 BASS 原始位置推进 (v624)');
 ok(store.includes('const bassPosition = this.bassActive ? this.positionMs() : null'), '暂停保留 BASS 位置');
 
 const port = 9562, sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -51,7 +51,7 @@ try {
   const sync = await evalJs(`(() => { const s = window.__osuStore; return { bass: s.bassActive, sync: s.bassSync, now: performance.now(), current: s.positionMs(), clockRaw: s.clock.rawNowMs() }; })()`);
   ok(sync.bass && sync.sync, `25% BASS 唯一时间源运行 (${JSON.stringify(sync)})`);
   if (sync.sync) {
-    const expected = sync.sync.seconds * 1000 - sync.sync.bufferMs + (sync.now - sync.sync.atMs) * 0.25;
+    const expected = sync.sync.seconds * 1000 + (sync.now - sync.sync.atMs) * 0.25;
     ok(Math.abs(sync.current - expected) < 20, `时间轴与 BASS 位置差 <20ms (${(sync.current - expected).toFixed(1)}ms)`);
     ok(Math.abs(sync.clockRaw - expected) < 20, `hitsound 时钟与 BASS 位置差 <20ms (${(sync.clockRaw - expected).toFixed(1)}ms)`);
   }
@@ -64,12 +64,17 @@ try {
     }
     intervals.shift(); positions.shift();
     const sorted = [...intervals].sort((a,b) => a-b);
-    let maxBack = 0;
-    for (let i = 1; i < positions.length; i++) maxBack = Math.max(maxBack, positions[i-1] - positions[i]);
-    return { avg: intervals.reduce((a,b) => a+b, 0) / intervals.length, p95: sorted[Math.floor(sorted.length*.95)], maxBack };
+    let maxBack = 0, maxJump = 0, zero = 0, maxZero = 0;
+    for (let i = 1; i < positions.length; i++) {
+      const d = positions[i] - positions[i-1];
+      maxBack = Math.max(maxBack, -d); maxJump = Math.max(maxJump, d);
+      if (Math.abs(d) < 0.01) { zero++; maxZero = Math.max(maxZero, zero); } else zero = 0;
+    }
+    return { avg: intervals.reduce((a,b) => a+b, 0) / intervals.length, p95: sorted[Math.floor(sorted.length*.95)], maxBack, maxJump, maxZero };
   })()`);
   ok(perf.avg < 12 && perf.p95 < 25, `25% 帧耗时正常 avg=${perf.avg.toFixed(2)}ms p95=${perf.p95.toFixed(2)}ms`);
   ok(perf.maxBack <= 0.01, `播放位置无回退 (${perf.maxBack}ms)`);
+  ok(perf.maxZero <= 12 && perf.maxJump < 25, `时间轴连续推进, 允许一次位置查询量化间隔 (最长零推进 ${perf.maxZero} 帧, 最大前进 ${perf.maxJump.toFixed(2)}ms)`);
   const paused = await evalJs(`(() => { const s = window.__osuStore, before = s.positionMs(); s.pause(); return { before, paused: s.currentTime }; })()`);
   ok(Math.abs(paused.before - paused.paused) < 20, `暂停保留 BASS 位置 (${(paused.paused - paused.before).toFixed(1)}ms)`);
   await sleep(100); await evalJs('window.__osuStore.play()'); await sleep(300);

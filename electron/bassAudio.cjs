@@ -4,11 +4,12 @@ const path = require("node:path")
 const { spawn } = require("node:child_process")
 const crypto = require("node:crypto")
 
-function createBassAudio(app, readSettings, onPosition) {
+function createBassAudio(app, readSettings) {
   let proc = null
   let readyPromise = null
   let stdout = ""
   let ackQueue = []
+  let positionQueue = []
   let playSeq = 0
 
   const exePath = () => app.isPackaged
@@ -38,11 +39,14 @@ function createBassAudio(app, readSettings, onPosition) {
           try { msg = JSON.parse(line) } catch { continue }
           if (msg.type === "ready") { clearTimeout(timer); resolve(); }
           if (msg.type === "init-error") { clearTimeout(timer); reject(new Error(msg.error)); }
+          if (msg.type === "position") {
+            const i = positionQueue.findIndex(x => x.id === msg.requestId)
+            if (i >= 0) positionQueue.splice(i, 1)[0].resolve(msg)
+          }
           if (msg.type === "play-ack") {
             const i = ackQueue.findIndex(x => x.id === msg.requestId)
             if (i >= 0) ackQueue.splice(i, 1)[0].resolve(msg)
           }
-          if (msg.type === "position") onPosition?.(msg) // v619
         }
       }
       proc.stdout.on("data", onData)
@@ -92,10 +96,39 @@ function createBassAudio(app, readSettings, onPosition) {
     } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) } }
   }
 
+  async function position() {
+    try {
+      await ensureReady()
+      return await new Promise((resolve, reject) => {
+        const requestId = ++playSeq
+        const timer = setTimeout(() => {
+          positionQueue = positionQueue.filter(x => x.timer !== timer)
+          resolve({ ok: false, error: "BASS position timeout" })
+        }, 2000)
+        positionQueue.push({ id: requestId, timer, resolve: msg => { clearTimeout(timer); resolve(msg) }, reject: e => { clearTimeout(timer); reject(e) } })
+        proc.stdin.write(JSON.stringify({ type: "position", requestId }) + "\n")
+      })
+    } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) } }
+  }
+  function pause() { if (proc) proc.stdin.write(JSON.stringify({ type: "pause" }) + "\n") } // v623
+  async function resume() {
+    try {
+      await ensureReady()
+      return await new Promise((resolve, reject) => {
+        const requestId = ++playSeq
+        const timer = setTimeout(() => {
+          ackQueue = ackQueue.filter(x => x.timer !== timer)
+          resolve({ ok: false, error: "BASS resume timeout" })
+        }, 8000)
+        ackQueue.push({ id: requestId, timer, resolve: msg => { clearTimeout(timer); resolve(msg) }, reject: e => { clearTimeout(timer); reject(e) } })
+        proc.stdin.write(JSON.stringify({ type: "resume", requestId }) + "\n")
+      })
+    } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) } }
+  }
   function stop() { if (proc) proc.stdin.write(JSON.stringify({ type: "stop" }) + "\n") }
   function volume(value) { if (proc) proc.stdin.write(JSON.stringify({ type: "volume", volume: value }) + "\n") }
   function dispose() { if (proc) { try { proc.stdin.write(JSON.stringify({ type: "shutdown" }) + "\n"); proc.kill(); } catch { /* noop */ } } proc = null; readyPromise = null; rejectAcks(new Error("BASS disposed")) }
-  return { play, stop, volume, dispose }
+  return { play, pause, resume, position, stop, volume, dispose }
 }
 
 module.exports = { createBassAudio }

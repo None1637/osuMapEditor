@@ -82,11 +82,12 @@ export interface ElectronAPI {
   /** v493: 系统浏览器打开 https 链接 (确认更新后打开 release 页) */
   openExternal(url: string): Promise<boolean>;
   /** v599: 原生 BASS Tempo 播放; ok=false 时调用方回退 Web Audio */
-  bassPlay(payload: BassPlayPayload): Promise<{ ok: boolean; error?: string; requestId?: number; seconds?: number; bufferMs?: number }>;
+  bassPlay(payload: BassPlayPayload): Promise<{ ok: boolean; error?: string; requestId?: number; seconds?: number }>;
+  bassPause(): Promise<boolean>; // v623: 原生暂停, 保留流
+  bassResume(): Promise<{ ok: boolean; error?: string; requestId?: number; seconds?: number }>;
   bassStop(): Promise<boolean>;
   bassVolume(value: number): Promise<boolean>;
-  /** v619/v620: BASS 时间源与实际输出缓冲; requestId 用于隔离旧流 */
-  onBassPosition(cb: (msg: { requestId?: number; seconds: number; bufferMs?: number }) => void): () => void;
+  bassPosition(): Promise<{ requestId?: number; seconds?: number; ok?: boolean; error?: string }>;
 }
 
 export interface BassPlayPayload {

@@ -65,11 +65,9 @@ contextBridge.exposeInMainWorld("osuEditor", {
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
   // v599: 原生 BASS Tempo 音乐通道
   bassPlay: (payload) => ipcRenderer.invoke("bass-play", payload),
+  bassPause: () => ipcRenderer.invoke("bass-pause"), // v623
+  bassResume: () => ipcRenderer.invoke("bass-resume"),
   bassStop: () => ipcRenderer.invoke("bass-stop"),
   bassVolume: (value) => ipcRenderer.invoke("bass-volume", value),
-  onBassPosition: (cb) => {
-    const listener = (_e, msg) => cb(msg)
-    ipcRenderer.on("bass-position", listener)
-    return () => ipcRenderer.removeListener("bass-position", listener)
-  },
+  bassPosition: () => ipcRenderer.invoke("bass-position"),
 })

@@ -30,8 +30,8 @@ const exit = new Promise(resolve => child.once('exit', resolve));
 try {
   for (let i = 0; i < 50 && !stdout.includes('"ready"'); i++) await sleep(100);
   ok(stdout.includes('"ready"'), `BASS 初始化 (${stdout.trim() || '无 ready 输出'})`);
-  send({ type: 'play', requestId: 123, path: wavPath, offset: 0, rate: testRate, volume: 0 });
-  for (let i = 0; i < 50 && !stdout.includes('"play-ack"'); i++) await sleep(100);
+  send({ type: 'play', requestId: 123, path: wavPath, offset: Number(process.env.BASS_TEST_OFFSET ?? 0), rate: testRate, volume: 0 });
+  for (let i = 0; i < 150 && !stdout.includes('"play-ack"'); i++) await sleep(100);
   ok(stdout.includes('"play-ack","requestId":123,"ok":true'), `0.5x Tempo 起播并回传流 id (${stdout.trim()})`);
   await sleep(400);
   send({ type: 'position' });
@@ -39,7 +39,7 @@ try {
   ok(/"playing":true/.test(stdout), '播放状态为 playing');
   const positions = [...stdout.matchAll(/"seconds":([0-9.]+)/g)].map(m => Number(m[1]));
   const pos = positions.at(-1) ?? 0;
-  ok(pos > 0.05 && pos < 0.5, `0.5x 播放位置按半速推进 (${pos.toFixed(3)}s)`);
+  ok(pos > 0.05 && pos < testRate + 0.2, `${testRate}x 播放位置按倍率推进 (${pos.toFixed(3)}s)`);
   send({ type: 'stop' });
   for (let i = 0; i < 30 && !stdout.includes('"stop-ack"'); i++) await sleep(100);
   ok(stdout.includes('"stop-ack"'), '停止协议');

@@ -11,7 +11,7 @@ const { createBassAudio } = require("./bassAudio.cjs") // v599
 let win = null
 // v611: 当前显式打开的 Songs 外谱面目录; 仅在未保存确认通过后由渲染端注册
 let externalBeatmapDir = null
-const bassAudio = createBassAudio(app, readSettings, msg => win?.webContents.send("bass-position", msg)) // v619
+const bassAudio = createBassAudio(app, readSettings)
 // 端点逻辑与 vite 中间件共用 (ESM 模块, 由 main() 动态 import 后赋值; createServer 闭包请求时才解引用)
 let handleLocalFs = null
 // v77: 最近难度列表维护 (ESM 纯函数, main() 动态 import)
@@ -122,6 +122,9 @@ ipcMain.handle("get-settings", () => {
 
 // v599: 原生 BASS Tempo 音乐通道 (文件路径只在主进程解析, 渲染端不接触绝对路径)
 ipcMain.handle("bass-play", (_e, payload) => bassAudio.play(payload))
+ipcMain.handle("bass-pause", () => { bassAudio.pause(); return true }) // v623
+ipcMain.handle("bass-resume", () => bassAudio.resume())
+ipcMain.handle("bass-position", () => bassAudio.position())
 ipcMain.handle("bass-stop", () => { bassAudio.stop(); return true })
 ipcMain.handle("bass-volume", (_e, value) => { bassAudio.volume(value); return true })
 

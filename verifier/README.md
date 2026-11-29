@@ -6295,3 +6295,76 @@
 - 起播和每 1000ms 读取实际 Available + 设备延迟并换算谱面 ms; 其余 50ms 位置包仍只读 ChannelGetPosition, 避免高频卡顿。
 - 时间轴和 hitsound 的 AudioClock 均改为 seconds-bufferMs+rate×elapsed; 缓冲 EMA 平滑、位置单调, 不写死 300ms。
 - 验证: v620 25% 同步/性能/暂停恢复, v599/v600/v617-v619 回归及构建; 本机起播缓冲实测约 206ms, 仍不包含声卡回环录音。
+
+## v621 — 多选反转后逐件恢复锁定间距
+- 根因: v583 的 lockDistanceAfterTransform 只校正新时间首件, 其他选中物件仅共用小delta, 选区内部相邻间距在 Ctrl+G 后失配。
+- 新增 lockDistancesAfterReverse: 首件先对前件尾端校正, 之后逐件读取前一滑条平移后的尾端, 按各自时间间隔重算位置。
+- 其他旋转/镜像/缩放仍保留 v583 的整体平移语义, 仅 reverseSelected 改为逐件校正。
+- 验证: v621 三条滑条含选区外前件的完整间距链, v583 圆圈场景更新为内部也保持 100px。
+
+## v622 — 去除时间轴的周期缓冲重校准
+- 用户实测 100% 正常且满 240fps, 只有 25% 下画面/时间轴一卡一卡: v620 每秒 Available 校准会周期性修正 BASS 可闻位置, 平均帧率无法发现该问题。
+- 播放中 50ms 位置包恢复只含 seconds; 缓冲仅在 play-ack 测量一次, 后续不再 EMA 更新或重校准。
+- 验证: v622 除同步/性能外新增最长零推进帧数和最大单帧前进断言, 防止平均 240fps 掩盖时间轴停顿。
+
+## v623 — 原生暂停恢复与暖机单次校准
+- v622 起播缓冲与稳态缓冲不同会留下 offset, 且 pause 每次销毁并重建文件/Tempo 流, 连续 100ms 暂停恢复会停滞。
+- 新增 bass-pause/bass-resume 全链路, 用户暂停保留原生流; 换图/seek/引擎重建仍按原路径销毁, 不混用旧流。
+- 新流暖机 750ms 后只读取一次 Available 校准稳态缓冲, 恢复暂停不重复校准, 无周期时间轴修正。
+- 验证: v623 连续 6 次 100ms 播放/暂停仍推进, 25% 同步、连续性与 v599/v600/v617-v622 回归。
+
+## v624 — 完全禁止缓冲校准
+- 用户确认历次校准只有卡顿等负面效果且未改善对齐, 因此不再保留 v620 起播测量或 v623 暖机单次校准。
+- 删除侧车 PendingBufferMs/Available、渲染端 bassBufferMs/bassCalibrated 与桥接 bufferMs; 时间轴和 hitsound 全部使用 BASS 原始位置。
+- 保留 v623 原生暂停恢复和 resumeFloor 修复, 不恢复任何补偿或周期任务。
+- 验证: v624 静态确认生产代码无校准, v623 快速恢复、v599/v600/v617-v622 回归及构建通过。
+
+## v625 — TrackBass 薄宿主与按需位置查询
+- 按 lazer 架构简化: 侧车直接实例化 osu.Framework TrackBass + BassAudioMixer, 不再自管 TempoCreate/ChannelPlay/ChannelPause。
+- Track.StartAsync/StopAsync 等待期间泵送 Update, 避免同步等待混音队列死锁; 播放/暂停/恢复/seek 均由 TrackBass 执行。
+- 删除侧车 50ms positionTimer, 渲染端按需调用 bass-position 并读取 Track.CurrentTime; 继续禁止一切缓冲校准。
+- 验证: v625 原生协议、TrackBass 起播/暂停/位置、v623 快速恢复及既有回归。
+
+## v626 — 修复 TrackBass 宿主慢放无声
+- 反编译 BassAudioMixer.createMixer 确认 manager=null 会走 NoSound 分支, 导致 25%/50%/75% 只有位置推进没有声音; 100% 不走该支路所以正常。
+- 改为创建真实 BassMix 全局混音流并设置 AudioManager.GlobalMixerHandle, 显式 ChannelPlay, 与 lazer 的真实输出路径一致。
+- 验证: v626 静态输出路径 + 25%/50%/75% 三档原生播放/位置/停止, v625 快速恢复回归。
+
+## v627 — 真实 25% 回环录音对齐验证
+- 新增 NAudio.Wasapi 回环录音器, 直接录制默认声卡输出, 不再用模拟时钟断言代替真实声音。
+- 生成含 0.5/1.5/2.5/4.0s 已知瞬态的 PCM 音频, 以 25% 播放并录制 18s; 波形峰值与同时刻 Track.CurrentTime 对比, 阈值 ±75ms。
+- 首次有效结果: 4 个瞬态全部命中, offset 分别约 +22.2/-2.8/-2.8/+22.2ms, 最大绝对偏差 22.2ms。
+- 输出 verifier/v627/result.json 和 loopback-25.wav 供复核 (均不入库); 此测试只验证侧车直起播, 不覆盖倍速切换过程。
+
+## v628 — 完整编辑器界面切换的录音对齐验证
+- 启动完整 Electron 编辑器, 加载含已知瞬态的测试谱面, 先以 100% 播放, 再点击底部 25% 页签并录制真实声卡输出。
+- 同时断言切换不跳点 (<200ms)、4 个波形峰值与上方 positionMs 的 offset (<75ms), 不再以侧车直起播代替用户操作。
+- 当前有效结果: 切换约 +24.6ms 无异常跳点; 4 个瞬态全部录制, 但 offset 稳定约 +210ms, 超过阈值, 验证失败。
+- 该失败证明现有实现确有可复现的对齐问题, 而不是测试误报; 后续修复必须以此完整流程通过为准。
+
+## v629 — 恢复 BASS Tempo 直连输出并修正真实录音基准
+- 对比 v600 初版与后续 TrackBass/BassAudioMixer 实现：初版由 Tempo 流直接连接默认输出设备，位置查询与声音来自同一流；额外混音器引入了另一层输出缓冲，是慢放偏差增大的主要差异。
+- 侧车恢复 `BassFx.TempoCreate` + `ChannelPlay` 直连结构，移除 `TrackBass`、`BassAudioMixer` 及对应托管引用；保留请求 id、按需位置查询和原生 `ChannelPause`/`ChannelPlay` 快速恢复。
+- 不使用 `Available`、EMA、暖机校准、动态缓冲估计或任何固定值补偿。
+- 修正录音验收的两个基准错误：CDP 与 WAV 必须共用自己的录音启动原点，不能沿用 Electron 启动原点；NAudio 默认输出是 32-bit float，不能按 Int32 PCM 解读。录音器现在显式输出 `ready`，测试从该时刻计时。
+- v628 在相邻 50ms 观测样本间插值，避免把查询量化误差算成产品延迟；100%→25% 路径的第一个瞬态属于常速对照，不纳入慢放偏差。
+- 完整 Electron UI、真实 WASAPI Loopback：100%→25% 的三个慢放瞬态约为 5–9ms；直接 25% 起播的四个瞬态约为 -3–9ms（另一轮为 6–18ms），阈值收紧至 ±25ms。v623 的 240fps、连续推进、暂停与 100ms 快速恢复回归通过；v626 的 25%/50%/75% 原生协议回归通过。
+
+## v630 — 核查慢放提前量与长 MP3 中途定位
+- 对照 v600 初版时钟：初版时间轴并不读取 BASS 位置，而是用 `AudioClock.heardNowMs()` 减浏览器输出延迟。恢复该路径后，合成 MP3 实测音乐提前约 88–94ms，因此没有采用这条回退方案；继续使用 BASS 流位置推进时间轴。
+- 中途定位改为先对原始 decode 流 `ChannelSetPosition`，再创建 Tempo 流，避免把定位作用在带内部状态的慢放流上。没有增加固定补偿或 `Available` 校准。
+- 修正 v628 录音读取：NAudio 的 float WAV 含 `fact` 块，`data` 实际从第 58 字节开始，不能固定从 44 字节读取；测试音量 API 的输入范围是 0–100，主音量应由 0.7 改为 70。
+- 合成 MP3 从 250ms 起播：四个瞬态约 1.8–8.2ms。真实歌曲片段叠加精确瞬态后：约 -8.7–3.2ms。
+- 使用同一实际歌曲制作 15 秒长 MP3，在第 10.5/11.5/12.5/14.0 秒加入标记，再从第 10 秒以 25% 起播：四个标记分别为 -2.5/-11.8/-2.0/5.4ms，通过 ±25ms 验收。重复节拍的整段频谱相关匹配会产生错误候选，不能拿它代替精确瞬态验收。
+
+## v631 — 修复慢放跳转与倍率切换沿用旧流
+- 原因：播放中 `seek()` 和 `setRate()` 都走普通暂停/恢复；原生暂停恢复只继续旧流，因而播放中跳转、暂停后跳转仍从旧时间发声，变速也可能继续使用旧倍率。
+- `seek()` 在目标时间变化前销毁暂停的原生流；`setRate()`/`setRateAdjustPitch()` 无论当前播放或暂停，都使旧倍率流失效并重建。普通暂停后原位置播放仍保留原生快速恢复。
+- `stopBass()` 的销毁条件补充暂停流：`bassActive=false` 不再漏掉仍存在于侧车的旧流。
+- v631 实测：25% 播放中跳到 12000ms、暂停后跳到 15000ms 再播放均正确；25%→50% 不跳转到其他时间，原生位置在 400ms 内推进约 218.5ms，符合 50% 新倍率。
+
+## v632 — 清理慢放改造遗留
+- 删除 TrackBass/BassAudioMixer 实验留下的 `osu.Framework.dll`、`nunit.framework.dll`、`ppy.ManagedBass.Mix.dll`、`bassmix.dll`，同步移除不再需要的第三方许可说明。
+- 清理 v623 中已经不存在的 `bassBufferMs`、`bassCalibrated`、`bassRequestId` 诊断读取，以及原生恢复注释里的旧“暖机校准”描述。
+- 删除本次音频分析使用的临时脚本和 WAV；保留仍用于真实录音验收的 AudioLoopbackRecorder 与各版本验证器。
+- 构建、原生独立发布、v599/v623/v630/v631 回归通过。录音曾出现一轮其他时间序列，单独重测四个瞬态恢复为 1.4–7.7ms；未将该轮异常记为通过。
