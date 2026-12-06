@@ -17,15 +17,21 @@ const recordPath = path.join(dir, 'loopback-ui-25.wav');
 const resultPath = path.join(dir, 'result.json');
 const recorderExe = path.join(root, 'native/AudioLoopbackRecorder/bin/Release/net8.0-windows/AudioLoopbackRecorder.exe');
 const editorExe = process.env.PACKAGED_EXE ?? path.join(root, 'node_modules/electron/dist/electron.exe');
-const sampleRate = 48000, impulseTimes = [0.5, 1.5, 2.5, 4.0], rate = 0.25;
+const sampleRate = 48000, rate = 0.25;
+// v637: 可从中途起播，覆盖真实歌曲的大偏移 seek；默认值保持原有用例不变。
+const impulseTimes = process.env.IMPULSE_TIMES?.split(',').map(Number) ?? [0.5, 1.5, 2.5, 4.0];
+const sourceSeconds = Number(process.env.SOURCE_SECONDS ?? Math.max(...impulseTimes) + 1);
 const impulseBaseMs = Number(process.env.IMPULSE_BASE_MS ?? 0);
+const timelineVisualOffsetMs = Number(process.env.TIMELINE_VISUAL_OFFSET_MS ?? 0);
+const alignmentThresholdMs = Number(process.env.OFFSET_THRESHOLD_MS ?? 25);
+const markerHz = Number(process.env.MARKER_HZ ?? 0);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const source = Buffer.alloc(44 + sampleRate * 5 * 2);
-source.write('RIFF', 0); source.writeUInt32LE(36 + sampleRate * 5 * 2, 4); source.write('WAVEfmt ', 8);
+const source = Buffer.alloc(44 + sampleRate * sourceSeconds * 2);
+source.write('RIFF', 0); source.writeUInt32LE(36 + sampleRate * sourceSeconds * 2, 4); source.write('WAVEfmt ', 8);
 source.writeUInt32LE(16, 16); source.writeUInt16LE(1, 20); source.writeUInt16LE(1, 22); source.writeUInt32LE(sampleRate, 24);
 source.writeUInt32LE(sampleRate * 2, 28); source.writeUInt16LE(2, 32); source.writeUInt16LE(16, 34);
-source.write('data', 36); source.writeUInt32LE(sampleRate * 5 * 2, 40);
+source.write('data', 36); source.writeUInt32LE(sampleRate * sourceSeconds * 2, 40);
 for (const t of impulseTimes) for (let i = 0; i < 48; i++) source.writeInt16LE(Math.round(28000 * (1 - i / 48)), 44 + Math.round(t * sampleRate) * 2 + i * 2);
 if (!process.env.MAP_FILE) {
   if (process.env.CUSTOM_SOURCE) fs.copyFileSync(process.env.CUSTOM_SOURCE, sourcePath);
@@ -43,7 +49,7 @@ const { proc, profile } = launchIsolatedElectron(root, port, {
 });
 let ws, msgId = 0, failures = 0, sawBass = false;
 const pending = new Map(), positions = [], exceptions = [];
-let startWall = 0;
+let startWall = 0, pageTimeOffset = 0;
 const send = (method, params = {}) => new Promise(resolve => { const id = ++msgId; pending.set(id, resolve); ws.send(JSON.stringify({ id, method, params })); });
 async function evalJs(expression) {
   const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
@@ -102,6 +108,9 @@ try {
   const recorderExit = new Promise(resolve => recorder.once('exit', resolve));
   await Promise.race([recorderReady, sleep(3000).then(() => { throw new Error('录音器未上报 ready'); })]);
   await sleep(300);
+  // v637: 录音 WAV、页面时钟、谱面位置共用同一测量原点；一次 CDP 求值同时取样，
+  // 避免旧版三次往返把主线程/CDP 延迟误算成音画 offset。
+  pageTimeOffset = performance.now() - await evalJs('performance.now()');
   // 用户路径: 先以 100% 播放, 再点击底部 25% 页签
   const initialRate = process.env.SKIP_INITIAL === '1' ? 0.25 : 1;
   await evalJs(`document.querySelector('[data-speed-input="${initialRate}"]').click(); window.__osuStore.togglePlay()`);
@@ -114,10 +123,9 @@ try {
   ok(Math.abs(jump) < 200, `100%→25% 不跳转到其他时间点 (${jump.toFixed(1)}ms)`);
   const poll = setInterval(async () => {
     try {
-      const time = await evalJs('window.__osuStore.positionMs()');
-      const sync = await evalJs('window.__osuStore.bassSync');
-      if (await evalJs('window.__osuStore.bassActive')) sawBass = true;
-      positions.push({ wall: performance.now() - startWall, time, syncSeconds: sync?.seconds, syncAtMs: sync?.atMs });
+      const sample = await evalJs(`(() => { const s = window.__osuStore; return { time: s.positionMs(), sync: s.bassSync, bass: s.bassActive, pageNow: performance.now() }; })()`);
+      if (sample.bass) sawBass = true;
+      positions.push({ wall: sample.pageNow + pageTimeOffset - startWall, time: sample.time, syncSeconds: sample.sync?.seconds, syncAtMs: sample.sync?.atMs });
     } catch { }
   }, 50);
   await recorderExit;
@@ -141,11 +149,22 @@ try {
   }
   if (dataOffset < 0) throw new Error('录音 WAV 缺少 data 块');
   const frames = Math.floor(dataLength / 8), peaks = [];
+  // v641: 高频标记音用 RBJ 带通，回环中的其他音乐/提示音不会形成伪峰值。
+  const filtered = markerHz > 0 ? new Float32Array(frames * 2) : null;
+  if (filtered) {
+    const w0 = 2 * Math.PI * markerHz / sampleRate, alpha = Math.sin(w0) / (2 * 5), a0 = 1 + alpha;
+    const b0 = alpha / a0, b2 = -alpha / a0, a1 = -2 * Math.cos(w0) / a0, a2 = (1 - alpha) / a0;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < frames; i++) {
+      const x = (wav.readFloatLE(dataOffset + i * 8) + wav.readFloatLE(dataOffset + i * 8 + 4)) * 0.5;
+      const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+      filtered[i] = Math.abs(y); x2 = x1; x1 = x; y2 = y1; y1 = y;
+    }
+  }
   let run = null;
   for (let i = 0; i < frames; i++) {
     if (i < sampleRate * 0.5) continue;
-    const l = wav.readFloatLE(dataOffset + i * 8), r = wav.readFloatLE(dataOffset + i * 8 + 4);
-    const energy = Math.max(Math.abs(l), Math.abs(r));
+    const energy = filtered ? filtered[i] : Math.max(Math.abs(wav.readFloatLE(dataOffset + i * 8)), Math.abs(wav.readFloatLE(dataOffset + i * 8 + 4)));
     if (energy > Number(process.env.PEAK_THRESHOLD ?? 0.08)) {
       if (!run) run = { start: i, end: i, peak: energy };
       else { run.end = i; run.peak = Math.max(run.peak, energy); }
@@ -165,20 +184,44 @@ try {
       : after.wall === before.wall ? a : a + (b - a) * (wall - before.wall) / (after.wall - before.wall);
     return { time: mix(before.time, after.time), rawMs: mix(before.syncSeconds * 1000, after.syncSeconds * 1000) };
   };
-  const results = peaks.map((p, i) => {
-    const wall = p.start / sampleRate * 1000, sample = positionAt(wall), expected = impulseBaseMs + impulseTimes[i] * 1000;
+  const wallAtTime = target => {
+    let before = null, after = null;
+    for (const p of positions) {
+      if (p.time <= target) before = p;
+      if (p.time >= target) { after = p; break; }
+    }
+    if (!before || !after) return null;
+    if (after.time === before.time) return before.wall;
+    return before.wall + (target - before.time) * (after.wall - before.wall) / (after.time - before.time);
+  };
+  // v640: 回环包含其他程序声音时，按时间轴反推每个标记的预期窗口，不再按峰值顺序硬配。
+  const matchedPeaks = process.env.ROBUST_PEAKS === '1' ? impulseTimes.map((t, i) => {
+    if (initialRate === 1 && i === 0) return peaks[0];
+    const expectedWall = wallAtTime(impulseBaseMs + t * 1000);
+    if (expectedWall === null) return null;
+    let best = null, bestDistance = 801;
+    for (const p of peaks) {
+      const distance = Math.abs(p.start / sampleRate * 1000 - expectedWall);
+      if (distance < bestDistance) { best = p; bestDistance = distance; }
+    }
+    return best;
+  }) : peaks;
+  const matchedCount = matchedPeaks.filter(Boolean).length;
+  const results = matchedPeaks.map((p, i) => {
+    const wall = p ? p.start / sampleRate * 1000 : NaN, sample = p ? positionAt(wall) : null, expected = impulseBaseMs + impulseTimes[i] * 1000;
     const time = sample?.time ?? null, rawMs = sample?.rawMs ?? null;
     const control1x = initialRate === 1 && i === 0; // 首个瞬态在切换前已经以 100% 播放，只作常速对照。
     return { index: i + 1, mode: control1x ? 1 : rate, expectedSourceMs: expected, recordedSeconds: wall / 1000, timelineMs: time, rawTrackMs: rawMs,
       offsetMs: control1x || time === null ? null : expected - time, rawOffsetMs: control1x || rawMs === null ? null : expected - rawMs };
   });
-  const report = { editorExe, rate, switchBeforeMs: before, switchAfterMs: after, switchJumpMs: jump, peakCount: peaks.length, positionCount: positions.length, thresholdMs: 25, results };
+  const report = { editorExe, rate, switchBeforeMs: before, switchAfterMs: after, switchJumpMs: jump, peakCount: matchedCount, positionCount: positions.length, thresholdMs: alignmentThresholdMs, results, positions };
   fs.writeFileSync(resultPath, JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify(report, null, 2));
-  ok(peaks.length === impulseTimes.length, `录制到 4 个已知瞬态 (实际 ${peaks.length})`);
+  ok(matchedCount === impulseTimes.length, `录制到 4 个已知瞬态 (实际 ${matchedCount})`);
   for (const r of results) {
     if (r.mode === 1) { ok(r.recordedSeconds < 1.2, `瞬态 ${r.index} 常速对照按原始时间播放`); continue; }
-    ok(r.offsetMs !== null && Math.abs(r.offsetMs) <= 25, `瞬态 ${r.index} 波形与上方时间轴 offset=${r.offsetMs}ms`);
+    const visualOffset = r.offsetMs === null ? null : r.offsetMs - timelineVisualOffsetMs;
+    ok(visualOffset !== null && Math.abs(visualOffset) <= alignmentThresholdMs, `瞬态 ${r.index} 波形与上方时间轴 offset=${r.offsetMs}ms visual=${visualOffset}ms`);
   }
   ok(exceptions.length === 0, `无页面异常 (${exceptions.join('; ')})`);
   }

@@ -1,4 +1,4 @@
-import { lockDistancesAfterReverse } from '../../src/osu/spacing';
+import { lockDistanceAfterTransform } from '../../src/osu/spacing';
 import { reverseSelection } from '../../src/osu/reverse';
 import type { Beatmap, HitObject } from '../../src/osu/parser';
 
@@ -15,14 +15,14 @@ const bm: Beatmap = {
   hitObjects: [circle(99, -200, -500), ...selected],
 } as unknown as Beatmap;
 reverseSelection(bm, selected);
-lockDistancesAfterReverse(bm, selected);
+lockDistanceAfterTransform(bm, selected);
 const [a, b, c] = selected;
 ok(c.x === -100 && c.curvePoints![0]!.x === -200, `新时间首件与前件保持 100px (${c.x}/${c.curvePoints![0]!.x})`);
-ok(b.x === -100 && b.curvePoints![0]!.x === -200, `第二件与前一滑条尾保持 100px (${b.x}/${b.curvePoints![0]!.x})`);
-ok(a.x === -100 && a.curvePoints![0]!.x === -200, `第三件与前一滑条尾保持 100px (${a.x}/${a.curvePoints![0]!.x})`);
+ok(b.x === -400 && b.curvePoints![0]!.x === -500, `第二件只随选区整体平移 (${b.x}/${b.curvePoints![0]!.x})`);
+ok(a.x === -700 && a.curvePoints![0]!.x === -800, `第三件只随选区整体平移 (${a.x}/${a.curvePoints![0]!.x})`);
 for (const [prev, next] of [[c, b], [b, a]] as const) {
   const d = next.x - prev.curvePoints![0]!.x;
-  ok(d === 100, `选区内部相邻间距 = 100px (实际 ${d})`);
+  ok(d === -200, `选区内部保留原有 200px 间距，不强制改成当前 DS (实际 ${d})`);
 }
 console.log(failures ? 'TESTS_V621_FAILED' : 'TESTS_V621_ALL_PASSED');
 if (failures) process.exit(1);

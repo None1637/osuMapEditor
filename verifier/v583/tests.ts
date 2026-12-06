@@ -1,4 +1,4 @@
-import { lockDistanceAfterTransform, lockDistancesAfterReverse } from '../../src/osu/spacing';
+import { lockDistanceAfterTransform } from '../../src/osu/spacing';
 import { flipObjects, rotateObjects } from '../../src/osu/transform';
 import { reverseSelection } from '../../src/osu/reverse';
 import { store } from '../../src/osu/store';
@@ -33,10 +33,10 @@ const makeBm = (selected: HitObject[]): Beatmap => ({
   const sel = [circle(2, 200, 100, 500), circle(3, 250, 100, 1000)];
   const bm = makeBm(sel);
   reverseSelection(bm, sel);
-  lockDistancesAfterReverse(bm, sel);
+  lockDistanceAfterTransform(bm, sel);
   const first = [...sel].sort((a, b) => a.time - b.time)[0];
   ok(first.id === 3 && first.x === 200, `反转后按新时间首件恢复间距 (id=${first.id}, x=${first.x})`);
-  ok(sel.find(o => o.id === 2)!.x === 300, '选区内部下一件也与前件尾端保持 100px (v621)');
+  ok(sel.find(o => o.id === 2)!.x === 150, '反转整体平移保留选区内部原有 50px 间距 (v635)');
 }
 {
   const sel = [circle(2, 200, 100, 500), circle(3, 250, 100, 1000)];

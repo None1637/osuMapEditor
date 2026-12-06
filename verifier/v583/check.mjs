@@ -23,6 +23,6 @@ try {
 const spacing = fs.readFileSync(path.join(root, 'src/osu/spacing.ts'), 'utf8');
 const store = fs.readFileSync(path.join(root, 'src/osu/store.ts'), 'utf8');
 assert(spacing.includes('export function lockDistanceAfterTransform') && spacing.includes('new Set(objs.map(o => o.id))'), '共享校正函数排除选区找前件');
-assert((store.match(/if \(this\.distanceLock\) for \(const s of lockDistanceAfterTransform/g) ?? []).length === 2 && store.includes('lockDistancesAfterReverse(bm, objs)'), 'applyTransform/reflectSelected 共用校正, reverseSelected 逐件校正 (v621)');
+assert((store.match(/if \(this\.distanceLock\) for \(const s of lockDistanceAfterTransform/g) ?? []).length === 7 && !store.includes('lockDistancesAfterReverse'), '粘贴/变换/预览/提交/微调/反转/对称共用整体校正 (v635)');
 console.log(failures ? `\nVERIFIER_V583_FAILED: ${failures}` : '\nVERIFIER_V583_ALL_TESTS_PASSED');
 process.exit(failures ? 1 : 0);

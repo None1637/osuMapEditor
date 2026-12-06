@@ -11,6 +11,7 @@ internal static class Program
     private static bool playing;
     private static int currentRequestId;
     private static double currentRate = 1;
+    private static double deviceLatencySeconds;
     private static readonly object sync = new();
 
     private static void Send(object value)
@@ -19,8 +20,14 @@ internal static class Program
         Console.Out.Flush();
     }
 
-    private static double PositionSeconds() => stream == 0 ? 0
-        : Bass.ChannelBytes2Seconds(stream, Bass.ChannelGetPosition(stream, PositionFlags.Bytes));
+    private static double PositionSeconds()
+    {
+        if (stream == 0) return 0;
+        var seconds = Bass.ChannelBytes2Seconds(stream, Bass.ChannelGetPosition(stream, PositionFlags.Bytes));
+        // v640: 设备延迟是现实时间，先换算到谱面时间再加回；不读取 Available，
+        // 不做周期校准、EMA 或固定值补偿。
+        return seconds + deviceLatencySeconds * currentRate;
+    }
 
     private static void FreeStream()
     {
@@ -47,13 +54,16 @@ internal static class Program
             {
                 var decode = Bass.CreateStream(file, 0, 0, BassFlags.Decode | BassFlags.Unicode);
                 if (decode == 0) throw new InvalidOperationException($"BASS.CreateStream: {Bass.LastError}; exists={File.Exists(file)}; path={file}");
-                // v630: 中途起播先定位原始解码流，再创建 Tempo。对 Tempo 流 seek 会让 MP3
-                // 的实际发声位置与 ChannelGetPosition 返回值分离，造成音乐早于时间轴。
-                if (offset > 0 && !Bass.ChannelSetPosition(decode, Bass.ChannelSeconds2Bytes(decode, offset), PositionFlags.Bytes))
+                // v641: 长音频在 Tempo 流上 seek 会把位置映射错误并提前结束；先用 DecodeTo 精确定位原始解码流。
+                if (offset > 0 && !Bass.ChannelSetPosition(decode, Bass.ChannelSeconds2Bytes(decode, offset), PositionFlags.Bytes | PositionFlags.DecodeTo))
                     throw new InvalidOperationException($"BASS.ChannelSetPosition: {Bass.LastError}");
                 stream = BassFx.TempoCreate(decode, BassFlags.FxFreeSource);
                 if (stream == 0) throw new InvalidOperationException($"BASS_FX_TempoCreate: {Bass.LastError}");
-                // lazer PlaybackControl → AdjustableProperty.Tempo: BASS_ATTRIB_TEMPO 为相对百分比，音高不变。
+                // v639/v640: TrackBass 的处理参数 + 设备自身报告的输出延迟；不读 Available。
+                Bass.ChannelSetAttribute(stream, ChannelAttribute.TempoUseQuickAlgorithm, 1);
+                Bass.ChannelSetAttribute(stream, ChannelAttribute.TempoOverlapMilliseconds, 4);
+                Bass.ChannelSetAttribute(stream, ChannelAttribute.TempoSequenceMilliseconds, 10);
+                Bass.ChannelSetAttribute(stream, (ChannelAttribute)65559, 1);
                 if (!Bass.ChannelSetAttribute(stream, ChannelAttribute.Tempo, (rate - 1) * 100))
                     throw new InvalidOperationException($"BASS_ATTRIB_TEMPO: {Bass.LastError}");
                 Bass.ChannelSetAttribute(stream, ChannelAttribute.Volume, volume);
@@ -81,6 +91,8 @@ internal static class Program
             Send(new { type = "init-error", error = $"BASS.Init: {Bass.LastError}" });
             return;
         }
+        Bass.GetInfo(out var deviceInfo);
+        deviceLatencySeconds = deviceInfo.Latency / 1000.0;
         Send(new { type = "ready" });
         try
         {

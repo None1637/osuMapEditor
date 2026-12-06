@@ -20,7 +20,7 @@ import { defaultNewPoint, effectivePointAt, activePointAt, snapTimeToRedBeat, me
 import { resnapSliderLength, snapPlacementTime, placementLength, pendingSliderTimeline, sliderLengthSnapDivisor, snapSliderLength, parseBSplineType, resolveSliderCurveType, splitSliderAtAnchors, deleteSliderPoints } from './sliderPath'; // v156: 重新计算滑条长度; v357: 粘贴锚点节拍吸附; v364: 调试暴露吸附纯函数; v388: 选中集 B4 判定; v409: 锚点处分割; v424: 批量删锚点; v490: 锚点粘贴改建新滑条 (v408 插入管线引用随之移除)
 import { sliderVelocityAt, svPointAt } from './parser'; // v366: 调试暴露 (SV 绿线边界验证)
 import { snapshotNodes, withRedPartners, transformNodesFromSnapshot, nodeSelectionEquals } from './nodeSelection';
-import { lockDistanceAfterTransform, lockDistancesAfterReverse } from './spacing'; // v583/v621 // v304: F08 节点选区快捷键变换; v462: 无差别 emit 守卫
+import { lockDistanceAfterTransform } from './spacing'; // v583/v635 // v304: F08 节点选区快捷键变换; v462: 无差别 emit 守卫
 import { setDisplayFlag as applyDisplayFlag, setDisplayNumber as applyDisplayNumber, setDisplayString as applyDisplayString, type BoolDisplayKey, type DisplaySettings, type StrDisplayKey } from './displaySettings'; // v132: 显示设置
 import { setEditorPref as applyEditorPref, type EditorPrefKey } from './editorPrefs'; // v381: 通用编辑器偏好
 import { setVolume as applyVolume, musicGain, effectsGain, type VolumeSettings } from './volumeSettings'; // v144: 音量设置
@@ -412,7 +412,6 @@ class EditorStore {
   bassActive = false;
   bassSync: { seconds: number; atMs: number } | null = null; // v624: BASS 原始位置时间源, 禁止校准
   private nativeBassPosition: { seconds: number; atMs: number } | null = null;
-  private bassVisualMs: number | null = null;
   private bassPositionTimer: ReturnType<typeof setInterval> | null = null;
   private bassPositionPending = false;
   private bassPaused = false; // v623: 原生暂停流可恢复
@@ -874,7 +873,7 @@ class EditorStore {
       // v623: 原生暂停恢复 — 不重建文件/Tempo 流，保留原位置与流状态
       this.debugBassCalls.resume++;
       this.bassPaused = false;
-      this.nativeBassPosition = null; this.bassVisualMs = null;
+      this.nativeBassPosition = null;
       void (async () => {
         const r = await api.bassResume();
         if (!r.ok) { fail(); return; }
@@ -887,7 +886,7 @@ class EditorStore {
       })().catch(fail);
     } else {
       this.debugBassCalls.play++;
-      this.nativeBassPosition = null; this.bassVisualMs = null;
+      this.nativeBassPosition = null;
 
       void (async () => {
         let audioData: ArrayBuffer | undefined;
@@ -940,7 +939,6 @@ class EditorStore {
     this.bassPositionPending = false;
     this.bassSync = null;
     this.nativeBassPosition = null;
-    this.bassVisualMs = null;
   }
 
   // 调试: 最近排程的 hitsound 记录 (排查"音效不对"类问题用, 上限 300 条)
@@ -1258,9 +1256,9 @@ class EditorStore {
       let h: number;
       if (this.bassActive && this.nativeBassPosition) {
         const p = this.nativeBassPosition;
-        const raw = p.seconds * 1000 + (performance.now() - p.atMs) * this.playbackRate;
-        if (this.bassVisualMs === null || raw > this.bassVisualMs) this.bassVisualMs = raw;
-        h = this.bassVisualMs;
+        // v637: 始终以最新原生样本重锚定。旧的“只增不减”高水位会把一次向前量化抖动
+        // 永久留在时间轴里，之后音乐与波形持续错位；不能用单调钳制伪造流畅度。
+        h = p.seconds * 1000 + (performance.now() - p.atMs) * this.playbackRate;
       } else h = this.clock.heardNowMs();
       if (this.resumeFloorMs !== null) {
         if (this.bassActive) this.resumeFloorMs = null;
@@ -1603,6 +1601,7 @@ class EditorStore {
         invalidatePath(o.id);
       }
     }
+    if (this.distanceLock) for (const s of lockDistanceAfterTransform(this.beatmap, this.selectedObjects())) invalidatePath(s.id); // v633: 微调同样保持首件锁定间距
     this.transformSeq++; // v614: Ctrl+方向键微调同样是离散几何变换
     this.emit();
   }
@@ -1911,6 +1910,7 @@ class EditorStore {
         for (const id of removedIds) this.selectedNodes.delete(id); // 清残留节点选区
       }
     }
+    const pasted: HitObject[] = [];
     for (const c of this.clipboard) {
       const o = deepCopy(c);
       o.id = genId();
@@ -1918,6 +1918,7 @@ class EditorStore {
       o.time = Math.round(c.time + at);
       if (o.endTime !== undefined && c.endTime !== undefined) o.endTime = Math.round(c.endTime + at);
       this.beatmap.hitObjects.push(o);
+      pasted.push(o);
       this.selected.add(o.id);
     }
     // v102: 绿线粘贴 — 目标时刻已有绿线则覆盖其参数 (与拖入新线替换语义一致), 否则插入
@@ -1930,6 +1931,8 @@ class EditorStore {
     }
     this.beatmap.hitObjects.sort((a, b) => a.time - b.time);
     this.beatmap.timingPoints.sort((a, b) => a.time - b.time);
+    // v635: 粘贴只整体校正首件与前件的锁定间距，不逐件改写复制图案的内部相对位置。
+    if (this.distanceLock) for (const s of lockDistanceAfterTransform(this.beatmap, pasted)) invalidatePath(s.id);
     this.emit();
   }
 
@@ -2352,7 +2355,9 @@ class EditorStore {
     const objs = this.selectedObjects();
     const c = this.resolveOrigin(origin, objs); // 原点按基准态选区解析 (旋转后包围盒会变)
     if (!c) return;
-    for (const s of fn(objs, c)) invalidatePath(s.id);
+    const changed = new Set(fn(objs, c));
+    if (this.distanceLock) for (const s of lockDistanceAfterTransform(this.beatmap!, objs)) changed.add(s); // v633: 预览与正式变换共用锁定校正
+    for (const s of changed) invalidatePath(s.id);
     this.emit();
   }
 
@@ -2365,7 +2370,11 @@ class EditorStore {
     this.pushUndo(); // 快照 = 预览前
     const objs = this.selectedObjects();
     const c = this.resolveOrigin(origin, objs);
-    if (c) for (const s of fn(objs, c)) invalidatePath(s.id);
+    if (c) {
+      const changed = new Set(fn(objs, c));
+      if (this.distanceLock) for (const s of lockDistanceAfterTransform(this.beatmap!, objs)) changed.add(s); // v633: 提交预览时不得绕过锁定间距
+      for (const s of changed) invalidatePath(s.id);
+    }
     this.emit();
     this.beginTransformPreview();
   }
@@ -2506,9 +2515,12 @@ class EditorStore {
     if (objs.length === 1 && objs[0].type !== 'slider') return; // lazer CanReverse: 选中 >1 或任一滑条
     this.pushUndo();
     const changed = new Set(reverseSelection(bm, objs));
-    if (this.distanceLock) for (const s of lockDistancesAfterReverse(bm, objs)) changed.add(s); // v621: 选区内部也逐件校正
-    for (const s of changed) invalidatePath(s.id);
+    // v636: 先重建新时间顺序，再按首件做整体 DS 投影；选区插入顺序也同步到时间顺序，
+    // 与取消后重新框选再轻微拖动时的锚点一致，避免 Ctrl+G 后继续沿用反转前的首件。
     bm.hitObjects.sort((a, b) => a.time - b.time);
+    this.selected = new Set(this.selectedObjects().map(o => o.id));
+    if (this.distanceLock) for (const s of lockDistanceAfterTransform(bm, objs)) changed.add(s); // v635: 反转仅整体平移，保留选区内部图案
+    for (const s of changed) invalidatePath(s.id);
     this.transformSeq++; // v613/v614
     this.emit();
   }
@@ -3056,6 +3068,9 @@ class EditorStore {
    *  重锚定 — dip 防咔哒平滑拼接, 不再 pause/play 留 ~20ms 静音间隙与起播阶跃 */
   setRate(rate: number) {
     if (this.playbackRate === rate) return;
+    // v639: 先用旧倍率取切换时刻。BASS 的位置外推使用 playbackRate，若先改倍率，
+    // 旧流锚点会被按新倍率多算/少算，暂停重建后表现为跳到其他时间。
+    const transitionTime = this.playing ? this.positionMs() : this.currentTime;
     const seamless = this.playing && rate !== 1 &&
       ((!this.rateAdjustPitch && this.tempoActive && this.tempoNode) ||
         (this.rateAdjustPitch && this.rateActive && this.rateNode));
@@ -3063,8 +3078,8 @@ class EditorStore {
     // v631: 倍率属于流属性；即使当前暂停，也不能在下次播放时恢复旧倍率的原生流。
     if (this.bassPaused) this.stopSource();
     if (this.playing) {
-      if (seamless) this.seekWhilePlaying(this.positionMs());
-      else { this.pause(); this.stopSource(); this.play(); }
+      if (seamless) this.seekWhilePlaying(transitionTime);
+      else { this.pause(); this.currentTime = transitionTime; this.stopSource(); this.play(); }
     }
     this.emit();
   }

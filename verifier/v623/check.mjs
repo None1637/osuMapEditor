@@ -1,4 +1,4 @@
-// v623: BASS 可闻位置统一时间轴与 hitsound, 每秒实测输出缓冲
+// v623: BASS 原始位置统一时间轴与 hitsound，禁止输出缓冲校准
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +47,8 @@ try {
   };
   await send('Runtime.enable');
   await normalizeEnv(evalJs);
+  // 等真实音频解码完成再进入 BASS；否则 4 秒断言可能落在 HTML 临时支路，并非原生播放失败。
+  for (let i = 0; i < 40 && !await evalJs('!!window.__osuStore.audioBuffer'); i++) await sleep(250);
   await evalJs(`(() => { const s = window.__osuStore; s.setVolume('master', 0); s.seek(0); s.playbackRate = 0.25; s.play(); })()`);
   await sleep(4000);
   const sync = await evalJs(`(() => { const s = window.__osuStore; return { bass: s.bassActive, sync: s.bassSync, now: performance.now(), current: s.positionMs(), clockRaw: s.clock.rawNowMs() }; })()`);
@@ -87,7 +89,7 @@ try {
     const start = s.positionMs();
     for (let i = 0; i < 6; i++) {
       s.play(); await sleep(100);
-      times.push({ t: s.positionMs(), bass: s.bassActive, paused: s.bassPaused, native: s.nativeBassPosition, floor: s.resumeFloorMs, visual: s.bassVisualMs });
+      times.push({ t: s.positionMs(), bass: s.bassActive, paused: s.bassPaused, native: s.nativeBassPosition, floor: s.resumeFloorMs });
       s.pause(); await sleep(100);
     }
     return { start, end: s.currentTime, times, calls: s.debugBassCalls };

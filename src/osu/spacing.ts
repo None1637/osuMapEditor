@@ -7,7 +7,7 @@ import type { Beatmap, HitObject } from './parser';
 import { timingAt, svPointAt } from './parser';
 import { hitObjectEndTime } from './lifecycle';
 import { stackedEndPosition, stackedStartPosition } from './followPoints';
-import { getSliderPath, invalidateSliderPath } from './sliderPath';
+import { getSliderPath } from './sliderPath';
 
 /** v149: 锁定间距 1x 的每拍像素 = DS * 100 * SliderMultiplier * SV(refTime) (lazer DurationToDistance 同源; 放置用, 含 DS) */
 function distanceSnapPxPerBeat(bm: Beatmap, refTime: number): number {
@@ -98,7 +98,8 @@ export function distanceLockDistance(bm: Beatmap, endTime: number, time: number)
   return distanceSnapPxPerBeat(bm, endTime) * beats;
 }
 
-/** v583: 镜像/旋转/缩放/反转后整体平移选区, 恢复首件头与前件尾的锁定间距 (形状不变) */
+/** v583/v635: 粘贴、镜像/旋转/缩放/反转后整体平移选区，恢复首件头与前件尾的锁定间距。
+ *  选区内部不得逐件重算间距：复制和反转必须保留原图案的相对位置，不能把它强行改成当前 DS。 */
 export function lockDistanceAfterTransform(bm: Beatmap, objs: HitObject[]): HitObject[] {
   if (!objs.length) return [];
   const first = [...objs].sort((a, b) => a.time - b.time)[0];
@@ -120,40 +121,6 @@ export function lockDistanceAfterTransform(bm: Beatmap, objs: HitObject[]): HitO
     if (o.type === 'slider') changed.push(o);
   }
   return changed;
-}
-
-/** v621: Ctrl+G 多选反转专用 — 除首件与前件外, 选区内部也逐件按前件尾端恢复锁定间距 */
-export function lockDistancesAfterReverse(bm: Beatmap, objs: HitObject[]): HitObject[] {
-  const sorted = [...objs].sort((a, b) => a.time - b.time);
-  if (!sorted.length) return [];
-  const changed = new Set<HitObject>();
-  let ref = distanceLockRef(bm, sorted[0].time, new Set(sorted.map(o => o.id)));
-  for (const o of sorted) {
-    if (ref) {
-      const expected = distanceLockDistance(bm, ref.endTime, o.time);
-      const dx = o.x - ref.endX, dy = o.y - ref.endY;
-      const d = Math.hypot(dx, dy);
-      const target = d > 1e-6
-        ? { x: ref.endX + dx / d * expected, y: ref.endY + dy / d * expected }
-        : { x: ref.endX + expected, y: ref.endY };
-      const tx = Math.round(target.x - o.x), ty = Math.round(target.y - o.y);
-      if (tx || ty) {
-        if (o.type !== 'spinner') {
-          o.x += tx; o.y += ty;
-          for (const p of o.curvePoints ?? []) { p.x += tx; p.y += ty; }
-          if (o.type === 'slider') changed.add(o);
-        }
-      }
-    }
-    // 下一件必须读取本次平移后的尾端, 先失效本件路径缓存
-    if (o.type === 'slider') {
-      invalidateSliderPath(o.id);
-      const path = getSliderPath(bm, o);
-      const pos = path.positionAt((o.slides ?? 1) % 2 === 0 ? 0 : (o.length ?? path.totalLength));
-      ref = { endX: pos.x, endY: pos.y, endTime: hitObjectEndTime(bm, o) };
-    } else ref = { endX: o.x, endY: o.y, endTime: hitObjectEndTime(bm, o) };
-  }
-  return [...changed];
 }
 
 /** 放置预览间距信息 (间距面板用): 在 time 放置于 p 时, 与锁定间距参考件结束位置的间距倍率/像素距离 */
