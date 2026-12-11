@@ -2711,7 +2711,9 @@ class EditorStore {
     if (this.audio && Math.abs(this.audio.currentTime * 1000 - t) > 40) {
       this.audio.currentTime = t / 1000;
     }
-    this.emit();
+    // v642: seek 只改播放位置，不是谱面编辑。不能 bump dataVersion 或重算全谱脏标记，
+    // 否则每次滚轮都重建 combo/stacking/时间轴缓存（2797 物件实测单步额外约 8ms）。
+    this.emitPlayback();
   }
 
   // ---- v193: 滚轮 seek (对齐 lazer Editor.OnScroll + EditorClock.seek) ----
@@ -2896,7 +2898,7 @@ class EditorStore {
     } else if (this.audio) {
       this.audio.currentTime = t / 1000;
     }
-    this.emit();
+    this.emitPlayback(); // v642: 播放中重定位同样保留谱面派生缓存与脏标记
   }
 
   play() {
@@ -2928,7 +2930,7 @@ class EditorStore {
       this.audio.currentTime = this.currentTime / 1000;
       this.audio.playbackRate = this.playbackRate;
       this.audio.play().catch(() => { });
-      this.emit();
+      this.emitPlayback(); // v643: HTML 慢放起播同样不触发谱面星数重算
       return;
     }
     this.htmlAudioActive = false;
@@ -3040,7 +3042,9 @@ class EditorStore {
       this.audio.playbackRate = this.playbackRate;
       this.audio.play().catch(() => { });
     }
-    this.emit();
+    // v643: play/pause 只改变传输状态。完整 emit 会在 200ms 后同步重算全谱星数，
+    // 复杂谱面恢复播放时形成主线程长任务（声音继续、画面卡顿），且会使所有谱面缓存失效。
+    this.emitPlayback();
   }
 
   pause() {
@@ -3058,7 +3062,7 @@ class EditorStore {
     this.stopSource(true); // v623: 用户暂停走原生 pause/resume, 不重建慢放流
     this.stopSlideLoops();
     this.audio?.pause();
-    this.emit();
+    this.emitPlayback(); // v643: 暂停也不修改谱面，不重建星数与派生缓存
   }
 
   togglePlay() { this.playing ? this.pause() : this.play(); }

@@ -6415,3 +6415,15 @@
 - 用户给出 1:29 和 2:18 的不同误差，短夹具无法覆盖。长音频实测发现 Tempo 流 seek 会发生非线性位置映射，既可能造成指定位置延迟，也可能让流提前结束。
 - 恢复为先将原始 decode 流 `ChannelSetPosition` 到目标秒数，再创建 Tempo；使用 `PositionFlags.DecodeTo` 强制按采样精确定位，不在 Tempo 流上 seek，不引入 `Available` 或任何动态校准。
 - v641 生成 150 秒实际歌曲标记夹具，分别覆盖 89/91 秒和 138/140 秒；两处直接按谱面时间验收，不使用 20ms 波形显示偏移。
+
+## v642 — 修复大型谱面滚轮掉帧
+- 在用户提供的《A Capriccio in Blue》[Aria in Red]（2797 物件、1754 时间点）上用真实 Electron + CDP 采样：每次暂停滚轮 `seek()` 都调用完整 `emit()`，既 JSON 序列化全谱重算脏标记，又递增 `dataVersion`，导致 combo、stacking、时间轴药丸等派生缓存全部失效。
+- 暂停 `seek()` 和播放中 `seekWhilePlaying()` 改为 `emitPlayback()`：只通知 UI 刷新，不把纯时间移动当成谱面编辑；真正的 `emit()` 数据变更路径保持不变。
+- 同一 80 次滚轮测试：196.5fps → 233.5fps，单步 `seek()` 平均 4.03ms → 0.05ms，`dataVersion` 增量 80 → 0，脏标记重算 80 次 → 0 次。
+- `profile.mjs` 支持通过 `MAP_FILE` 对指定 .osu 重复采样；`tests.ts` 验证暂停/播放重定位的位置与 UI 通知不变、谱面缓存和脏标记不被误更新，真实编辑仍走完整通知。
+
+## v643 — 修复复杂谱面恢复播放后的画面卡顿
+- 用户反馈《A Capriccio in Blue》[Aria in Red] 与 OWC25 GFTB 暂停后播放约 500ms 会出现画面卡顿但声音正常。真实 Electron + CDP 长任务采样复现：恢复播放后约 234ms 出现 56ms 主线程长任务，最大帧间隔 58.4ms。
+- 根因是 `play()` / `pause()` 使用完整 `emit()`，递增 `dataVersion`；App 因而在 200ms 防抖后同步执行 `computeStarRating()`。音乐已在独立音频时间线上播放，主线程星数计算只卡住画面，正好符合反馈。
+- 普通播放、HTML 慢放起播与暂停统一改为 `emitPlayback()`：传输状态仍通知 UI，但不再重算全谱星数、脏标记或失效谱面派生缓存。
+- 修复后同一用例 `dataVersion` 增量与长任务均为 0，`>34ms` 帧数为 0，最大帧间隔 33.4ms；`profile.mjs` 可用 `MAP_FILE` 复测指定谱面。
