@@ -14,7 +14,7 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 console.log('== A: 源码契约');
 {
   const layout = read('src/osu/uiLayout.ts'), zoom = read('src/osu/uiZoom.ts');
-  const canvas = read('src/components/EditorCanvas.tsx'), control = read('src/components/uiLayout/UiControl.tsx');
+  const canvas = read('src/osu/playfieldView.ts'), control = read('src/components/uiLayout/UiControl.tsx');
   assert(/timeline\.top\.canvas/.test(layout) && /playfield\.canvas/.test(layout), 'Canvas 永久 ID 注册');
   assert(/invalidateUiZoomRectCache/.test(zoom), '布局变化主动失效 rect 缓存');
   assert(/useEffect\(\(\) => \{ invalidateUiZoomRectCache\(\)/.test(control), 'DOM/Canvas 适配器调用缓存失效');
@@ -60,8 +60,8 @@ console.log('== B: CDP 高度覆盖与命中一致');
       s.load({ ...base, hitObjects: [circle] }, s.audioUrl); s.pause(); s.seek(0); s.clearSelection();
       const out = { before: window.__osuToClient(256, 192) };
       const select = id => {
-        const b = [...document.querySelectorAll('[data-ui-editor] button')].find(x => x.textContent.trim() === id);
-        if (!b) throw new Error('找不到控件: ' + id); b.click();
+        const b = document.querySelector('[data-ui-tree-select="' + id + '"]');
+        if (!b) throw new Error('找不到控件: ' + id + '; 当前=' + [...document.querySelectorAll('[data-ui-editor] button')].map(x => x.textContent.trim()).join('|')); b.click();
       };
       const setHeight = value => {
         const el = document.querySelector('[data-conv="ui-height"]');

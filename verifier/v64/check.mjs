@@ -42,7 +42,7 @@ section('PolygonDialog.tsx: 参数窗口 + 实时预览 + 一次 undo');
   const src = readSrc('src/components/convert/PolygonDialog.tsx');
   assert(/testid="vertices"/.test(src) && /testid="repeats"/.test(src) && /testid="offsetAngle"/.test(src) && /testid="distanceSnap"/.test(src), '四个参数输入');
   assert(/data-conv="newCombo"/.test(src), 'newCombo 勾选 (首件, 默认跟随选区)');
-  assert(/setConversionPreview\(result\.objects\.length \? \{ hideIds: \[\], objects: result\.objects \}/.test(src), '实时预览 (纯新增, hideIds 空)');
+  assert(/useConversionPreview\(result\.objects\.length \? \{ hideIds: \[\], objects: result\.objects \}/.test(src), '实时预览 (纯新增, hideIds 空; v657 共享 effect)');
   assert(/saveParams\('polygon', params\); store\.applyConversion\(\[\], result\.objects\)/.test(src), '应用 = 参数记忆 + applyConversion (一次 undo)');
   assert(/disabled=\{!result\.objects\.length\}/.test(src), '出界/空结果禁用创建');
 }
@@ -53,7 +53,7 @@ section('接线: store/App/Inspector');
   assert(/'polygon'( \| 'duplicate')?( \| 'symSlider')?( \| 'anchorStamp')? \| null = null/.test(store), 'conversionDialog 含 polygon (兼容 symSlider/anchorStamp)');
   const app = readSrc('src/App.tsx');
   assert(/\{store\.conversionDialog === 'polygon' && <PolygonDialog \/>\}/.test(app), 'App 挂载 PolygonDialog');
-  assert(/polygon[\s\S]*?defaults: \['Ctrl\+Shift\+D'\]/.test(readSrc('src/osu/hotkeys.ts')) && /openConversion\('polygon'\)/.test(app), 'Ctrl+Shift+D 快捷键 (lazer 同款; v286 注册表默认键)');
+  assert(/polygon[\s\S]*?defaults: \['Ctrl\+Shift\+D'\]/.test(readSrc('src/osu/hotkeys.ts')) && /openConversion\('polygon'\)/.test(app + readSrc('src/osu/editorCommands.ts')), 'Ctrl+Shift+D 快捷键 (lazer 同款; v286 注册表默认键; v646 命令层)');
   const insp = readSrc('src/components/Inspector.tsx');
   assert((insp.match(/data-conv-open="polygon"/g) || []).length === 2, 'Inspector 两分支均有 多边形生成 按钮');
 }

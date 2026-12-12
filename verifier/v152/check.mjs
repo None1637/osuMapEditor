@@ -32,7 +32,7 @@ section('App.tsx: TopTimeline/BottomTimeline 全页签常驻 (兜底泵有效的
   const topIdx = src.indexOf('<TopTimeline />');
   const tabIdx = src.indexOf("tab === 'edit' ? (");
   assert(topIdx > 0 && tabIdx > topIdx, 'TopTimeline 渲染在页签三元之前 (全页签挂载)');
-  const botIdx = src.indexOf('<BottomTimeline />');
+  const botIdx = src.indexOf('<BottomTimeline');
   assert(botIdx > src.indexOf('<TimingPage />'), 'BottomTimeline 在页签三元 (edit/setup/timing) 之后渲染 (全页签挂载)');
 }
 

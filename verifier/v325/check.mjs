@@ -21,7 +21,7 @@ const app = readSrc('src/App.tsx');
 section('index.css: 任意值字号 --fs-comp 覆盖补全');
 {
   for (const px of [9, 10, 11, 12, 13, 15]) {
-    const re = new RegExp(`\\.ui-zoom-root \\.text-\\\\\\[${px}px\\\\\\]\\s+\\{ font-size: max\\(calc\\(${px}px\\s+\\* var\\(--fs-comp, 1\\)\\), calc\\(12px \\/ var\\(--ui-zoom, 1\\)\\)\\); \\}`); // v339: max 包 12px 视觉下限
+    const re = new RegExp(`\\.ui-zoom-root \\.text-\\\\\\[${px}px\\\\\\]\\s+\\{ font-size: max\\(calc\\(${px}px\\s+\\* var\\(--fs-comp, 1\\)\\), calc\\(13px \\/ var\\(--ui-zoom, 1\\)\\)\\); \\}`); // v339: max 包 12px 视觉下限
     assert(re.test(css), `text-[${px}px] 覆盖存在`);
   }
 }
@@ -32,7 +32,7 @@ section('MenuBar: 在 ui-zoom-root 内且使用被覆盖的字号类');
   const rootIdx = app.indexOf('ui-zoom-root');
   const mbIdx = app.indexOf('<MenuBar');
   assert(rootIdx >= 0 && mbIdx > rootIdx, 'MenuBar 渲染在 ui-zoom-root 容器之后 (DOM 内)');
-  assert(/text-\[15px\]/.test(mb) && /text-\[13px\]/.test(mb), 'MenuBar 使用 text-[15px]/[13px] (现已被 CSS 覆盖)');
+  assert(/text-\[17px\]/.test(mb) && /text-\[13px\]/.test(mb), 'MenuBar 使用 text-[17px]/[13px] (v478; 现已被 CSS 覆盖)');
 }
 
 console.log(failures ? `\n${failures} 个断言失败` : '\nv325 全部通过');

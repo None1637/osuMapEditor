@@ -15,8 +15,7 @@ export interface Pt { x: number; y: number }
 export type GridType = 'square' | 'triangle' | 'circle' | 'none'; // v119: none = 无网格 (显示/吸附全关, 贴近游玩表现)
 
 export const GRID_ORIGIN: Pt = { x: 256, y: 192 }; // lazer 默认 StartPosition = OsuPlayfield.BASE_SIZE / 2
-export const GRID_SPACING_MIN = 4;   // lazer GridLineSpacing.MinValue
-export const GRID_SPACING_MAX = 256; // lazer GridLineSpacing.MaxValue
+// v656: 删除无引用的 GRID_SPACING_MIN/MAX；范围仍由 App 输入框约束。
 
 const PW = 512, PH = 384;
 

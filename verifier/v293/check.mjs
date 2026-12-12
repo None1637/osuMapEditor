@@ -33,7 +33,7 @@ assert(!/text-\[9px\]|text-\[10px\]/.test(hp), '面板内不再有 ≤10px 文�
 
 const li = readSrc('src/osu/libraryIndex.ts');
 assert(/prio\?: \(\) => string \| null/.test(li), 'buildLibraryIndex 接受 prio 回调');
-assert(/dirs\.splice\(idx, 1\)/.test(li), '优先目录插队 (每目录前取最新值)');
+assert(/const prioName = prio\?\.\(\);[\s\S]{0,500}findIndex[\s\S]{0,300}(?:splice|rest\[next\] = rest\[p\])/.test(li), '优先目录插队 (每目录前取最新值; v469 并发交换)');
 
 const sl = readSrc('src/components/SongLibrary.tsx');
 assert(/prioDir/.test(sl) && /selKeyRef\.current/.test(sl), '曲库传入选中项为优先目录');

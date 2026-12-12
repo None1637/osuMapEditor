@@ -16,9 +16,9 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 function section(name) { console.log('== ' + name); }
 function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 
-section('sliderPath.ts: flattenBezier lazer 剖分移植 (v283 起; 原混合策略: 小段剖分 + 大段截断 Bernstein)');
+section('sliderGeometry.ts: flattenBezier lazer 剖分移植 (v645 纯几何迁移)');
 {
-  const src = readSrc('src/osu/sliderPath.ts');
+  const src = readSrc('src/osu/sliderGeometry.ts');
   assert(src.includes('export function flattenBezier'), 'flattenBezier 导出 (纯函数测试入口)');
   assert(src.includes('flattenBezier(segment, out)'), 'bezierPath 段落走 flattenBezier');
   assert(!src.includes('deCasteljau(segment'), '旧每采样点 de Casteljau 求值已移除');
@@ -32,10 +32,10 @@ section('sliderPath.ts: flattenBezier lazer 剖分移植 (v283 起; 原混合策
 
 section('EditorCanvas.tsx: 渲染性能探针');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/diagnostics.ts');
   assert(src.includes('__perfRender'), 'renderPlayfield 耗时环形缓冲 window.__perfRender');
   assert(src.includes('performance.now()'), 'performance.now() 计时');
-  assert(src.includes('pf.length > 900'), '环形缓冲上限 900 帧');
+  assert(src.includes('samples.length > 900'), '环形缓冲上限 900 帧');
   assert(src.includes('__invalidatePath'), 'window.__invalidatePath 暴露 (冷帧测量)');
 }
 

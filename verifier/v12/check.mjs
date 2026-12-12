@@ -39,7 +39,7 @@ section('skin.ts: 文件加载 + 回退 + 着色工具');
   assert(src.includes('SKIN_FILES') && src.includes('filesLoaded'), '文件皮肤加载机制');
   assert(src.includes('getSkin') && src.includes('singleton'), '共享单例 (EditorCanvas/Timelines 共用)');
   assert(src.includes('tintedSprite') && src.includes("'multiply'") && src.includes("'destination-in'"), 'tintedSprite 乘算着色');
-  assert(src.includes('withAlpha'), 'withAlpha 透明度工具');
+  assert(!/export function withAlpha/.test(src), 'v656: 无调用透明度 helper 已清理');
   assert(src.includes('sliderb0.png') && src.includes('spinner-circle.png'), '关键皮肤文件映射');
 }
 

@@ -36,7 +36,7 @@ section('StreamDialog: 两种模式都显示间距 (拍)');
   // v346 多语言改造: 标签走 t(convert.stream_*), 中文译文在 zh-CN 词典
   assert(/params\.mode === 'count' && <span[^>]*>\{t\('convert\.stream_snap_hint', 'Time snaps to grid'\)\}<\/span>/.test(dlg), 'count 模式显示「时间对齐网格」提示 (i18n key)');
   // 间距 Row 不在条件分支内: mode 三元/条件里只有 数量 Row
-  assert(/params\.mode === 'count' && \(\s*<Row label=\{t\('convert\.stream_count', 'Count'\)\}>/.test(dlg), '数量 Row 仅 count 模式 (i18n key)');
+  assert(/params\.mode === 'count' && \(\s*<ConversionRow label=\{t\('convert\.stream_count', 'Count'\)\}>/.test(dlg), '数量 Row 仅 count 模式 (i18n key)');
   assert(!/params\.mode === 'spacing'[\s\S]{0,120}convert\.stream_spacing/.test(dlg), '间距 Row 不受模式限制');
   const zhConvert = readSrc('src/i18n/dicts/zh-CN/convert.ts');
   assert(/'convert\.stream_snap_hint':\s*'时间对齐网格'/.test(zhConvert) && /'convert\.stream_count':\s*'数量'/.test(zhConvert), 'zh-CN 词典提示/数量译文');

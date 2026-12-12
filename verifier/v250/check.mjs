@@ -16,9 +16,9 @@ function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 
 {
   const src = readSrc('src/components/EditorCanvas.tsx');
-  assert(/const key = `\$\{store\.getVersion\(\)\}\|\$\{selectionSig\(\)\}`/.test(src),
+  assert(/const key = `\$\{store\.getVersion\(\)\}\|\$\{selectionSig\(\)\}\|\$\{displaySettings\.selectionBounds \? 1 : 0\}`/.test(src),
     '选中框 memo 键 = getVersion + 选区签名 (v250: 拖动中 emitSelection 即失效)');
-  assert(/cacheKey: String\(store\.getVersion\(\)\)/.test(src),
+  assert(/cacheKey: marqueeFreezeKeyRef\.current \?\? String\(store\.getVersion\(\)\)/.test(src),
     'renderPlayfield cacheKey = getVersion (选中装饰层/followPoint 跟随拖动)');
   assert(!/cacheKey: String\(store\.getDataVersion\(\)\)/.test(src), 'cacheKey 不再用 dataVersion');
   // 位置无关的派生数据仍用 dataVersion (拖动不触发重算)
@@ -26,7 +26,7 @@ function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
     '堆叠/combo memo 仍用 dataVersion (位置无关, 不受拖动影响)');
 }
 {
-  const src = readSrc('src/osu/store.ts');
+  const src = readSrc('src/osu/store.ts') + '\n' + readSrc('src/osu/editorNotifier.ts');
   assert(/emitSelection\(\) \{ this\.version\+\+/.test(src), 'emitSelection bump version (拖动通知链)');
   assert(/getVersion = \(\) => this\.version/.test(src), 'getVersion 导出');
 }

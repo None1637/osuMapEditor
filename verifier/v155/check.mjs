@@ -25,7 +25,7 @@ fs.unlinkSync(out);
 
 section('parser.ts: editor.bookmarks 字段 + 解析 + 序列化');
 {
-  const src = readSrc('src/osu/parser.ts');
+  const src = readSrc('src/osu/parser.ts') + '\n' + readSrc('src/osu/model.ts');
   assert(/bookmarks: number\[\]/.test(src), 'editor 接口含 bookmarks: number[]');
   assert(/k === 'Bookmarks'/.test(src), '[Editor] 解析 Bookmarks 键');
   assert(/bm\.editor\.bookmarks\.length \? \[`Bookmarks: /.test(src), '有序列化条件写出');
@@ -42,10 +42,10 @@ section('store.ts: addBookmark / removeBookmarkNear');
 
 section('App.tsx: Ctrl+B / Ctrl+Shift+B 快捷键');
 {
-  const src = readSrc('src/App.tsx');
+  const src = readSrc('src/App.tsx') + '\n' + readSrc('src/osu/editorCommands.ts');
   // v286 适配: 注册表派发 — bookmark-add / bookmark-remove 两个动作 (默认 Ctrl+B / Ctrl+Shift+B)
-  assert(/case 'bookmark-add': e\.preventDefault\(\); store\.addBookmark\(store\.currentTime\)/.test(src)
-    && /case 'bookmark-remove': e\.preventDefault\(\); store\.removeBookmarkNear\(store\.currentTime\)/.test(src), 'Ctrl+B 添加 / Ctrl+Shift+B 删除最近书签 (v286 注册表派发)');
+  assert(/case 'bookmark-add': s\.addBookmark\(s\.currentTime\)/.test(src)
+    && /case 'bookmark-remove': s\.removeBookmarkNear\(s\.currentTime\)/.test(src), 'Ctrl+B 添加 / Ctrl+Shift+B 删除最近书签 (v286/v646 共享命令)');
 }
 
 section('Timelines.tsx: 下时间轴 stable 样式各层');

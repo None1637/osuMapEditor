@@ -27,9 +27,9 @@ fs.unlinkSync(out);
 // 原「curveConvert.ts 接线」「Inspector 曲线互转按钮」「CurveDialog + App 挂载」三节与
 // tests.ts 的 C->B/B->C 纯函数断言随之移除; 下方 sliderPath 断言仍有效。
 
-section('sliderPath.ts: catmull 端点约定对齐 lazer + buildEvenSpacing 丢长修复');
+section('sliderGeometry.ts: catmull 端点约定对齐 lazer + buildEvenSpacing 丢长修复');
 {
-  const src = readSrc('src/osu/sliderPath.ts');
+  const src = readSrc('src/osu/sliderGeometry.ts'); // v645: 纯几何实现原样迁移
   assert(src.includes('2 * b.x - a.x'), 'catmullPath 末端外推 (v4 = 2*v3 - v2, lazer PathApproximator 同款)');
   assert(/首端 clamp/.test(src), '首端 clamp 注释 (v1 = v2)');
   assert(/acc \+= d; since \+= d;/.test(src), 'buildEvenSpacing 累积全部细分长度 (v39 丢长修复)');

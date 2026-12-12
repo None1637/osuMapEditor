@@ -6,12 +6,13 @@ import { launchIsolatedElectron, killIsolated, normalizeEnv } from '../_lib/env.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const sidecar = fs.readFileSync(path.join(root, 'native/BassAudioSidecar/Program.cs'), 'utf8');
 const store = fs.readFileSync(path.join(root, 'src/osu/store.ts'), 'utf8');
+const driver = fs.readFileSync(path.join(root, 'src/osu/clock/BassPlaybackDriver.ts'), 'utf8');
 let failures = 0;
 const ok = (cond, msg) => { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); };
-ok(!sidecar.includes('positionTimer') && store.includes('startBassPositionPolling'), '侧车无位置定时器, 渲染端按需查询 BASS 流位置 (v625)');
-ok(store.includes('gen !== this.bassGen') && store.includes('startBassPositionPolling'), '旧流查询经 bassGen 丢弃 (v625)');
-ok(store.includes('this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000)'), 'hitsound 的 AudioClock 使用 BASS 流位置 (v625)');
-ok(store.includes('p.seconds * 1000 + (performance.now() - p.atMs) * this.playbackRate'), '时间轴由 BASS 原始位置推进 (v624)');
+ok(!sidecar.includes('positionTimer') && driver.includes('startPositionPolling'), '侧车无位置定时器, 渲染端按需查询 BASS 流位置 (v625/v649)');
+ok(driver.includes('gen !== this.bassGen') && driver.includes('startPositionPolling'), '旧流查询经 bassGen 丢弃 (v625/v649)');
+ok(store.includes('this.clock!.onStartedAtCtxTime(this.actx!.currentTime, seconds * 1000)'), 'hitsound 的 AudioClock 使用 BASS 流位置 (v625/v649)');
+ok(driver.includes('p.seconds * 1000 + (performance.now() - p.atMs) * rate'), '时间轴由 BASS 原始位置推进 (v624/v649)');
 ok(store.includes('const bassPosition = this.bassActive ? this.positionMs() : null'), '暂停保留 BASS 位置');
 
 const port = 9562, sleep = ms => new Promise(r => setTimeout(r, ms));

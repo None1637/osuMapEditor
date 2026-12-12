@@ -31,7 +31,7 @@ section('sliderPath.ts');
 
 section('EditorCanvas.tsx: v29 节点编辑手势');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/nodeDragApply.ts');
   assert(/pairWith: redPairPartner\(ctrl, (i|hitIdx)\)/.test(src), 'mousedown 记录红点配对下标'); // v35: 命中下标经 nearestCtrlPoint 得名 hitIdx
   assert(/if \(nd\.pairWith !== null\) setPt\(nd\.pairWith\)/.test(src), '拖拽红点成对移动 (不拆对)');
   // 节点拖拽段不再钳制到游玩区: setPt 直接用吸附后的 round 坐标 (v76 起先经物件/网格吸附, 仍无 PW/PH 钳制)

@@ -46,7 +46,7 @@ section('源码: 转换器与入口接线');
   const br = read('src/osu/electronBridge.ts');
   assert(/\{ type: 'compose-convert-bezier-b4' \}/.test(br), 'bridge 命令类型');
   const em = read('src/osu/electronMenu.ts');
-  assert(/case 'compose-convert-bezier-b4': store\.convertAllBezierSlidersToB4\(\); return;/.test(em), 'menu-cmd handler');
+  assert(/'compose-convert-bezier-b4': 'convert-all-bezier-b4'/.test(em), 'menu-cmd 映射到共享转换命令');
   const dict = read('src/i18n/dicts/zh-CN/convert.ts');
   assert(/'convert\.bez_b4_none':/.test(dict) && /'convert\.bez_b4_converted':/.test(dict), 'zh-CN toast 文案');
   assert(/'inspector\.bezier_to_bspline':/.test(read('src/i18n/dicts/zh-CN/inspector.ts')), 'zh-CN Inspector 文案');

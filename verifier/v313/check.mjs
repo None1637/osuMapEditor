@@ -17,7 +17,7 @@ const src = readSrc('src/components/EditorCanvas.tsx');
 
 section('onMouseLeave 守卫: 全部拖拽状态不终止');
 {
-  const guard = src.match(/onMouseLeave=\{\(\) => \{[\s\S]{0,1400}?onMouseUp\(\);/);
+  const guard = src.match(/onMouseLeave=\{\(\) => \{[\s\S]{0,3000}?onMouseUp\(\);/);
   assert(!!guard, 'onMouseLeave 守卫存在');
   for (const ref of ['scaleDragRef', 'rotateDragRef', 'nodeScaleDragRef', 'nodeRotateDragRef',
     'freehandRef', 'drawCandRef', 'dragRef', 'nodeDragRef', 'nodesMoveDragRef', 'marqueeRef', 'nodeMarqueeRef',

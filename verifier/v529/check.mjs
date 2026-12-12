@@ -54,7 +54,7 @@ console.log('== B: CDP 顶栏文本/图标 + 底栏屏蔽恢复');
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const out = {};
       const select = id => {
-        const b = [...document.querySelectorAll('[data-ui-editor] button')].find(x => x.textContent.trim() === id);
+        const b = document.querySelector('[data-ui-tree-select="' + id + '"]');
         if (!b) throw new Error('找不到控件: ' + id); b.click();
       };
       document.querySelector('[data-ui-layout-open]').click(); await sleep(150);

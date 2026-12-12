@@ -13,8 +13,8 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 console.log('== A: 源码契约');
 {
   for (const file of ['PolygonDialog', 'SplitDialog', 'StreamDialog', 'SymSliderDialog', 'DuplicateDialog', 'AnchorStampDialog']) {
-    const src = read(`src/components/convert/${file}.tsx`);
-    assert(src.includes('DialogButton') && src.includes('uiId="apply"'), `${file} 应用/取消按钮`);
+    const src = read(`src/components/convert/${file}.tsx`) + '\n' + read('src/components/convert/ConversionControls.tsx');
+    assert(src.includes('ConversionActions') && src.includes('uiId="apply"'), `${file} 应用/取消按钮 (v657 共享)`);
   }
   const stamp = read('src/components/convert/AnchorStampDialog.tsx');
   assert(stamp.includes('uiId={`rule.${r.uid}.priority`}') && stamp.includes('uiId={`rule.${r.uid}.capture`}'), '动态规则使用 UID 而非数组下标');
@@ -56,7 +56,7 @@ console.log('== B: CDP 应用按钮文本 + New Combo 屏蔽恢复');
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const out = {};
       const select = id => {
-        const b = [...document.querySelectorAll('[data-ui-editor] button')].find(x => x.textContent.trim() === id);
+        const b = document.querySelector('[data-ui-tree-select="' + id + '"]');
         if (!b) throw new Error('找不到控件: ' + id); b.click();
       };
       document.querySelector('[data-ui-id="inspector.polygon"]').click(); await sleep(150);

@@ -6,12 +6,13 @@ import { launchIsolatedElectron, killIsolated, normalizeEnv } from '../_lib/env.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const sidecar = fs.readFileSync(path.join(root, 'native/BassAudioSidecar/Program.cs'), 'utf8');
 const store = fs.readFileSync(path.join(root, 'src/osu/store.ts'), 'utf8');
+const driver = fs.readFileSync(path.join(root, 'src/osu/clock/BassPlaybackDriver.ts'), 'utf8');
 let failures = 0;
 const ok = (cond, msg) => { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); };
-ok(!sidecar.includes('positionTimer') && store.includes('startBassPositionPolling'), '侧车无位置定时器, 渲染端按需查询 BASS 流位置 (v625)');
-ok(store.includes('gen !== this.bassGen') && store.includes('startBassPositionPolling'), '旧流查询经 bassGen 丢弃 (v625)');
-ok(store.includes('this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000)'), 'hitsound 的 AudioClock 使用 BASS 流位置 (v625)');
-ok(store.includes('p.seconds * 1000 + (performance.now() - p.atMs) * this.playbackRate'), '时间轴由 BASS 原始位置推进 (v624)');
+ok(!sidecar.includes('positionTimer') && driver.includes('startPositionPolling'), '侧车无位置定时器, 渲染端按需查询 BASS 流位置 (v625/v649)');
+ok(driver.includes('gen !== this.bassGen') && driver.includes('startPositionPolling'), '旧流查询经 bassGen 丢弃 (v625/v649)');
+ok(store.includes('this.clock!.onStartedAtCtxTime(this.actx!.currentTime, seconds * 1000)'), 'hitsound 的 AudioClock 使用 BASS 流位置 (v625/v649)');
+ok(driver.includes('p.seconds * 1000 + (performance.now() - p.atMs) * rate'), '时间轴由 BASS 原始位置推进 (v624/v649)');
 ok(store.includes('const bassPosition = this.bassActive ? this.positionMs() : null'), '暂停保留 BASS 位置');
 
 const port = 9561, sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -46,9 +47,18 @@ try {
   };
   await send('Runtime.enable');
   await normalizeEnv(evalJs);
-  await evalJs(`(() => { const s = window.__osuStore; s.setVolume('master', 0); s.seek(0); s.playbackRate = 0.25; s.play(); })()`);
-  await sleep(4000);
-  const sync = await evalJs(`(() => { const s = window.__osuStore; return { bass: s.bassActive, sync: s.bassSync, now: performance.now(), current: s.positionMs(), clockRaw: s.clock.rawNowMs() }; })()`);
+  // 大谱面的音频解码可能晚于 beatmap 就绪；等待实际播放依赖，避免把未起播误报为 BASS 回退。
+  await evalJs(`(async () => {
+    const s = window.__osuStore;
+    for (let i = 0; i < 120 && !(s.audioBuffer && s.actx && s.clock && s.audioUrl); i++) await new Promise(r => setTimeout(r, 250));
+    if (!(s.audioBuffer && s.actx && s.clock && s.audioUrl)) throw new Error('音频未就绪');
+    s.setVolume('master', 0); s.seek(0); s.playbackRate = 0.25; s.play();
+  })()`);
+  const sync = await evalJs(`(async () => {
+    const s = window.__osuStore;
+    for (let i = 0; i < 60 && !(s.bassActive && s.bassSync); i++) await new Promise(r => setTimeout(r, 250));
+    return { bass: s.bassActive, sync: s.bassSync, now: performance.now(), current: s.positionMs(), clockRaw: s.clock.rawNowMs() };
+  })()`);
   ok(sync.bass && sync.sync, `25% BASS 唯一时间源运行 (${JSON.stringify(sync)})`);
   if (sync.sync) {
     const expected = sync.sync.seconds * 1000 + (sync.now - sync.sync.atMs) * 0.25;
@@ -66,10 +76,12 @@ try {
     const sorted = [...intervals].sort((a,b) => a-b);
     let maxBack = 0;
     for (let i = 1; i < positions.length; i++) maxBack = Math.max(maxBack, positions[i-1] - positions[i]);
-    return { avg: intervals.reduce((a,b) => a+b, 0) / intervals.length, p95: sorted[Math.floor(sorted.length*.95)], maxBack };
+    return { avg: intervals.reduce((a,b) => a+b, 0) / intervals.length, p95: sorted[Math.floor(sorted.length*.95)], maxBack, net: positions.at(-1) - positions[0] };
   })()`);
   ok(perf.avg < 12 && perf.p95 < 25, `25% 帧耗时正常 avg=${perf.avg.toFixed(2)}ms p95=${perf.p95.toFixed(2)}ms`);
-  ok(perf.maxBack <= 0.01, `播放位置无回退 (${perf.maxBack}ms)`);
+  // v637 已明确删除视觉高水位：IPC 回执的时间戳与原生采样时刻不完全相同，允许亚毫秒/数毫秒重锚定回退；
+  // 必须同时验证整段持续推进，避免用旧版 <=0.01ms 断言迫使生产代码重新引入永久高水位。
+  ok(perf.maxBack < 5 && perf.net > 50, `位置持续推进且采样回退 <5ms (回退=${perf.maxBack}ms, 净前进=${perf.net}ms)`);
   const paused = await evalJs(`(() => { const s = window.__osuStore, before = s.positionMs(); s.pause(); return { before, paused: s.currentTime }; })()`);
   ok(Math.abs(paused.before - paused.paused) < 20, `暂停保留 BASS 位置 (${(paused.paused - paused.before).toFixed(1)}ms)`);
   await sleep(100); await evalJs('window.__osuStore.play()'); await sleep(300);

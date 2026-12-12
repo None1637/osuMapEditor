@@ -1,5 +1,6 @@
 // v132: 显示设置 (顶栏「显示设置」面板) — 纯数据层, 无 React, 供 renderer/lifecycle/Timelines 直接读取
 // 默认值保持旧行为: 谱面自带颜色 / 无轨迹线 / 缩圈开 / 滑条渐出开 / 点击特效开
+import { diagnostics } from './diagnostics'; // v658
 export interface DisplaySettings {
   /** 使用皮肤 skin.ini [Colours] 的物件/滑条颜色替代谱面自带颜色 (皮肤未定义时回退谱面颜色) */
   skinColors: boolean;
@@ -105,5 +106,5 @@ export function setDisplayString<K extends StrDisplayKey>(k: K, v: DisplaySettin
 
 // v467: 暴露给 CDP 验证器 (测试游玩强制开打击动画的断言用; 与 __osuStore/__osuSkin 同惯例)
 if (typeof window !== 'undefined') { // node 单测环境 (v402 等 bundle 在 node 跑) 无 window
-  (window as unknown as { __osuDisplaySettings?: DisplaySettings }).__osuDisplaySettings = displaySettings;
+  diagnostics().__osuDisplaySettings = displaySettings;
 }

@@ -20,9 +20,9 @@ section('sliderPath 纯函数单测 (tests.ts: 病态弧收敛 / 正常弧不受
   console.log(r.trim().split('\n').map(l => '    ' + l).join('\n'));
 }
 
-section('sliderPath.ts: 圆弧包围盒回退 (lazer EnsureValidPathTypes)');
+section('sliderGeometry.ts: 圆弧包围盒回退 (lazer EnsureValidPathTypes)');
 {
-  const src = readSrc('src/osu/sliderPath.ts');
+  const src = readSrc('src/osu/sliderGeometry.ts'); // v645: 纯几何实现原样迁移
   assert(/function circularArcBBox\(/.test(src), 'circularArcBBox 存在 (lazer CircularArcBoundingBox 移植)');
   assert(/if \(bb\.w >= 640 \|\| bb\.h >= 480\) return bezierPath\(pts\);/.test(src), '包围盒 >=640x480 回退贝塞尔 (lazer 阈值)');
   assert(/v306: lazer PathControlPointVisualiser\.EnsureValidPathTypes 移植/.test(src), 'v306 注释标注来源');

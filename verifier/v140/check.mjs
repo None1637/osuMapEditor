@@ -36,12 +36,12 @@ section('store.ts: 指纹基准与重算');
 {
   const src = readSrc('src/osu/store.ts');
   assert(/import \{ dirtyFingerprint \} from '\.\/dirtyFingerprint'/.test(src), '引入 dirtyFingerprint');
-  assert(/private savedFingerprint: string \| null = null;/.test(src), 'savedFingerprint 基准字段');
+  const doc = readSrc('src/osu/beatmapDocument.ts'); // v647: 基准字段移至文档层，store 访问器保持
+  assert(/savedFingerprint: string \| null = null/.test(doc) && /private get savedFingerprint\(\)/.test(src), 'savedFingerprint 基准字段与 store 兼容访问器');
   assert(/private refreshDirty\(\)/.test(src) && /this\.setDirty\(this\.fingerprint\(\) !== this\.savedFingerprint\)/.test(src), 'refreshDirty: 指纹 !== 基准 => 脏');
-  assert(/emit\(\) \{ this\.version\+\+; this\.dataVersion\+\+; this\.refreshDirty\(\);/.test(src), 'refreshDirty 挂 emit() 漏斗 (undo/redo/拖拽提交均经过)');
+  assert(/emit\(\) \{ this\.notifier\.emitData\(\(\) => this\.refreshDirty\(\)\)/.test(src), 'refreshDirty 挂 emitData 漏斗 (undo/redo/拖拽提交均经过)');
   // load/save 更新基准
-  const li = src.indexOf('load(bm: Beatmap');
-  assert(/this\.savedFingerprint = initialDirty \? null : this\.fingerprint\(\);/.test(src.slice(li, li + 800)), 'load: 普通载入建立干净基准, v521 新建首次保存前置空');
+  assert(/this\.savedFingerprint = initialDirty \? null : this\.fingerprint\(\);/.test(src), 'load: 普通载入建立干净基准, v521 新建首次保存前置空');
   const si = src.indexOf('async save()');
   assert(/this\.savedFingerprint = this\.fingerprint\(\); \/\/ v140: 保存内容成为新的干净基准/.test(src.slice(si, si + 800)), 'save: 保存内容成为新基准');
   // pushUndo 不再盲置脏

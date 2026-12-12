@@ -26,6 +26,7 @@ import {
 } from '@/osu/timelinePills';
 import { UiControl, UiIcon, UiText } from '@/components/uiLayout/UiControl'; // v524: 时间轴控件布局覆盖
 import { useT } from '@/i18n';
+import { recordDiagnosticSample } from '@/osu/diagnostics'; // v658
 
 // v390: fmt 删除 — 底栏时间显示改用 stableTimestamp (mm:ss:fff, lazer 布局)
 
@@ -921,12 +922,7 @@ export function TopTimeline() {
         // v138: onTop=true — 波形画到离屏再贴回, 其半透明底透出下层暗化后的内容 (旧独立波形窗口观感)
         if (store.wavePanelOpen && store.waveOnTop) { drawDimOverlay(g, r); drawWaveLayer(g, r, dpr, t0, win, true); }
       }
-      { // v340: 渲染性能采样
-        const w = window as unknown as { __perfTlA?: number[] };
-        const pf = (w.__perfTlA ??= []);
-        pf.push(performance.now() - __pt0);
-        if (pf.length > 900) pf.splice(0, pf.length - 900);
-      }
+      recordDiagnosticSample('__perfTlA', performance.now() - __pt0); // v340: 渲染性能采样
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
@@ -1492,12 +1488,7 @@ export function BottomTimeline({ onTestPlay }: { onTestPlay: () => void }) { // 
         g.fillStyle = 'rgba(16,16,24,0.15)'; // v272: 0.4→0.15; v284: 固定
         g.fillRect(0, 0, r.width, r.height);
       }
-      { // v340: 渲染性能采样
-        const w = window as unknown as { __perfTlB?: number[] };
-        const pf = (w.__perfTlB ??= []);
-        pf.push(performance.now() - __pt0);
-        if (pf.length > 900) pf.splice(0, pf.length - 900);
-      }
+      recordDiagnosticSample('__perfTlB', performance.now() - __pt0); // v340: 渲染性能采样
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);

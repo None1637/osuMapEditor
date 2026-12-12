@@ -16,8 +16,8 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 section('App.tsx: 页签栏拖拽区游玩时禁拖');
 {
   const app = read('src/App.tsx');
-  assert(/v448: 测试游玩中禁拖/.test(app), 'v448 注释');
-  assert(/WebkitAppRegion: testPlay \? 'no-drag' : 'drag'/.test(app), 'testPlay 时拖拽区降级 no-drag');
+  assert(/WebkitAppRegion: 'no-drag'/.test(app), '页签行固定 no-drag (v593)');
+  assert(/WebkitAppRegion: 'no-drag'/.test(read('src/components/TestPlayOverlay.tsx')), '测试游玩覆盖层固定 no-drag，菜单拖拽区被覆盖');
 }
 
 section('TestPlayOverlay.tsx: 覆盖层自身 no-drag');

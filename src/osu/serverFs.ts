@@ -1,7 +1,7 @@
 // 服务器直读模式: local-dirs.json 配置目录后, 经 /api/local-fs/* 访问本地文件,
 // 实现与 File System Access 相同的 FsDirLike 接口, 曲库扫描/皮肤加载等上层代码无感。
 // 与浏览器授权模式互斥: 配置了服务器目录时优先使用 (见 App.tsx 启动恢复逻辑)。
-import type { FsDirLike, FsFileLike } from './library';
+import type { FsDirLike, FsFileLike } from './fsTypes'; // v644: 独立类型避免拉入曲库模块
 import { tNow } from '@/i18n'; // v346: 多语言
 
 export interface ServerDirs {
@@ -15,11 +15,7 @@ export interface ServerDirs {
 export interface ServerFileManifestEntry { rel: string; size: number; lastModified: number }
 export interface ServerFileBatchEntry extends ServerFileManifestEntry { text: string }
 
-export async function fetchServerFileTree(): Promise<ServerFileManifestEntry[]> {
-  const res = await fetch('api/local-fs/tree?root=songs&rel=');
-  if (!res.ok) throw new Error(tNow('fs.dir_read_failed', 'Failed to read directory ({status}): {path}', { status: res.status, path: '/' }));
-  return (await res.json() as { files: ServerFileManifestEntry[] }).files;
-}
+// v656: 删除已被 fetchServerFileTreePage 替代的整库树读取。
 
 export interface ServerFileTreePage {
   files: ServerFileManifestEntry[];

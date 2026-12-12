@@ -26,8 +26,9 @@ fs.unlinkSync(out);
 section('sliderPath.ts: 节点编辑纯函数');
 {
   const src = readSrc('src/osu/sliderPath.ts');
-  for (const f of ['nearestOnSegment', 'insertSliderPoint', 'deleteSliderPoint', 'toggleSliderPointRed', 'resolveSliderCurveType'])
+  for (const f of ['nearestOnSegment', 'deleteSliderPoint', 'toggleSliderPointRed', 'resolveSliderCurveType'])
     assert(src.includes(`export function ${f}`), `导出 ${f}`);
+  assert(!src.includes('export function insertSliderPoint'), 'v656: 旧投影插点实现已移出生产代码');
   assert(/deleteSliderPoint[\s\S]*?pts\.length - count < 2/.test(src), '删除两点下限保护');
   assert(/resolveSliderCurveType[\s\S]*?hasRedPair\(pts\) \? 'B'|hasRedPair\(pts\)\) return 'B'/.test(src), '红点存在 -> curveType B');
 }
@@ -42,8 +43,7 @@ section('EditorCanvas.tsx: 三种操作接线');
   assert(src.includes('toggleSliderPointRed'), '点击手柄切换白/红接线');
   assert(src.includes('nd.moved') && src.includes('<= 4'), '点击/拖拽 4px 阈值区分');
   assert(src.includes('applySliderPoints') && src.includes('resolveSliderCurveType'), '写回含 curveType 解析');
-  assert(/applySliderPoints\(so, next\);[\s\S]*?invalidatePath\(so\.id\);[\s\S]*?store\.emit\(\)/.test(src)
-    || /applySliderPoints\(so, insertSliderPoint[\s\S]*?invalidatePath\(so\.id\)/.test(src), '操作后 invalidatePath + emit (dataVersion)');
+  assert(/applySliderPoints\(so, next\);[\s\S]*?invalidatePath\(so\.id\);[\s\S]*?store\.emit\(\)/.test(src), '操作后 invalidatePath + emit (dataVersion)');
   assert(/toggleSliderPointRed[\s\S]*?store\.undo\(\)/.test(src) || src.includes('弹出 mousedown 压入的空快照'), '不可切换时弹出空快照');
 }
 

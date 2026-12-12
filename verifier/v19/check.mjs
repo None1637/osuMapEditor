@@ -51,7 +51,7 @@ section('renderer.ts: 离屏合成 + 缓存接线');
   const src = readSrc('src/osu/renderer.ts');
   assert(src.includes('function sliderBodySprite'), 'sliderBodySprite 离屏合成入口');
   assert(src.includes('bodyCache.set'), '已放置滑条按物件 id 缓存');
-  assert(src.includes('bodyCache.clear()') && src.includes('bodyCache.delete(id)'), 'invalidatePath 同步失效 bodyCache');
+  assert(src.includes('bodyCache = new WeakMap()') && src.includes('bodyCache.delete(cached)'), 'invalidatePath 同步失效 bodyCache (v655 按物件弱引用)');
   const calls = src.match(/sliderBodySprite\(/g) ?? [];
   assert(calls.length === 3, `sliderBodySprite 一定义两调用 (drawSlider 带缓存 + drawPendingSlider 用 scratch), 实际 ${calls.length - 1} 处调用`);
   assert(src.includes('bm.colors.sliderTrackOverride || color'), '轨道色 SliderTrackOverride 优先于 combo 色');

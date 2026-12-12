@@ -13,14 +13,14 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 const cv = read('src/components/EditorCanvas.tsx');
 
 // mousedown: nodeDragRef 记录按下时 Ctrl 状态
-assert(/nodeDragRef = useRef<\{[^}]*toggleRed: boolean/.test(cv), 'nodeDragRef: 新增 toggleRed 字段');
-assert(/toggleRed: e\.ctrlKey \|\| e\.metaKey/.test(cv), 'mousedown: toggleRed = 按下时 Ctrl/Meta');
+assert(/export interface NodeDragState \{[\s\S]*?toggleRed: boolean/.test(read('src/osu/nodeDragApply.ts')), 'nodeDragRef/NodeDragState: toggleRed 字段');
+assert(/toggleRed: mods\.ctrlKey \|\| mods\.metaKey/.test(cv), 'mousedown: toggleRed = 按下时 Ctrl/Meta (singleSliderNodePress mods)');
 
 // mousedown: 插点包在 Ctrl 判定内 (v319: 对齐 lazer — 无线段距离上限, 原位置插入;
 // v326: stable 语义 — Ctrl+左键点击任何位置都插点, 命中门槛/落空守卫移除)
-assert(/v118\/v319: 按住 Ctrl 点击选中滑条 = 新增白色节点[\s\S]{0,900}if \(e\.ctrlKey \|\| e\.metaKey\) \{[\s\S]{0,1400}applySliderPoints\(so, newPts\)/.test(cv),
+assert(/v118\/v319: 按住 Ctrl 点击选中滑条 = 新增白色节点[\s\S]*?if \(mods\.ctrlKey \|\| mods\.metaKey\) \{[\s\S]*?applySliderPoints\(so, newPts\)/.test(cv),
   '插点: 仅 Ctrl+点击生效 (v319: lazer 原位置插入)');
-assert(/if \(e\.ctrlKey \|\| e\.metaKey\) \{\s*if \(ctrl\.length >= 2\) \{/.test(cv), 'v326: Ctrl+点击任何位置插点 (无命中门槛, stable 语义)');
+assert(/if \(mods\.ctrlKey \|\| mods\.metaKey\) \{[\s\S]*?applySliderPoints\(so, newPts\)/.test(cv), 'v326: Ctrl+点击任何位置插点 (无命中门槛, stable 语义)');
 assert(!/onBody/.test(cv), 'v326: 滑条身命中门槛 (onBody) 已移除');
 
 // onMouseUp: 白点切红要求按下时带 Ctrl
@@ -29,7 +29,7 @@ assert(/const next = ctrl && nd\.toggleRed && !isRedPairPoint\(ctrl, nd\.pointIn
 assert(/v118: stable 行为 — 只有按下时带 Ctrl \(nd\.toggleRed\) 才切红/.test(cv), '切红分支注释 (stable 行为)');
 
 // 不受影响: 节点拖拽 (mousemove) 与右键操作保持原样
-assert(/if \(nd\.pairWith !== null\) setPt\(nd\.pairWith\)/.test(cv), '节点拖拽成对移动不受影响');
+assert(/if \(nd\.pairWith !== null\) setPt\(nd\.pairWith\)/.test(read('src/osu/nodeDragApply.ts')), '节点拖拽成对移动不受影响 (v653 独立应用)');
 assert(/onContextMenu[\s\S]*?isRedPairPoint\(ctrl, i\)[\s\S]*?toggleSliderPointRed[\s\S]*?else[\s\S]*?deleteSliderPoint/.test(cv), '右键: 红转白/删白点不受影响 (不需 Ctrl)');
 
 console.log(failures ? `\nV118_CHECK_FAILED: ${failures}` : '\nV118_CHECK_PASSED');

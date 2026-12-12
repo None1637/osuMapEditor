@@ -59,7 +59,7 @@ section('EditorCanvas/Timelines: 预览选中效果 + 时间轴预览 + Ctrl 切
 {
   const ec = readSrc('src/components/EditorCanvas.tsx');
   assert(/selView[\s\S]*?convPrev\.objects\.map\(o => o\.id\)/.test(ec), '预览物件按选中渲染');
-  assert(/e\.ctrlKey \|\| e\.metaKey \|\| e\.shiftKey\) store\.toggleSelect/.test(ec), '游玩区 Ctrl+点击 切换选中');
+  assert(/mods\.ctrlKey \|\| mods\.metaKey \|\| mods\.shiftKey\) store\.toggleSelect/.test(ec), '游玩区 Ctrl+点击 切换选中');
   const tl = readSrc('src/components/Timelines.tsx');
   assert(/mergedWithPreview\(bm, convPrev\)[\s\S]*?computeCombos\(bmView\)/.test(tl), '上方时间轴绘制转换预览 (v44 合并视图)');
   assert(/prevIds\.has\(o\.id\)/.test(tl), '时间轴预览物件选中样式 (黄环)');

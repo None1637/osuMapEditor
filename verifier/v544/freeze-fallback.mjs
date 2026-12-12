@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const output = path.join(root, 'algorithm-fallback.json');
 if (fs.existsSync(output)) throw new Error('algorithm-fallback.json 已存在，不覆盖。');
-const files = ['src/osu/bpmResearch.ts', 'src/osu/bpmDetect.ts', 'src/osu/bpmVariableVerifier.ts', 'src/osu/fft.ts'];
+const files = ['verifier/research/bpmResearch.ts', 'src/osu/bpmDetect.ts', 'verifier/research/bpmVariableVerifier.ts', 'src/osu/fft.ts'];
 const algorithm = Object.fromEntries(files.map(relative => {
   const absolute = path.resolve(root, '../..', relative);
   return [relative, { sha256: crypto.createHash('sha256').update(fs.readFileSync(absolute)).digest('hex'), bytes: fs.statSync(absolute).size }];

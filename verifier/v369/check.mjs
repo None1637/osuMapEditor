@@ -22,7 +22,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 section('源码: 钳制按当前帧实时位置 (不再按拖拽起始 orig 判定界内)');
 {
-  const ec = read('src/components/EditorCanvas.tsx');
+  const ec = read('src/components/EditorCanvas.tsx') + '\n' + read('src/osu/objectDragApply.ts');
   assert(/cx = p\.x \+ d\.deltaX, cy = p\.y \+ d\.deltaY/.test(ec), '钳制点当前位置 = orig + 上一帧已应用 delta');
   const m = ec.match(/\/\/ v369[\s\S]{0,2200}?if \(yLo <= yHi\) dy = Math\.max\(yLo, Math\.min\(yHi, dy\)\);/);
   assert(!!m, 'v369 实时钳制块存在');
@@ -130,12 +130,13 @@ section('CDP: 区外起拖全程实时钳制 (a/b) / 区内不变 (c) / 多选 (
     };
 
     // (a) 尾在区外起拖: 往更外拖被钳住不动; 拖回两端入区后再往边界拖, 尾被钳在 512
-    //     (不预选 — 选中单滑条点头/锚点会走节点拖拽 singleSliderNodePress; 空选区按下头部 = 物件拖拽)
+    //     (不预选；v438 起头点也属于节点编辑，因此从滑条身中段起拖来测整件位移)
     await setObjs(mkS(101, 400, 192, 600, 192, 200), []); // 头(400,192) 尾(600,192) 尾在区外右
     await sleep(300);
-    await drag([400, 192], [[520, 192], [200, 192], [620, 192]], [
+    await drag([450, 192], [[570, 192], [250, 192], [670, 192]], [
       async () => {
         const o = await obj(101);
+// 调试输出已移除。
         assert(o && o.x === 400 && o.cp[0].x === 600, `(a1) 尾区外起拖往更外拖: 整件钳住不动 (头 ${o?.x}, 尾 ${o?.cp?.[0]?.x}; 期望 400/600; 修复前头跟到 512)`);
       },
       async () => {
@@ -158,7 +159,7 @@ section('CDP: 区外起拖全程实时钳制 (a/b) / 区内不变 (c) / 多选 (
     assert(obOk, '(b0) 区外头落点在可点画布内 (左侧界外余量 ≥ 50 osu px)');
     await setObjs(mkS(102, -ob, 100, 200 - ob, 100, 200), []); // 头(-ob,100) 区外左, 尾(200-ob,100) 界内
     await sleep(300);
-    await drag([-ob, 100], [[-ob - 30, 100], [560, 100]], [
+    await drag([-ob + 100, 100], [[-ob + 70, 100], [-ob + 660, 100]], [
       async () => {
         const o = await obj(102);
         assert(o && Math.abs(o.x - (-ob)) <= 1, `(b1) 头区外起拖往更外拖: 头留在原位不被强制拉回 (头 ${o?.x}; 期望 ${-ob}; 修复前被拉回 0)`);
@@ -172,7 +173,7 @@ section('CDP: 区外起拖全程实时钳制 (a/b) / 区内不变 (c) / 多选 (
     // (c) 正常区内起拖: 行为不变 (尾钳 512, 拖回正常跟随)
     await setObjs(mkS(103, 100, 300, 300, 300, 200), []); // 头(100,300) 尾(300,300) 均界内
     await sleep(300);
-    await drag([100, 300], [[700, 300], [100, 300]], [
+    await drag([150, 300], [[750, 300], [150, 300]], [
       async () => {
         const o = await obj(103);
         assert(o && Math.abs(o.x - 312) <= 2 && Math.abs(o.cp[0].x - 512) <= 2, `(c1) 区内起拖到边界: 尾钳在 512 (头 ${o?.x}, 尾 ${o?.cp?.[0]?.x}; 期望 312/512)`);

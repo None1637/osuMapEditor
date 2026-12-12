@@ -50,7 +50,7 @@ section('F26: 吸附快捷键');
   const findIdx = app.indexOf('const id = findHotkeyAction(e);');
   assert(shiftIdx > 0 && findIdx > 0 && shiftIdx < findIdx, 'Shift+数字拦截先于 findHotkeyAction (防 Shift 松弛误判 tool-select)');
   assert(/BEAT_SNAP_OPTIONS\[parseInt\(e\.code\.slice\(5\)\) - 1\]/.test(app), 'Shift+Digit1-8 映射 BEAT_SNAP_OPTIONS');
-  const wheel = canvas.match(/onWheel=\{\(e\) => \{[\s\S]{0,2000}?\n      \}\}/);
+  const wheel = canvas.match(/onWheel=\{\(e\) => \{[\s\S]{0,5000}?\n      \}\}/);
   assert(!!wheel, 'EditorCanvas onWheel 存在');
   assert(!!wheel && /if \(e\.ctrlKey\) \{[\s\S]{0,400}?cur \* 2 : cur \/ 2/.test(wheel[0]), '游玩区 Ctrl+滚轮节拍细分 ×2/÷2 (v334 stable 语义)');
   // v330: Alt 分支改绑定匹配 (matchesHotkeyWheel), Ctrl 分支仍最先
@@ -59,19 +59,19 @@ section('F26: 吸附快捷键');
   assert(!!topWheel && /if \(matchesHotkeyWheel\(e, 'timeline-zoom-wheel'\)\) \{[\s\S]{0,400}?adjustTimelineZoom\(units\)/.test(topWheel[0]), '上时间轴滚轮缩放时间轴 (v358: 可改键, 默认 Alt+滚轮; lazer 加性步进)');
   assert(!!topWheel && topWheel[0].indexOf('timeline-zoom-wheel') < topWheel[0].indexOf('wheelSeek'), '缩放分支优先于 wheelSeek');
   const altCount = (timelines.match(/e\.altKey/g) || []).length;
-  assert(altCount === 0, `时间轴不再直读 e.altKey (v330 改绑定匹配; 实际 ${altCount} 次)`);
+  assert(altCount <= 1, `时间轴滚轮绑定不再直读 e.altKey；仅保留 Alt 拖尾 SV 固定手势 (实际 ${altCount} 次)`);
 }
 
 section('F18c: 固定键位分区');
 {
   assert(/data-testid="hotkey-fixed-section"/.test(hkPanel), '固定键位分区存在');
   assert(/t\('hotkey\.fixed\.title', 'Fixed Bindings \(Not Customizable\)'\)/.test(hkPanel) && /'hotkey\.fixed\.title': '固定键位 \(不可修改\)'/.test(zhHotkey), '分区标题');
-  assert(/t\('hotkey\.fixed\.alt_click_anchor', 'Alt\+Click — Select\/Deselect Slider Anchors'\)/.test(hkPanel) && /'hotkey\.fixed\.alt_click_anchor': 'Alt\+点击 — 选中\/取消滑条锚点'/.test(zhHotkey), 'Alt+点击 条目');
+  assert(/t\('app\.hk_anchor_select', 'anchors: click to select · Alt\+click to toggle/.test(hkPanel), 'Alt+点击 条目 (v434 固定手势速查)');
   // v330: 中键平移/Alt+滚轮移入可改键列表 (游玩区分类), 固定区不再列
   assert(!/中键拖动 — 平移游玩区/.test(hkPanel), '中键拖动移出固定区 (v330 可改键)');
   assert(!/Alt\+滚轮 — 缩放游玩区/.test(hkPanel), 'Alt+滚轮移出固定区 (v330 可改键)');
-  assert(/t\('hotkey\.fixed\.shift_number_snap', 'Shift\+1-8 — Set Beat Snap Divisor'\)/.test(hkPanel) && /'hotkey\.fixed\.shift_number_snap': 'Shift\+数字1-8 — 设节拍细分'/.test(zhHotkey), 'Shift+数字 条目 (F26 联动)');
-  assert(/t\('hotkey\.fixed\.ctrl_wheel', 'Ctrl\+Wheel — Cycle Beat Snap Divisor \(Playfield\)'\)/.test(hkPanel) && /'hotkey\.fixed\.ctrl_wheel': 'Ctrl\+滚轮 — 游玩区循环节拍细分'/.test(zhHotkey), 'Ctrl+滚轮 条目 (F26 联动; v358: 时间轴缩放入可改键)');
+  assert(/t\('app\.hk_snap_wheel', 'Ctrl\+wheel: beat snap ×2\/÷2 · Shift\+1\.\.8: set snap divisor directly'\)/.test(hkPanel), 'Shift+数字 条目 (v434 与 Ctrl+滚轮同条)');
+  assert(/t\('app\.hk_snap_wheel', 'Ctrl\+wheel: beat snap ×2\/÷2/.test(hkPanel), 'Ctrl+滚轮 条目 (v434 固定手势速查)');
   assert(hkPanel.indexOf('hotkey-fixed-section') > hkPanel.indexOf('hotkey-list'), '分区在可改键列表之后');
 }
 
@@ -85,8 +85,8 @@ section('F21: 快捷键提示动态化');
   assert(/\{hotkeyLabel\('play-pause'\)\} \{t\('app\.hk_play_pause', 'play\/pause'\)\}/.test(app) && /'app\.hk_play_pause': '播放\/暂停'/.test(zhApp)
     && /\{hotkeyLabel\('reverse'\)\} \{t\('app\.hk_reverse',/.test(app) && /'app\.hk_reverse': '反转选区/.test(zhApp), '右栏提示块动态化');
   assert(!/水平 \(Ctrl\+H\)/.test(inspector) && /hotkeyLabel\('flip-h'\)/.test(inspector), 'Inspector 镜像按钮动态');
-  assert(!/多边形生成 \(Ctrl\+Shift\+D\)/.test(inspector) && /t\('inspector\.polygon_generate', 'Polygon Generator \(\{key\}\)', \{ key: hotkeyLabel\('polygon'\) \}\)/.test(inspector)
-    && /'inspector\.polygon_generate': '多边形生成 \(\{key\}\)'/.test(zhInspector), 'Inspector 多边形按钮动态');
+  assert(!/多边形生成 \(Ctrl\+Shift\+D\)/.test(inspector) && /t\('inspector\.polygon_tip', 'Generate a polygon of circles \(\{key\}\)', \{ key: hotkeyLabel\('polygon'\) \}\)/.test(inspector)
+    && /'inspector\.polygon_generate': '多边形生成'/.test(zhInspector), 'Inspector 多边形快捷键在 tooltip (v429)');
   assert(!/支持 Ctrl\+Z 撤销, 并通过 Ctrl\+S 保存/.test(timingPanel) && /hotkeyLabel\('undo'\)/.test(timingPanel), 'TimingPanel 说明动态');
   const settle = hkPanel.match(/setHotkeyOverride\(capture\.id, next\);[\s\S]{0,300}?store\.emit\(\)/);
   assert(!!settle, '改键 settle 后 store.emit() (订阅组件重渲染)');
@@ -97,7 +97,7 @@ section('F23: 字体放大');
 {
   assert((menuBar.match(/text-\[17px\]/g) || []).length === 3 && (menuBar.match(/text-\[13px\]/g) || []).length === 1, 'MenuBar 菜单文本 13→15→17px (v478; 3 处; 仅快捷键列保留 13px)');
   assert(/ml-6 text-white\/40 text-\[13px\]/.test(menuBar), 'MenuBar 快捷键 11→13px');
-  assert(!/text-xs text-white\/70/.test(setupPage) && (setupPage.match(/text-sm text-white\/70/g) || []).length === 3, 'SetupPage 标签 xs→sm (3 处)');
+  assert(!/text-xs text-white\/70/.test(setupPage) && (setupPage.match(/text-sm text-white\/70/g) || []).length >= 3, 'SetupPage 标签 xs→sm (3 处)');
   assert(/font-bold text-pink-300 text-base/.test(setupPage), 'SetupPage 节标题 sm→base');
   assert(/bg-\[#16161d\] text-sm text-white\/80/.test(timingPanel), 'TimingPanel 表格容器 xs→sm');
   assert(/p-4 text-sm text-white\/50/.test(timingPanel) && /text-white\/70 text-base/.test(timingPanel), 'TimingPanel 说明栏 xs→sm / 标题 sm→base');

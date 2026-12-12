@@ -23,12 +23,14 @@ await import('file://' + out);
 fs.unlinkSync(out);
 
 // ---- 源码接线断言 ----
-section('sliderPath.ts: 长度吸附纯函数');
+section('sliderGeometry.ts + sliderPath.ts: 几何全长与长度吸附');
 {
   const src = readSrc('src/osu/sliderPath.ts');
-  for (const f of ['sliderGeometryLength', 'snapSliderLength', 'resnapSliderLength'])
+  const geo = readSrc('src/osu/sliderGeometry.ts'); // v645: 纯几何实现独立，编辑 API re-export 保持
+  for (const f of ['snapSliderLength', 'resnapSliderLength'])
     assert(src.includes(`export function ${f}`), `导出 ${f}`);
-  assert(/computeRawPath\(curveType, pts\)/.test(src), '几何全长与渲染同算法 (computeRawPath)');
+  assert(geo.includes('export function sliderGeometryLength'), '导出 sliderGeometryLength');
+  assert(/computeRawPath\(curveType, pts\)/.test(geo), '几何全长与渲染同算法 (computeRawPath)');
   assert(/ticks \* tickPx > geometryLength \+ vel \* 1/.test(src), '绝不超过几何全长 (1ms 容差)');
   assert(/ticks = Math\.max\(1, ticks\)/.test(src), '下限 1 tick');
   assert(/vel \* red\.beatLength \/ div/.test(src), 'tick 长 = vel*beatLength/div (v218: div = 长度吸附细分 = beatSnap×2, lazer GetBeatSnapDistance)');
@@ -36,10 +38,10 @@ section('sliderPath.ts: 长度吸附纯函数');
 
 section('EditorCanvas.tsx: 四处操作接线');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/nodeDragApply.ts');
   // v240 适配: 插入与 resnap 之间加入 L→P 升级 (恰 3 点切换圆弧), 断言放宽为同序先后
   assert(/applySliderPoints\(so, newPts\)[\s\S]{0,300}?so\.curveType = 'P';[\s\S]{0,200}?resnapSliderLength/.test(src), '插入节点后 resnap (v240: 中间含 L→P 升级; v319: 原位置插入)');
-  assert(/resnapSliderLength\(bm, o, store\.beatSnap\);\s*\n\s*invalidatePath\(o\.id\);/.test(src), '节点拖拽中实时 resnap (预览即最终值)');
+  assert(/resnapSliderLength\(bm, o, env\.beatSnap\);\s*\n\s*env\.invalidatePath\(o\.id\);/.test(src), '节点拖拽中实时 resnap (预览即最终值)');
   assert(/deleteSliderPoint[\s\S]*?resnapSliderLength\(bm, so, store\.beatSnap\)/.test(src), '删除节点后 resnap');
   assert(/sliderGeometryLength\(o\.curveType[\s\S]*?geo < \(o\.length \?\? 0\)\) o\.length = snapSliderLength/.test(src), '切换白红: 仅几何变短才重吸附 (lazer 条件)');
 }

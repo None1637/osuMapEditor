@@ -1,5 +1,5 @@
 // v540: 评估“倍程归一 + 连续局部周期证据”假设。
-import { detectBpmHypothesis } from '../../src/osu/bpmResearch';
+import { detectBpmHypothesis } from '../research/bpmResearch';
 import { loadRealBuffer, readRedLines, realFixtures, referenceGridError } from './realFixtures';
 
 const only = process.argv[2];

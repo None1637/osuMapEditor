@@ -17,7 +17,7 @@ assert(/\{ id: 'select', labelKey: 'app\.tool_select', label: 'Select', action: 
 assert(/\{ id: 'circle', labelKey: 'app\.tool_circle', label: 'Hit Circle', action: 'tool-circle', icon: Circle \}/.test(src) && /'app\.tool_circle': '单点'/.test(dictApp), '单点 → Circle (v321)');
 assert(/\{ id: 'slider', labelKey: 'app\.tool_slider', label: 'Slider', action: 'tool-slider', icon: Spline \}/.test(src) && /'app\.tool_slider': '滑条'/.test(dictApp), '滑条 → Spline (v321)');
 assert(/\{ id: 'spinner', labelKey: 'app\.tool_spinner', label: 'Spinner', action: 'tool-spinner', icon: Disc \}/.test(src) && /'app\.tool_spinner': '转盘'/.test(dictApp), '转盘 → Disc (v321)');
-assert(/<tool\.icon className="inline-block w-4 h-4 mr-1\.5 -mt-0\.5" \/>\{t\(tool\.labelKey, tool\.label\)\}/.test(src), '按钮文本前渲染图标');
+assert(/<tool\.icon className="inline-block w-4 h-4 mr-1\.5 -mt-0\.5" \/><\/UiIcon><UiText[^>]*textKey=\{tool\.labelKey\}>\{tool\.label\}<\/UiText>/.test(src), '按钮文本前渲染图标 (v524/v536 UiText)');
 assert(!/['"](🖱|🔘|📏|🌀|⭕)['"]/.test(src), '无 emoji 图标 (AGENTS.md 规范)');
 
 if (failures) { console.error(`V191 FAILED: ${failures}`); process.exit(1); }

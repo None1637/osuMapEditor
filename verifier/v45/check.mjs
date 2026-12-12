@@ -24,9 +24,9 @@ fs.unlinkSync(out);
 
 section('EditorCanvas.tsx: 框选只选可见物件 + 游玩区放大 10%');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
-  assert(/objectsInRect\([\s\S]{0,200}isVisibleAt\(bm, o, store\.currentTime\)[\s\S]{0,200}getStackOffsets\(bm\)\)/.test(src),
-    '框选 objectsInRect 前按 isVisibleAt 过滤 (与单击命中同一可见窗口)');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/marqueeSelection.ts') + '\n' + readSrc('src/osu/playfieldView.ts');
+  assert(/objectsInRect\([\s\S]{0,200}env\.objectSelectableAt\(bm, o, env\.currentTime\)[\s\S]{0,200}env\.getStackOffsets\(bm\)\)/.test(src),
+    '框选 objectsInRect 前按 objectSelectableAt 过滤 (v467/v654 同一可见窗口)');
   assert(/\(availH \/ \(PH \+ PAD_Y \* 2\)\) \* 1\.2/.test(src), 'viewTransform 高度方向 * 1.2 (v130: 1.1→1.2, 间隔降至 ~1/5; v129: availH 扣除面板预留)');
   assert(/Math\.min\(r\.width \/ PW,/.test(src), '宽度适配兜底防溢出');
 }

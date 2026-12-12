@@ -21,8 +21,8 @@ section('store.ts: load / restore 重置 gridSpacing');
   assert(/this\.selected\.clear\(\);\n\s*this\.gridSpacing = null; \/\/ v373/.test(src),
     'load() 重置 gridSpacing = null (换谱/刷新间距跟随新谱面 GridSize)');
   // restore(): undo/redo 共用, 恢复快照段后清覆盖
-  assert(/bm\.rawSections = deepCopy\(s\.rawSections \?\? \{\}\); \/\/ v209\n\s*this\.gridSpacing = null; \/\/ v373/.test(src),
-    'restore() 重置 gridSpacing = null (撤销/重做间距跟随恢复出的 editor.gridSize)');
+  assert(/this\.beatmapDocument\.restore\(this\.beatmap!, s\);[\s\S]{0,150}this\.gridSpacing = null; \/\/ v373/.test(src),
+    'restore() 重置 gridSpacing = null (v647 文档层恢复后清覆盖)');
   // 覆盖值本身仍是 null 初始 + ?? 回退结构不变 (v56 契约)
   assert(/gridSpacing: number \| null = null;/.test(src), 'gridSpacing 字段仍为 null 初始 (跟随谱面)');
 }
@@ -40,7 +40,8 @@ section('EditorCanvas.tsx: 网格间距消费方回归 (?? 回退不变)');
 {
   const src = read('src/components/EditorCanvas.tsx');
   const n = (src.match(/store\.gridSpacing \?\? bm\.editor\.gridSize/g) || []).length;
-  assert(n === 3, `网格吸附/绘制共 3 处走 gridSpacing ?? bm.editor.gridSize (实际 ${n})`);
+  const drag = read('src/osu/objectDragApply.ts') + read('src/osu/nodeDragApply.ts');
+  assert(n === 2 && /env\.gridSpacing \?\? bm\.editor\.gridSize/.test(drag), `画布绘制/放置与共享拖拽均走 gridSpacing ?? GridSize (v652/v653)`);
 }
 
 if (failures) { console.error(`V373 FAILED: ${failures}`); process.exit(1); }

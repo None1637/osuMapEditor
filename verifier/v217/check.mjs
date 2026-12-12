@@ -41,12 +41,12 @@ section('App.tsx: zoom 容器');
 section('EditorCanvas.tsx: 布局空间绘制/命中');
 {
   const src = readSrc('src/components/EditorCanvas.tsx');
-  assert(/import \{ uiZoom, zoomRect, zoomClientX, zoomClientY, fitCanvas \} from '@\/osu\/uiZoom';/.test(src), '导入适配工具 (v246: zoomDpr → fitCanvas)');
+  assert(/import \{ uiZoom, zoomRect, fitCanvas \} from '@\/osu\/uiZoom';/.test(src), '导入适配工具 (v246/v651: fitCanvas + playfieldView)');
   assert(!/c\.getBoundingClientRect\(\)/.test(src), '不再直接用视觉 rect');
   assert(/const \{ sx, sy \} = fitCanvas\(c, r\);/.test(src) && /const r = zoomRect\(c\);/.test(src), '渲染: fitCanvas + zoomRect (v246: backing 取整, sx/sy = backing/布局, 取代 zoomDpr)');
-  assert(/zoomClientX\(e\.clientX\) - r\.left - ox/.test(src), 'toOsu: 布局空间命中');
+  assert(/clientToOsu\(e, zoomRect\(c\)\)/.test(src) && readSrc('src/osu/playfieldView.ts').includes('zoomClientX(e.clientX) - r.left - ox'), 'toOsu: 与渲染共用 playfieldView 布局空间命中');
   assert(/10 \/ uiZoom\(\) \/ playfieldTransform\(zoomRect\(c\)\)\.scale/.test(src), '手柄命中容差按视觉 px 基准换算 (v223: 经 playfieldTransform, 含游玩区平移/缩放)');
-  assert(/\(r\.left \+ ox \+ p\.x \* scale\) \* z/.test(src), '__osuToClient 乘 zoom 回视觉 client 坐标 (CDP 测试兼容; v391: x→p.x 旋转正变换后)');
+  assert(/\(r\.left \+ ox \+ q\.x \* scale\) \* zoom/.test(readSrc('src/osu/playfieldView.ts')), '__osuToClient 乘 zoom 回视觉 client 坐标 (v651 同管线)');
 }
 
 section('Timelines.tsx: 布局空间绘制/命中');
@@ -55,7 +55,8 @@ section('Timelines.tsx: 布局空间绘制/命中');
   assert(/import \{ zoomRect, zoomClientX, zoomClientY, fitCanvas, textZoomComp, uiZoom \} from '@\/osu\/uiZoom';/.test(src), '导入适配工具 (v246: zoomDpr → fitCanvas; v351: textZoomComp/uiZoom 药丸字号补偿)');
   assert(!/getBoundingClientRect/.test(src), '不再直接用视觉 rect (物件大圆/药丸随整体缩放)');
   assert(!/window\.devicePixelRatio/.test(src), '光栅统一 zoomDpr');
-  assert(!/(?<!zoomClientX\()e\.clientX/.test(src) && !/(?<!zoomClientY\()e\.clientY/.test(src), '事件坐标全部经 zoomClientX/Y');
+  const directLines = src.split('\n').filter(line => /(?<!zoomClientX\()e\.clientX|(?<!zoomClientY\()e\.clientY/.test(line));
+  assert(directLines.every(line => line.includes('playfieldAnchorPress')), '事件坐标除 playfieldAnchorPress 原生 client 桥外均经 zoomClientX/Y');
   assert(/r: \{ width: number; height: number \}/.test(src), 'drawWaveLayer/drawDimOverlay 参数放宽为尺寸接口');
 }
 

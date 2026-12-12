@@ -1,46 +1,31 @@
 // v77: Electron 原生 "文件" 菜单的渲染端 (非 Electron 环境全部无操作)
-//  - reportMenuState: store.load 后上报当前谱面 (文件/歌曲文件夹相对路径/难度列表) 给主进程建菜单;
-//  - handleMenuCommand: 菜单命令 — save = store.save (与 Ctrl+S 相同), open = 经服务器目录加载指定难度
+//  - open = 经服务器目录加载指定难度
 //    ("打开一个难度" 与 "打开最近的难度" 共用; 目录/文件已删除时静默失败并 console.error, 不打断编辑器)。
+// v644: 菜单/脏标记上报移至 electronMenuState.ts，本模块只保留命令与菜单订阅，不再被 store 反向依赖。
 import { store } from './store';
 import { fetchServerDirs, serverDir } from './serverFs';
-import { listDifficulties, loadDifficulty } from './library';
+import { loadDifficulty } from './library';
 import { createEmptyBeatmap, createNewBeatmapSource } from './newBeatmap'; // v521
 import { getElectronAPI, type ElectronMenuCommand } from './electronBridge';
 import { getLang, onLangChange, tNow } from '@/i18n'; // v346: 多语言 — 语言上报主进程 (菜单标签重建)
 import { editorPrefs } from './editorPrefs'; // v386: 设置菜单 editorPrefs 勾选开关
-import { computeMerge } from './convert/merge'; // v212: 作图菜单「合并滑条」
-import type { Beatmap } from './parser';
-import type { MapSource } from './saveMap';
+import { executeEditorCommand, type EditorCommandId } from './editorCommands'; // v646: 共享编辑命令
 import { getUiLayout, subscribeUiLayout } from './uiLayout'; // v526
+import { diagnostics } from './diagnostics'; // v658
 
-/** 向主进程上报当前谱面状态 (store.load 中调用; 非 Electron 或无来源时尽力而为) */
-export async function reportMenuState(bm: Beatmap, source: MapSource | null): Promise<void> {
-  const ed = getElectronAPI();
-  if (!ed) return;
-  const folderRel = source?.dir.serverRel ?? null;
-  const root = source?.dir.serverRoot === 'external' ? 'external' as const : undefined;
-  const folderAbs = source?.dir.serverAbs ?? null; // v611
-  let difficulties: { file: string; label: string }[] = [];
-  if (source && folderRel !== null) {
-    try {
-      const ds = await listDifficulties(source.dir);
-      difficulties = ds.map(d => ({ file: d.fileName, label: d.version ? `[${d.version}] ${d.fileName}` : d.fileName }));
-    } catch { /* 目录不可读则难度子菜单留空 */ }
-  }
-  const m = bm.metadata;
-  ed.menuState({
-    file: source?.fileName ?? null,
-    folderRel, root, folderAbs,
-    title: `${m.artist || m.artistUnicode} - ${m.title || m.titleUnicode} [${m.version}]`,
-    difficulties,
-  });
-}
-
-/** v120: 向主进程上报脏标记 (关闭窗口拦截用; 非 Electron 无操作) */
-export function reportDirtyState(b: boolean): void {
-  getElectronAPI()?.dirtyState(b);
-}
+// v646: Electron 命令 ID → 共享命令 ID；业务门控和参数不再在菜单 switch 中重复实现。
+const MENU_EDITOR_COMMANDS: Partial<Record<ElectronMenuCommand['type'], EditorCommandId>> = {
+  'timing-add-red': 'timing-add-red', 'timing-add-green': 'timing-add-green', 'timing-delete-current': 'timing-delete-current',
+  'bookmark-add': 'bookmark-add', 'bookmark-remove': 'bookmark-remove',
+  'edit-undo': 'undo', 'edit-redo': 'redo', 'edit-cut': 'cut', 'edit-copy': 'copy', 'edit-paste': 'paste',
+  'edit-select-all': 'select-all', 'edit-duplicate': 'duplicate', 'edit-reverse': 'reverse',
+  'edit-open-rotate': 'open-rotate', 'edit-open-scale': 'open-scale', 'edit-open-symmetry': 'open-symmetry',
+  'edit-clear-hs-selected': 'clear-hs-selected', 'edit-clear-hs-all': 'clear-hs-all',
+  'edit-reset-combo': 'reset-combo', 'edit-reset-breaks': 'reset-breaks',
+  'edit-nudge-prev': 'nudge-time-prev', 'edit-nudge-next': 'nudge-time-next',
+  'compose-polygon': 'polygon', 'compose-stream': 'stream', 'compose-merge': 'merge', 'compose-sym-slider': 'sym-slider',
+  'compose-convert-b4': 'convert-all-b4', 'compose-convert-bezier-b4': 'convert-all-bezier-b4',
+};
 
 // v346: 界面语言上报 — 启动时上报一次当前语言, 之后 onLangChange 订阅切换;
 // 主进程收到 "menu-lang" 后重建菜单 (buildMenu → onMenuDefinition 推送, MenuBar 自动刷新)
@@ -110,75 +95,35 @@ export async function handleMenuCommand(cmd: ElectronMenuCommand, onCreated?: ()
   if (cmd.type === 'save') { await store.save(); return; }
   if (cmd.type === 'open') { await openServerDifficulty(cmd.folderRel, cmd.file, cmd.root, cmd.folderAbs); return; }
   // v156: Timing 菜单 (timing-open-settings / timing-shift-all 由 App.tsx 处理 — 涉及页签切换/弹窗 UI)
+  const shared = MENU_EDITOR_COMMANDS[cmd.type];
+  if (shared) { executeEditorCommand(shared); return; }
   switch (cmd.type) {
-    case 'timing-add-red': store.timingAddPoint(true); return;
-    case 'timing-add-green': store.timingAddPoint(false); return;
     case 'timing-set-meter': store.timingSetMeter(cmd.meter); return;
     case 'timing-toggle-metronome': store.toggleMetronome(); return;
     case 'timing-reset-current': store.timingResetCurrent(); return;
-    case 'timing-delete-current': store.timingDeleteCurrent(); return;
     case 'timing-resnap-current': store.timingResnap('current'); return;
     case 'timing-resnap-bookmarks': store.timingResnap('bookmarks'); return; // v355
     case 'timing-hitsound-bookmarks': store.openBookmarkHitSound(); return; // v585
-    case 'bookmark-add': store.addBookmark(store.currentTime); return; // v597
-    case 'bookmark-remove': store.removeBookmarkNear(store.currentTime); return;
     case 'timing-resnap-all': store.timingResnap('all'); return;
     case 'timing-recalc-sliders': store.timingRecalcSliders(); return;
     case 'timing-delete-all': store.timingDeleteAll(); return;
     case 'timing-set-preview': store.timingSetPreview(); return;
     // ---- v209: 编辑菜单 (置灰由主进程按 edit-menu-state 处理; 变换类与快捷键同语义 — 围绕游玩区中心) ----
-    case 'edit-undo': store.undo(); return;
-    case 'edit-redo': store.redo(); return;
-    case 'edit-cut': store.cut(); return;
-    case 'edit-copy': store.copy(); return;
-    case 'edit-paste': store.paste(store.currentTime); return;
     case 'edit-delete': store.deleteSelected(); return;
-    case 'edit-select-all': store.selectAllObjects(); return;
-    case 'edit-duplicate': if (store.selected.size) store.openConversion('duplicate'); return; // 仿制 → 批量复制窗口
-    case 'edit-reverse': store.reverseSelected(); return;
     // v304: F08 — 有滑条锚点选区时变换作用于锚点 (原点 = 锚点点集质心 (v516)), 否则物件选区 (游玩区中心)
+    // v646: 单锚点菜单/快捷键既有差异暂不改变，待单独确认契约后再统一这四个命令。
     case 'edit-flip-h': store.nodeSelectionCount ? store.flipSelectedNodes('h') : store.flipSelected('h', 'playfield'); return;
     case 'edit-flip-v': store.nodeSelectionCount ? store.flipSelectedNodes('v') : store.flipSelected('v', 'playfield'); return;
     case 'edit-rot-cw': store.nodeSelectionCount ? store.rotateSelectedNodes(90) : store.rotateSelected(90, 'playfield'); return;
     case 'edit-rot-ccw': store.nodeSelectionCount ? store.rotateSelectedNodes(-90) : store.rotateSelected(-90, 'playfield'); return;
-    case 'edit-open-rotate': store.openTransformDialog('rotate'); return;
-    case 'edit-open-scale': store.openTransformDialog('scale'); return;
-    case 'edit-open-symmetry': store.openTransformDialog('symmetry'); return; // v210
-    case 'edit-clear-hs-selected': store.clearHitSounds('selected'); return;
-    case 'edit-clear-hs-all': store.clearHitSounds('all'); return;
-    case 'edit-reset-combo': store.resetComboFlags(); return;
-    case 'edit-reset-breaks': store.resetBreaks(); return;
-    case 'edit-nudge-prev': store.nudgeSelectedBySnap(-1); return;
-    case 'edit-nudge-next': store.nudgeSelectedBySnap(1); return;
-    // ---- v212: 作图菜单 (与 Inspector 入口同语义) ----
-    case 'compose-polygon': store.openConversion('polygon'); return; // 无需选区
-    // v386: 设置菜单 — editorPrefs 勾选开关 (翻转后 store.setEditorPref 内部 emitSelection → App.tsx 订阅回报主进程重建勾选)
+    // ---- v386: 设置菜单 — editorPrefs 勾选开关 (翻转后 store.setEditorPref 内部 emitSelection → App.tsx 订阅回报主进程重建勾选) ----
     case 'settings-toggle-editor-pref': store.setEditorPref(cmd.key, !editorPrefs[cmd.key]); return;
     case 'settings-b4-convert': store.openB4ConvertSettings(); return; // v589
-    case 'compose-stream': // 滑条转连打: 需选中滑条
-      if (store.beatmap?.hitObjects.some(o => store.selected.has(o.id) && o.type === 'slider')) store.openConversion('stream');
-      return;
-    case 'compose-merge': { // 合并滑条: 需 >=2 选中; 无参数直接应用 (computeMerge 不满足条件返回 null 不动作, 同 Inspector onMerge)
-      const bm = store.beatmap; if (!bm) return;
-      const sel = bm.hitObjects.filter(o => store.selected.has(o.id));
-      if (sel.length < 2) return;
-      const slider = computeMerge(bm, sel, store.beatSnap);
-      if (slider) store.applyConversion(sel.map(o => o.id), [slider]);
-      return;
-    }
-    case 'compose-sym-slider': { // v236: 对称滑条 — 恰好选中 1 个滑条时打开参数窗口 (同 Inspector 入口)
-      const bm = store.beatmap; if (!bm || store.selected.size !== 1) return;
-      const o = bm.hitObjects.find(x => store.selected.has(x.id));
-      if (o?.type === 'slider') store.openConversion('symSlider');
-      return;
-    }
-    case 'compose-convert-b4': store.convertAllBSplineSliders(); return; // v387: B4 全图转贝塞尔 (与右侧栏警告条按钮同一 handler)
-    case 'compose-convert-bezier-b4': store.convertAllBezierSlidersToB4(); return; // v464: 反向 — 贝塞尔全图转 B4
     default: return;
   }
 }
 
 // 调试暴露 (CDP 验证器用)
 if (typeof window !== 'undefined') {
-  (window as unknown as { __osuMenuCmd: typeof handleMenuCommand }).__osuMenuCmd = handleMenuCommand;
+  diagnostics().__osuMenuCmd = handleMenuCommand;
 }

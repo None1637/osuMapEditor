@@ -16,6 +16,7 @@ import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import { execSync } from 'child_process';
+import { build } from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 let failures = 0;
@@ -34,7 +35,7 @@ section('store.ts: pushUndo 预览回滚守卫 (v345: 无条件回滚, 取代 v3
   // v379: 入栈抽至 pushSnapshot (beginDrag 预览会话起步共用); 断言改为「pushUndo 回滚先于 pushSnapshot 调用」+「pushSnapshot 内才入栈」
   assert(!!push && push[0].indexOf('restoreTransformBackup') < push[0].indexOf('this.pushSnapshot()'), '回滚先于快照 (v379: 快照在 pushSnapshot 内)');
   const snap = store.match(/private pushSnapshot\(\) \{[\s\S]{0,300}?\n  \}/);
-  assert(!!snap && /this\.undoStack\.push\(this\.snapshot\(\)\)/.test(snap[0]), 'v379: pushSnapshot 承担入栈');
+  assert(!!snap && /this\.beatmapDocument\.pushSnapshot\(this\.beatmap!\)/.test(snap[0]), 'v379/v647: pushSnapshot 委托文档层入栈');
   assert(/cancelDragNoop\(\) \{[\s\S]{0,300}?this\.dragUndoDepth/.test(store), 'v345: cancelDragNoop 空拖拽按栈深静默弹栈 (不进 redo)');
 }
 
@@ -42,14 +43,24 @@ section('TransformDialog: 选区切换归零');
 {
   const eff = dlg.match(/prevSelKey\.current = selKey;[\s\S]{0,400}?\}, \[selKey, mode, nodeMode\]\);/);
   assert(!!eff && /setAngle\(0\)/.test(eff[0]), '切换选区 → 角度归零');
-  assert(!!eff && /setFactor\(1\); setFactorY\(1\)/.test(eff[0]), '切换选区 → 缩放倍率归 1 (v331 同批用户反馈: 缩放不预设1倍)');
+  assert(!!eff && /setAngle\(0\); setFactor\(1\);/.test(eff[0]), '切换选区 → 旋转/缩放倍率归零/归一 (当前仅 setAngle/setFactor)');
   assert(!!eff && /store\.endTransformPreview\(\);[\s\S]{0,100}?store\.beginTransformPreview\(\);/.test(eff[0]), 'effect 回滚+重开保留 (双保险)');
 }
 
 section('功能: 竞态时序全链复现 (esbuild 打包真跑)');
 {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'v331-')), 'bundle.mjs');
-  execSync(`npx esbuild verifier/v331/entry.ts --bundle --format=esm --platform=node --outfile="${out}" --log-level=error --alias:@=./src`, { cwd: root, stdio: 'pipe' });
+  await build({
+    entryPoints: [path.join(root, 'verifier/v331/entry.ts')], bundle: true, format: 'esm', platform: 'node', outfile: out,
+    alias: { '@': path.join(root, 'src') }, logLevel: 'error',
+    plugins: [{
+      name: 'raw-text',
+      setup(b) {
+        b.onResolve({ filter: /\?raw$/ }, args => ({ path: path.resolve(args.resolveDir, args.path), namespace: 'raw-text' }));
+        b.onLoad({ filter: /.*/, namespace: 'raw-text' }, args => ({ contents: fs.readFileSync(args.path.replace(/\?raw$/, ''), 'utf8'), loader: 'text' }));
+      },
+    }],
+  });
   const mod = await import('file:///' + out.replace(/\\/g, '/'));
   const { store: st, rotateObjects, scaleObjects } = mod;
   const slider = (id, x) => ({ id, type: 'slider', x, y: 192, time: id * 1000, newCombo: true, comboSkip: 0, hitSound: 0, curveType: 'L', curvePoints: [{ x: x + 100, y: 192 }], slides: 1, length: 100 });

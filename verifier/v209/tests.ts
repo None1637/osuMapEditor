@@ -136,7 +136,10 @@ section('transformDialog: 有选区才开, close 关闭');
 {
   reset([obj(1, 1000)], [tp(0, 500, true)]);
   store.openTransformDialog('rotate');
-  assert(store.transformDialog === null, '无选区不开窗');
+  assert(store.transformDialog === 'rotate', 'v379: 旋转窗口允许无选区先打开');
+  store.closeTransformDialog();
+  store.openTransformDialog('symmetry');
+  assert(store.transformDialog === null, '对称窗口仍要求物件选区');
   store.selected.add(1);
   store.openTransformDialog('rotate');
   assert(store.transformDialog === 'rotate', '旋转窗口打开');

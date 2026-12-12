@@ -31,8 +31,8 @@ section('geometryHelpers.ts: geoDragCorrection');
 
 section('EditorCanvas.tsx: 移动拖拽吸附辅助 (排除自身)');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
-  assert(/geoDragCorrection\(dragPts, dx, dy, p => geoSnap\(bm, p, store\.selected\), corrDist\)/.test(src), '移动拖拽接 geoDragCorrection, 排除被拖物件');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/objectDragApply.ts');
+  assert(/geoDragCorrection\(dragPts, dx, dy, p => env\.geoSnap\(bm, p, env\.selected\), corrDist\)/.test(src), '移动拖拽接 geoDragCorrection, 排除被拖物件 (v652)');
   assert(/corrDist = Math\.hypot\(corr\.dx - dx, corr\.dy - dy\)/.test(src), '物件修正距离供比较');
   assert(/exclude\?\.has\(o\.id\)/.test(src), 'geoSnap 支持 exclude');
 }

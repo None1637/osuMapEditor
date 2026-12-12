@@ -7,14 +7,14 @@ import { selectionCenter, rotateObjects, flipObjects, scaleObjects, reflectObjec
 import { reverseSelection } from './reverse';
 import { GRID_ORIGIN } from './gridSnap';
 import { AudioClock } from './clock/AudioClock';
+import { BassPlaybackDriver } from './clock/BassPlaybackDriver'; // v649: 原生 BASS 驱动独立
 import { HitSoundScheduler, type HitSoundEvent } from './clock/HitSoundScheduler';
-import { createTempoNode, type TempoNode } from './clock/tempoWorklet';
-import { createRateNode, type RateNode } from './clock/rateWorklet';
+import { TempoRateNodes } from './clock/TempoRateNodes'; // v650: tempo/rate 节点生命周期独立
 import { parseHitSample, setNumFromGeneral, soundsForHitSound, stemCandidates, planSliderSounds, objectVolume, buildHitSampleRaw, hitSampleFilename, DEFAULT_SAMPLE_STEMS, DEFAULT_SLIDER_STEMS, type SliderSoundPlan, type HitSample } from './clock/hitSounds';
 import { SAMPLE_CONCURRENCY, VoiceLimiter } from './clock/voiceLimiter';
 import { saveBeatmap, mapFileName, createDifficultyCopy, type MapSource, type SaveOutcome } from './saveMap';
 import { DEFAULT_GROUP, instantiatePattern, loadPatternGroups, loadPatterns, makePattern, newPatternId, savePatternGroups, savePatterns, type StoredPattern } from './patternLibrary';
-import { reportMenuState, reportDirtyState } from './electronMenu';
+import { reportMenuState, reportDirtyState } from './electronMenuState'; // v644: 上报适配器不依赖 store，解除菜单循环
 import { getElectronAPI } from './electronBridge'; // v185: 谱面备份 IPC
 import { defaultNewPoint, effectivePointAt, activePointAt, snapTimeToRedBeat, metronomeBeats, rangeTimes } from './timingEdit'; // v156; v372: rangeTimes
 import { resnapSliderLength, snapPlacementTime, placementLength, pendingSliderTimeline, sliderLengthSnapDivisor, snapSliderLength, parseBSplineType, resolveSliderCurveType, splitSliderAtAnchors, deleteSliderPoints } from './sliderPath'; // v156: 重新计算滑条长度; v357: 粘贴锚点节拍吸附; v364: 调试暴露吸附纯函数; v388: 选中集 B4 判定; v409: 锚点处分割; v424: 批量删锚点; v490: 锚点粘贴改建新滑条 (v408 插入管线引用随之移除)
@@ -25,6 +25,9 @@ import { setDisplayFlag as applyDisplayFlag, setDisplayNumber as applyDisplayNum
 import { setEditorPref as applyEditorPref, type EditorPrefKey } from './editorPrefs'; // v381: 通用编辑器偏好
 import { setVolume as applyVolume, musicGain, effectsGain, type VolumeSettings } from './volumeSettings'; // v144: 音量设置
 import { dirtyFingerprint } from './dirtyFingerprint'; // v140: 脏标记内容指纹
+import { BeatmapDocument, deepCopy, type BeatmapSnapshot } from './beatmapDocument'; // v647: 谱面文档数据与历史存储
+import { EditorNotifier } from './editorNotifier'; // v648: 通知与版本号管理
+import { diagnostics } from './diagnostics'; // v658: 统一 CDP 暴露
 import { countBSplineSliders, convertBSplineSlidersToBezier, convertBezierSlidersToBSpline } from './convert/convertB4'; // v387: B4 警告条计数 + 一键全图转贝塞尔; v464: 反向 (贝塞尔转 B4)
 import { seekByBeats, wheelSteps, playingWheelStepMs, type WheelAccum } from './seekSnapping'; // v193: 滚轮 seek
 import { beginLifecycleFrame } from './lifecycle'; // v197: 每帧推进滑条时长 memo 帧号
@@ -32,25 +35,14 @@ import { toggleEdgesHitSound, setEdgeSoundBitAll } from './edgeSounds'; // v213:
 import { dropSpectroCols } from './waveformData'; // v447: 离开频谱模式释放 mono+列缓存
 import { tNow } from '@/i18n'; // v346: 多语言
 
-interface Snapshot {
-  hitObjects: HitObject[];
-  timingPoints: TimingPoint[];
-  difficulty: Beatmap['difficulty'];
-  editor: Beatmap['editor'];
-  general: Beatmap['general'];
-  metadata: Beatmap['metadata'];
-  /** v209: rawSections 一并快照 (重置休息时段改 [Events] 原文, 撤销需恢复) */
-  rawSections?: Record<string, string[]>;
-}
-
-function deepCopy<T>(v: T): T { return v === undefined ? v : structuredClone(v); } // v344/v517: undefined 防御; 保留 NaN/Infinity (JSON 会变 null)
+type Snapshot = BeatmapSnapshot; // v647: 类型移至 beatmapDocument，store 内部签名不变
 
 /** 变换原点: 'selection' 选区点集质心 (v511) / 'playfield' 游玩区中心 (256,192) / {x,y} 自定义位置 */
 export type TransformOrigin = 'selection' | 'playfield' | Pt;
 
 export type Tool = 'select' | 'circle' | 'slider' | 'spinner';
 
-export const PLAYBACK_RATES = [0.5, 0.75, 1] as const;
+// v656: 删除无引用 PLAYBACK_RATES 常量；实际倍率选项由时间轴 UI 直接提供。
 const WHEEL_GESTURE_END_MS = 16; // v514/v577: 短滚轮补步仅等到下一帧, 避免暂停时轻滚产生 90ms 延迟
 
 /** v101: hitsound 总线增益 (留余量防削波; 所有 hitsound 经此总线再到 destination) */
@@ -389,33 +381,48 @@ class EditorStore {
   // v216: 每条播放 source 独立的淡入淡出增益 — 播放中 seek 用 per-source 交叉淡变,
   // 不再 dip 共享音乐总线 (滚轮连击时总线被反复瞬时拉零, 听感破碎/发闷如低码率)
   private sourceGain: GainNode | null = null;
-  // v60: 变速不变调引擎 (lazer AudioAdjustments.Tempo 语义; rate≠1 时启用 signalsmith-stretch 节点)
-  private tempoNode: TempoNode | null = null;
-  private tempoLoading: Promise<void> | null = null;
-  tempoActive = false; // 调试: 当前播放是否经 signalsmith-stretch 引擎
-  tempoAnalyser: AnalyserNode | null = null; // 测试挂钩: CDP 频谱验证不变调
-  private tempoGain: GainNode | null = null; // v216: 变速支路独立增益 (seek 防咔哒 dip 只作用此支路)
-  private tempoEndTimer: ReturnType<typeof setTimeout> | null = null; // 播完检测 (signalsmith 节点无 ended 回执, 定时器替代)
-  // v382: 变速变调重采样引擎 (窗 sinc 插值 worklet; 编辑器慢放/测试游玩 DT/HT 统一走此, stable 语义)
-  private rateNode: RateNode | null = null;
-  private rateLoading: Promise<void> | null = null;
-  rateActive = false; // 调试: 当前播放是否经 sinc 重采样引擎
-  private rateGain: GainNode | null = null; // 变速支路独立增益 (seek 防咔哒 dip 只作用此支路, 同 v216 tempo 支路)
-  private rateEndTimer: ReturnType<typeof setTimeout> | null = null; // 播完检测 (同 tempoEndTimer)
-  // v447: 引擎销毁令牌 — 销毁/换歌时自增, 在途加载完成发现令牌已变即丢弃节点 (防复活重占 PCM)
-  private tempoGen = 0;
-  private rateGen = 0;
-  // v599: 原生 BASS Tempo 支路 (exe + 曲库本地文件; 与 Web Audio 引擎互斥)
-  private bassGen = 0;
-  private bassEndTimer: ReturnType<typeof setTimeout> | null = null;
-  private bassUnavailable = false;
-  bassActive = false;
-  bassSync: { seconds: number; atMs: number } | null = null; // v624: BASS 原始位置时间源, 禁止校准
-  private nativeBassPosition: { seconds: number; atMs: number } | null = null;
-  private bassPositionTimer: ReturnType<typeof setInterval> | null = null;
-  private bassPositionPending = false;
-  private bassPaused = false; // v623: 原生暂停流可恢复
-  debugBassCalls = { play: 0, resume: 0, pause: 0, stop: 0 }; // v623: 快速暂停回归诊断
+  private tempoRateNodes = new TempoRateNodes(() => this.ensureMusicBus(), buf => this.audioBuffer === buf); // v650: 节点与加载代际下移
+  private get tempoNode() { return this.tempoRateNodes.tempoNode; }
+  private set tempoNode(v) { this.tempoRateNodes.tempoNode = v; }
+  private get tempoLoading() { return this.tempoRateNodes.tempoLoading; }
+  private set tempoLoading(v) { this.tempoRateNodes.tempoLoading = v; }
+  get tempoActive() { return this.tempoRateNodes.tempoActive; }
+  set tempoActive(v) { this.tempoRateNodes.tempoActive = v; }
+  get tempoAnalyser() { return this.tempoRateNodes.tempoAnalyser; }
+  set tempoAnalyser(v) { this.tempoRateNodes.tempoAnalyser = v; }
+  private get tempoGain() { return this.tempoRateNodes.tempoGain; }
+  private set tempoGain(v) { this.tempoRateNodes.tempoGain = v; }
+  private get tempoEndTimer() { return this.tempoRateNodes.tempoEndTimer; }
+  private set tempoEndTimer(v) { this.tempoRateNodes.tempoEndTimer = v; }
+  private get rateNode() { return this.tempoRateNodes.rateNode; }
+  private set rateNode(v) { this.tempoRateNodes.rateNode = v; }
+  private get rateLoading() { return this.tempoRateNodes.rateLoading; }
+  private set rateLoading(v) { this.tempoRateNodes.rateLoading = v; }
+  get rateActive() { return this.tempoRateNodes.rateActive; }
+  set rateActive(v) { this.tempoRateNodes.rateActive = v; }
+  private get rateGain() { return this.tempoRateNodes.rateGain; }
+  private set rateGain(v) { this.tempoRateNodes.rateGain = v; }
+  private get rateEndTimer() { return this.tempoRateNodes.rateEndTimer; }
+  private set rateEndTimer(v) { this.tempoRateNodes.rateEndTimer = v; }
+  // v599/v649: 原生 BASS Tempo 支路由独立驱动拥有；store 仅保留时钟、hitsound 与公开兼容门面。
+  private bassDriver = new BassPlaybackDriver({
+    canAnchor: () => !!this.clock && !!this.actx,
+    anchor: (seconds, resync) => {
+      this.clock!.onStartedAtCtxTime(this.actx!.currentTime, seconds * 1000);
+      if (resync) { this.rebuildEventsIfDirty(); this.scheduler?.resync(); this.resyncLoops(); }
+    },
+    onFail: () => { if (this.playing) { this.pause(); this.play(); } },
+    onEnded: () => { this.playing = false; this.currentTime = this.songLength(); this.emit(); },
+  });
+  private get bassUnavailable(): boolean { return this.bassDriver.bassUnavailable; }
+  private set bassUnavailable(v: boolean) { this.bassDriver.bassUnavailable = v; }
+  get bassActive(): boolean { return this.bassDriver.bassActive; }
+  set bassActive(v: boolean) { this.bassDriver.bassActive = v; }
+  get bassSync() { return this.bassDriver.bassSync; }
+  set bassSync(v) { this.bassDriver.bassSync = v; }
+  get nativeBassPosition() { return this.bassDriver.nativeBassPosition; }
+  private get bassPaused(): boolean { return this.bassDriver.bassPaused; }
+  get debugBassCalls() { return this.bassDriver.debugBassCalls; }
   private clock: AudioClock | null = null;
   private scheduler: HitSoundScheduler | null = null;
   private hitBuffers = new Map<string, AudioBuffer>(); // stem(如 "soft-hitnormal") -> 谱面自定义采样
@@ -579,14 +586,18 @@ class EditorStore {
     catch { /* 忽略 */ }
   }
 
-  private undoStack: Snapshot[] = [];
-  private redoStack: Snapshot[] = [];
+  private beatmapDocument = new BeatmapDocument(); // v647: 数据所有者下移，以下兼容访问器保持既有 store 内部/测试入口
+  private get undoStack(): Snapshot[] { return this.beatmapDocument.undoStack; }
+  private set undoStack(v: Snapshot[]) { this.beatmapDocument.undoStack = v; }
+  private get redoStack(): Snapshot[] { return this.beatmapDocument.redoStack; }
+  private set redoStack(v: Snapshot[]) { this.beatmapDocument.redoStack = v; }
   /** v476: 撤销/重做代数 — restore() 就地深拷贝替换 hitObjects (bm 引用不变), 各转换窗口 useMemo 依赖
    *  [bm, selected, conversionDialog] 感知不到 → 物件引用 stale (幽灵预览停留在撤销前位置, 真身被 hideIds
    *   藏掉 = 「Ctrl+Z 后选不到滑条点」); undo()/redo() 自增此计数, 窗口 memo 依赖它即可拿到新对象 */
   historySeq = 0;
   /** v140: 上次保存/载入时的内容指纹 (六段快照 JSON); dirty = 当前指纹 !== savedFingerprint */
-  private savedFingerprint: string | null = null;
+  private get savedFingerprint(): string | null { return this.beatmapDocument.savedFingerprint; }
+  private set savedFingerprint(v: string | null) { this.beatmapDocument.savedFingerprint = v; }
   /** v140: 当前谱面内容指纹 — 与 snapshot() 同六段 (撤销回保存态/无实际改动时指纹不变 → 不显示未保存) */
   private fingerprint(): string {
     return dirtyFingerprint(this.beatmap!);
@@ -604,52 +615,24 @@ class EditorStore {
   private nodeClipboard: { x: number; y: number }[] | null = null;
   /** v408: 最后已知光标的 osu 坐标 (EditorCanvas toOsu 每次换算时写; Ctrl+V 锚点粘贴位置用) */
   cursorOsu: { x: number; y: number } | null = null;
-  private listeners = new Set<() => void>();
 
-  private startBassPositionPolling(gen: number) {
-    if (this.bassPositionTimer) clearInterval(this.bassPositionTimer);
-    const api = getElectronAPI();
-    if (!api) return;
-    const tick = async () => {
-      if (this.bassPositionPending || gen !== this.bassGen || !this.bassActive || !this.actx || !this.clock) return;
-      this.bassPositionPending = true;
-      try {
-        const r = await api.bassPosition();
-        if (gen !== this.bassGen || !this.bassActive || !this.actx || !this.clock || typeof r.seconds !== 'number') return;
-        this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000);
-        this.nativeBassPosition = { seconds: r.seconds, atMs: performance.now() };
-        this.bassSync = { ...this.nativeBassPosition };
-      } finally { this.bassPositionPending = false; }
-    };
-    void tick();
-    this.bassPositionTimer = setInterval(() => { void tick(); }, 50);
-  }
-
-  subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
-  getVersion = () => this.version;
-  private version = 0;
-  /** 数据版本: 仅谱面数据变更时递增 (hitsound 事件表重建以此为依据) */
-  private dataVersion = 0;
-  /** 谱面数据版本只读访问 (渲染层缓存派生数据用, 如 stacking 偏移) */
-  getDataVersion = () => this.dataVersion;
-  emit() { this.version++; this.dataVersion++; this.refreshDirty(); this.listeners.forEach(f => f()); } // v140: 数据变更后按内容指纹重算脏标记
+  private notifier = new EditorNotifier(); // v648: 通知实现下移，以下公开字段/方法保持 useSyncExternalStore 与验证器兼容
+  subscribe = this.notifier.subscribe;
+  getVersion = this.notifier.getVersion;
+  private get dataVersion(): number { return this.notifier.dataVersion; }
+  private set dataVersion(v: number) { this.notifier.dataVersion = v; }
+  getDataVersion = this.notifier.getDataVersion;
+  emit() { this.notifier.emitData(() => this.refreshDirty()); } // v140/v648: 数据版本与脏检查顺序不变
   /** 播放中的高频 UI 刷新: 重建 UI 但不使 hitsound 事件表失效 (否则每帧重建+重排程 -> 音效叠爆) */
-  emitPlayback() { this.version++; this.listeners.forEach(f => f()); }
-  /** v245: 播放逐帧刷新独立通道 — 只有真正随播放时间逐帧变化的 UI (TimingPanel 生效绿线行/时间显示)
-   *  订阅; EditorCanvas 播放中每帧改走它, 不再全量重渲整棵组件树 (1000 绿线播放场景 CDP 实测热点)。
-   *  注意: emitPlayback (轻量全量刷新) 仍保留给脏标记/弹窗/菜单状态等低频事件 */
-  private playbackFrameListeners = new Set<() => void>();
-  private playbackFrameVersion = 0;
-  subscribePlaybackFrame = (fn: () => void) => { this.playbackFrameListeners.add(fn); return () => { this.playbackFrameListeners.delete(fn); }; };
-  getPlaybackFrameVersion = () => this.playbackFrameVersion;
-  emitPlaybackFrame() { this.playbackFrameVersion++; this.playbackFrameListeners.forEach(f => f()); }
-  /** 选择集变化: 与谱面数据无关, 不使 hitsound 事件表失效 (框选拖拽期间每 mousemove 触发) */
-  emitSelection() { this.version++; this.listeners.forEach(f => f()); }
-  /** v264: 拖拽逐帧提交 (rAF 每帧一次, v264 起节点拖动不再每 mousemove 全量 emit) —
-   *  bump version (装饰层/帧级缓存跟随, v250 同款键) 但不 bump dataVersion
-   *  (堆叠偏移/combo/下时间轴静态层/hitsound 事件表不失效) 且不算脏指纹
-   *  (refreshDirty = 全表指纹 O(n), 拖动期每帧调用是实测热点); 拖拽结束 mouseup 走完整 commitDrag() 补齐 */
-  commitDragFrame() { this.version++; this.listeners.forEach(f => f()); }
+  emitPlayback() { this.notifier.emitPlayback(); }
+  /** v245: 播放逐帧刷新独立通道 — 只有真正随播放时间逐帧变化的 UI 订阅 */
+  subscribePlaybackFrame = this.notifier.subscribePlaybackFrame;
+  getPlaybackFrameVersion = this.notifier.getPlaybackFrameVersion;
+  emitPlaybackFrame() { this.notifier.emitPlaybackFrame(); }
+  /** 选择集变化: 与谱面数据无关, 不使 hitsound 事件表失效 */
+  emitSelection() { this.notifier.emitSelection(); }
+  /** v264: 拖拽逐帧只 bump version，不失效数据缓存、不算脏；结束 mouseup 走完整 commitDrag() */
+  commitDragFrame() { this.notifier.commitDragFrame(); }
 
   setBackground(url: string | null) {
     // v449: blob URL 所有权随参数传入 — 换新即 revoke 旧值, 否则每次刷新/换谱都钉住一份完整背景 File
@@ -777,168 +760,37 @@ class EditorStore {
     }
   }
 
-  /** v382: 变速变调重采样引擎 (窗 sinc 插值): 创建节点并送入解码后的 PCM (幂等, 异步) */
+  /** v382/v650: 变速变调重采样引擎节点创建与销毁由 TempoRateNodes 负责 */
   private ensureRateNode() {
-    if (!this.actx || !this.audioBuffer || this.rateNode || this.rateLoading) return;
-    const actx = this.actx;
-    const buf = this.audioBuffer;
-    const gen = ++this.rateGen; // v447: 销毁令牌 (destroyRateNode 后本次加载作废)
-    this.rateLoading = (async () => {
-      try {
-        const node = await createRateNode(actx);
-        if (this.audioBuffer !== buf || gen !== this.rateGen) { node.disconnect(); return; } // 加载期间已换歌/已销毁
-        const chL = buf.getChannelData(0);
-        const chR = buf.numberOfChannels > 1 ? buf.getChannelData(1) : chL;
-        const lc = chL.slice();
-        const rc = chR === chL ? lc : chR.slice();
-        // buffer 模式: PCM 移交节点内部缓冲 (transferable); 单声道由节点复制到双声道
-        node.addBuffers(rc === lc ? [lc] : [lc, rc], buf.sampleRate, rc === lc ? [lc.buffer] : [lc.buffer, rc.buffer]);
-        if (this.audioBuffer !== buf || gen !== this.rateGen) { node.disconnect(); return; } // 送 PCM 期间已换歌/已销毁
-        const g = actx.createGain(); // 变速支路独立增益 (v216/v226 seek dip, 同 tempo 支路)
-        node.connect(g);
-        g.connect(this.ensureMusicBus()); // v144: 经音乐总线 (音量设置), 不直接接 destination
-        this.rateNode = node;
-        this.rateGain = g;
-      } catch (err) {
-        console.warn('sinc 重采样节点不可用, 变速将退化为原生 playbackRate (低质量)', err);
-      }
-    })();
+    if (!this.actx || !this.audioBuffer) return;
+    this.tempoRateNodes.ensureRateNode(this.actx, this.audioBuffer);
   }
 
   /** signalsmith-stretch 变速不变调引擎: 创建节点并送入解码后的 PCM (幂等, 异步) */
   private ensureTempoNode() {
-    if (!this.actx || !this.audioBuffer || this.tempoNode || this.tempoLoading) return;
-    const actx = this.actx;
-    const buf = this.audioBuffer;
-    const gen = ++this.tempoGen; // v447: 销毁令牌 (destroyTempoNode 后本次加载作废)
-    this.tempoLoading = (async () => {
-      try {
-        const node = await createTempoNode(actx);
-        if (this.audioBuffer !== buf || gen !== this.tempoGen) { node.disconnect(); return; } // 加载期间已换歌/已销毁
-        const chL = buf.getChannelData(0);
-        const chR = buf.numberOfChannels > 1 ? buf.getChannelData(1) : chL;
-        const lc = chL.slice();
-        const rc = chR === chL ? lc : chR.slice();
-        // buffer 模式: PCM 移交节点内部缓冲 (transferable); 单声道由节点复制到双声道
-        await node.addBuffers(rc === lc ? [lc] : [lc, rc], rc === lc ? [lc.buffer] : [lc.buffer, rc.buffer]);
-        if (this.audioBuffer !== buf || gen !== this.tempoGen) { node.disconnect(); return; } // 送 PCM 期间已换歌/已销毁
-        const an = actx.createAnalyser();
-        an.fftSize = 4096;
-        node.connect(an);
-        const g = actx.createGain(); // v216: 变速支路独立增益
-        an.connect(g);
-        g.connect(this.ensureMusicBus()); // v144: 经音乐总线 (音量设置), 不直接接 destination
-        this.tempoNode = node;
-        this.tempoAnalyser = an;
-        this.tempoGain = g;
-      } catch (err) {
-        console.warn('signalsmith-stretch tempo 节点不可用, 慢放退化为 <audio preservesPitch>', err);
-      }
-    })();
+    if (!this.actx || !this.audioBuffer) return;
+    this.tempoRateNodes.ensureTempoNode(this.actx, this.audioBuffer);
   }
 
-  /** v447: 销毁不变调引擎, 释放节点内部整份 PCM 副本 (实测 ~48MB/130s@48k); 换歌/模式互斥/支路互斥共用。
-   *  gen 自增使在途加载完成时丢弃节点, 防销毁后复活 */
-  private destroyTempoNode() {
-    this.tempoGen++;
-    if (this.tempoEndTimer) { clearTimeout(this.tempoEndTimer); this.tempoEndTimer = null; }
-    if (this.tempoNode) { try { this.tempoNode.stop(); } catch { /* noop */ } try { this.tempoNode.disconnect(); } catch { /* noop */ } }
-    this.tempoNode = null; this.tempoAnalyser = null; this.tempoGain = null; this.tempoLoading = null; this.tempoActive = false;
-  }
+  /** v447/v650: 销毁不变调引擎，加载代际防复活由 TempoRateNodes 负责 */
+  private destroyTempoNode() { this.tempoRateNodes.destroyTempoNode(); }
 
-  /** v447: 销毁变调重采样引擎 (对称 destroyTempoNode) */
-  private destroyRateNode() {
-    this.rateGen++;
-    if (this.rateEndTimer) { clearTimeout(this.rateEndTimer); this.rateEndTimer = null; }
-    if (this.rateNode) { try { this.rateNode.stop(); } catch { /* noop */ } try { this.rateNode.disconnect(); } catch { /* noop */ } }
-    this.rateNode = null; this.rateGain = null; this.rateLoading = null; this.rateActive = false;
-  }
+  /** v447/v650: 销毁变调重采样引擎 */
+  private destroyRateNode() { this.tempoRateNodes.destroyRateNode(); }
 
-  /** v599: 用 lazer 同源 BASS FX Tempo 播放慢放音乐; 返回 false 时沿用原 Web Audio 支路 */
+  /** v599/v649: 用 lazer 同源 BASS FX Tempo 播放慢放音乐; 返回 false 时沿用原 Web Audio 支路 */
   private startBass(offset: number): boolean {
-    const api = getElectronAPI(), rel = this.mapSource?.dir.serverRel;
-    const serverRoot = this.mapSource?.dir.serverRoot; // v611
+    const api = getElectronAPI();
     if (!api || !this.beatmap || !this.audioBuffer || !this.audioUrl || this.bassUnavailable) return false;
-    const gen = ++this.bassGen;
-    if (this.bassEndTimer) clearTimeout(this.bassEndTimer);
-    if (this.bassPositionTimer) { clearInterval(this.bassPositionTimer); this.bassPositionTimer = null; }
-    this.bassActive = true;
-    const fail = () => {
-      if (gen !== this.bassGen) return;
-      this.bassActive = false;
-      this.bassUnavailable = true; // 防止侧车缺失时在 pause/play 间无限重试
-      if (this.playing) { this.pause(); this.play(); }
-    };
-    if (this.bassPaused) {
-      // v623: 原生暂停恢复 — 不重建文件/Tempo 流，保留原位置与流状态
-      this.debugBassCalls.resume++;
-      this.bassPaused = false;
-      this.nativeBassPosition = null;
-      void (async () => {
-        const r = await api.bassResume();
-        if (!r.ok) { fail(); return; }
-        if (gen !== this.bassGen || !this.clock || !this.actx || typeof r.seconds !== 'number') return;
-        this.nativeBassPosition = { seconds: r.seconds, atMs: performance.now() };
-        this.bassSync = { ...this.nativeBassPosition };
-        this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000);
-        this.rebuildEventsIfDirty(); this.scheduler?.resync(); this.resyncLoops();
-        this.startBassPositionPolling(gen);
-      })().catch(fail);
-    } else {
-      this.debugBassCalls.play++;
-      this.nativeBassPosition = null;
-
-      void (async () => {
-        let audioData: ArrayBuffer | undefined;
-        if (rel == null || serverRoot === 'external') {
-          // v611: Songs 外谱面也按原始字节交给 BASS, 避免误拼到 Songs 根目录
-          const res = await fetch(this.audioUrl!); // 非曲库来源: 主进程按原始字节落临时文件
-          if (!res.ok) throw new Error(`audio read failed: ${res.status}`);
-          audioData = await res.arrayBuffer();
-        }
-        if (gen !== this.bassGen) return;
-        const r = await api.bassPlay({
-          folderRel: rel ?? null, audioFilename: this.beatmap!.general.audioFilename, audioData,
-          offset, rate: this.playbackRate, volume: musicGain(),
-        });
-        if (!r.ok) fail();
-        else if (this.clock && this.actx && typeof r.seconds === 'number') {
-            this.nativeBassPosition = { seconds: r.seconds, atMs: performance.now() };
-          this.bassSync = { ...this.nativeBassPosition };
-          this.clock.onStartedAtCtxTime(this.actx.currentTime, r.seconds * 1000);
-          this.rebuildEventsIfDirty();
-          this.scheduler?.resync();
-          this.resyncLoops();
-          this.startBassPositionPolling(gen);
-        }
-      })().catch(fail);
-    }
-    this.bassEndTimer = setTimeout(() => {
-      if (gen !== this.bassGen) return;
-      this.bassEndTimer = null; this.bassActive = false; this.playing = false;
-      this.currentTime = this.songLength(); this.emit();
-    }, Math.max(0, (this.audioBuffer.duration - offset) / this.playbackRate * 1000 + 100));
-    return true;
+    return this.bassDriver.start({
+      api, offset, rate: this.playbackRate, volume: musicGain(), duration: this.audioBuffer.duration,
+      audioUrl: this.audioUrl, audioFilename: this.beatmap.general.audioFilename,
+      folderRel: this.mapSource?.dir.serverRel, serverRoot: this.mapSource?.dir.serverRoot,
+    });
   }
 
   private stopBass(pauseOnly = false) {
-    this.bassGen++;
-    if (this.bassEndTimer) { clearTimeout(this.bassEndTimer); this.bassEndTimer = null; }
-    if (pauseOnly && (this.bassActive || this.bassPaused)) {
-      this.bassPaused = true; // v623: 仅用户暂停时保留原生流
-      this.debugBassCalls.pause++;
-      void getElectronAPI()?.bassPause();
-    } else {
-      this.debugBassCalls.stop++;
-      // v631: 原生暂停后 bassActive=false，但旧流仍存在；销毁时也必须覆盖暂停流。
-      if (this.bassActive || this.bassPaused) void getElectronAPI()?.bassStop();
-      this.bassPaused = false;
-    }
-    this.bassActive = false;
-    if (this.bassPositionTimer) { clearInterval(this.bassPositionTimer); this.bassPositionTimer = null; }
-    this.bassPositionPending = false;
-    this.bassSync = null;
-    this.nativeBassPosition = null;
+    this.bassDriver.stop(pauseOnly); // v649: 代际、IPC、轮询和位置清理均由驱动负责
   }
 
   // 调试: 最近排程的 hitsound 记录 (排查"音效不对"类问题用, 上限 300 条)
@@ -1253,13 +1105,8 @@ class EditorStore {
       // v261: 恢复播放防闪回 — play() 锚定 20ms 后启动, heardNowMs 再减 outputLatency (~5-40ms),
       // 启动后最初几帧位置比暂停点早几十 ms, 画面瞬间跳回更早内容 (用户反馈); 钳制不低于暂停点,
       // 时钟自然超过后放行 (hitsound 排程走 rawNowMs/ctxTimeForMapTime, 不受此钳制影响)
-      let h: number;
-      if (this.bassActive && this.nativeBassPosition) {
-        const p = this.nativeBassPosition;
-        // v637: 始终以最新原生样本重锚定。旧的“只增不减”高水位会把一次向前量化抖动
-        // 永久留在时间轴里，之后音乐与波形持续错位；不能用单调钳制伪造流畅度。
-        h = p.seconds * 1000 + (performance.now() - p.atMs) * this.playbackRate;
-      } else h = this.clock.heardNowMs();
+      const bassPosition = this.bassDriver.positionMs(this.playbackRate); // v649: 最新原生样本直接外推，无高水位或校准
+      const h = bassPosition ?? this.clock.heardNowMs();
       if (this.resumeFloorMs !== null) {
         if (this.bassActive) this.resumeFloorMs = null;
         else {
@@ -1274,18 +1121,12 @@ class EditorStore {
   }
 
   snapshot(): Snapshot {
-    const bm = this.beatmap!;
-    // v209: rawSections 入快照 (重置休息时段撤销用)
-    return deepCopy({ hitObjects: bm.hitObjects, timingPoints: bm.timingPoints, difficulty: bm.difficulty, editor: bm.editor, general: bm.general, metadata: bm.metadata, rawSections: bm.rawSections ?? {} });
+    return this.beatmapDocument.snapshot(this.beatmap!); // v647: 六段数据与 rawSections 深拷贝由文档层负责
   }
 
   /** v379: 入栈快照 (不含预览回滚) — pushUndo / beginDrag(预览会话起步) 共用 */
   private pushSnapshot() {
-    this.undoStack.push(this.snapshot());
-    // v447: 上限 200→50 — 快照 = hitObjects 等六段全表 JSON 深拷贝 (实测 ~0.1MB/条@786物件, 满栈 ~20MB, 大图线性更贵); 50 步日常够用
-    if (this.undoStack.length > 50) this.undoStack.shift();
-    this.redoStack = [];
-    // v140: 不再在此置脏 — 入栈发生在变更前, 且存在无实际改动的操作; 脏标记改由 emit() 时按内容指纹对比 (refreshDirty)
+    this.beatmapDocument.pushSnapshot(this.beatmap!); // v647: 50 步上限与 redo 清理保持原实现
   }
 
   pushUndo() {
@@ -1298,14 +1139,7 @@ class EditorStore {
 
   restore(s: Snapshot) {
     invalidatePath(); // 几何缓存全部失效, 防止旧滑条残留
-    const bm = this.beatmap!;
-    bm.hitObjects = deepCopy(s.hitObjects);
-    bm.timingPoints = deepCopy(s.timingPoints);
-    bm.difficulty = deepCopy(s.difficulty);
-    bm.editor = deepCopy(s.editor);
-    bm.general = deepCopy(s.general);
-    bm.metadata = deepCopy(s.metadata);
-    bm.rawSections = deepCopy(s.rawSections ?? {}); // v209
+    this.beatmapDocument.restore(this.beatmap!, s); // v647: 保持 Beatmap 引用并深拷贝恢复六段数据
     this.gridSpacing = null; // v373: 撤销/重做后间距跟随恢复出的 editor.gridSize, 清除手动覆盖
   }
 
@@ -3145,10 +2979,10 @@ export const store = new EditorStore();
 
 // 调试暴露 (CDP 验证器/排查用)
 if (typeof window !== 'undefined') {
-  (window as unknown as { __osuStore: EditorStore }).__osuStore = store;
+  diagnostics().__osuStore = store;
   // v364: 放置吸附纯函数暴露 (验证器直接断言 预览(pendingSliderTimeline)=落盘(placementLength) 同一吸附网格)
   // v366: + sliderVelocityAt/svPointAt/timingAt (SV 绿线边界复现: seek 到绿线精确时间对比预览/落盘速度)
-  (window as unknown as { __osuSnap: unknown }).__osuSnap = { placementLength, snapPlacementTime, pendingSliderTimeline, sliderLengthSnapDivisor, snapSliderLength, sliderVelocityAt, svPointAt, timingAt };
+  diagnostics().__osuSnap = { placementLength, snapPlacementTime, pendingSliderTimeline, sliderLengthSnapDivisor, snapSliderLength, sliderVelocityAt, svPointAt, timingAt };
 }
 
 export function useEditor(): EditorStore {

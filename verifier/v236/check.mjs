@@ -69,10 +69,10 @@ section('SymSliderDialog.tsx: 参数面板 + 预览/应用接线');
 {
   const src = readSrc('src/components/convert/SymSliderDialog.tsx');
   assert(/loadParams\('symSlider', DEFAULT_SYM_SLIDER_PARAMS\)/.test(src), '参数持久化 loadParams/saveParams');
-  assert(/setConversionPreview\(obj && result\.length \? \{ hideIds: \[obj\.id\], objects: result \} : null\)/.test(src), '预览隐藏原滑条 + 直接渲染最终结果 (v595)');
+  assert(/useConversionPreview\(obj && result\.length \? \{ hideIds: \[obj\.id\], objects: result \} : null, \[result, obj\]\)/.test(src), '预览隐藏原滑条 + 直接渲染最终结果 (v595)');
   assert(/store\.applyConversion\(params\.join === 'none' \? \[\] : \[obj\.id\], result\)/.test(src), 'none 保留原件纯新增 / 拼接替换原件');
   assert(/\[bm, obj, params, sig\]/.test(src), 'useMemo 依赖节点内容签名 sig (节点就地编辑后预览重算, 避免无限循环)');
-  assert(src.includes('对称滑条') && /data-conv="apply"/.test(src), '标题/应用按钮');
+  assert(src.includes('对称滑条') && /data-conv="apply"/.test(readSrc('src/components/convert/ConversionControls.tsx')), '标题/共享应用按钮 (v657)');
   // 二轮修正: 轴配置一行三选 (v/h/custom); custom 时两点坐标输入; point 无参数行
   // v346 i18n: 三选标签改 t() 调用 (convert.sym_axis_v/sym_axis_h/custom), zh-CN 译文 竖直线/水平线/自定义 在 convert 词典分片
   const dict = readSrc('src/i18n/dicts/zh-CN/convert.ts');
@@ -115,7 +115,7 @@ section('EditorCanvas.tsx: 自定义锚点圈/对称轴渲染与拖拽');
 section('Inspector.tsx: 单选滑条「转换」区按钮');
 {
   const src = readSrc('src/components/Inspector.tsx');
-  assert(/data-conv-open="symSlider" onClick=\{\(\) => store\.openConversion\('symSlider'\)\}/.test(src), '「对称滑条」按钮 openConversion');
+  assert(/data-conv-open="symSlider" onClick=\{\(\) => executeEditorCommand\('sym-slider'\)\}/.test(src), '「对称滑条」按钮使用共享命令');
 }
 
 section('electronBridge.ts: 命令 + 置灰状态');
@@ -125,12 +125,13 @@ section('electronBridge.ts: 命令 + 置灰状态');
   assert(/selSingleSlider: boolean/.test(src), 'ElectronEditMenuState 扩 selSingleSlider');
 }
 
-section('electronMenu.ts: compose-sym-slider 分发');
+section('electronMenu.ts + editorCommands.ts: compose-sym-slider 分发');
 {
   const src = readSrc('src/osu/electronMenu.ts');
-  assert(/case 'compose-sym-slider':/.test(src), 'case compose-sym-slider 存在');
-  assert(/store\.selected\.size !== 1\) return;/.test(src), '恰好选中 1 个物件才继续');
-  assert(/o\?\.type === 'slider'\) store\.openConversion\('symSlider'\)/.test(src), '选中为滑条才开窗');
+  const commands = readSrc('src/osu/editorCommands.ts');
+  assert(/'compose-sym-slider': 'sym-slider'/.test(src), '菜单映射到共享 sym-slider 命令');
+  assert(/s\.selected\.size !== 1\) return null;/.test(commands), '恰好选中 1 个物件才继续');
+  assert(/case 'sym-slider': if \(selectedSingleSlider\(s\)\) s\.openConversion\('symSlider'\)/.test(commands), '选中为滑条才开窗');
 }
 
 section('main.cjs: 作图菜单项 + editState');

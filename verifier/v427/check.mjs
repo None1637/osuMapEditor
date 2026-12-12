@@ -18,15 +18,15 @@ section('Inspector.tsx: en 文案缩短');
 {
   const src = readSrc('src/components/Inspector.tsx');
   assert(/v427: 旋转按钮文本只留 Rotate/.test(src), 'v427 版本注释');
-  assert(/t\('inspector\.rotate_ccw', 'Rotate'\)/.test(src), "rotate_ccw 按钮文本 'Rotate'");
-  assert(/t\('inspector\.rotate_cw', 'Rotate'\)/.test(src), "rotate_cw 按钮文本 'Rotate'");
+  assert(/textKey="inspector.rotate_ccw">Rotate<\/UiText>/.test(src), "rotate_ccw 按钮文本 'Rotate'");
+  assert(/textKey="inspector.rotate_cw">Rotate<\/UiText>/.test(src), "rotate_cw 按钮文本 'Rotate'");
   assert(!/t\('inspector\.rotate_ccw', 'Counterclockwise'\)/.test(src) && !/t\('inspector\.rotate_cw', 'Clockwise'\)/.test(src), 'Counterclockwise/Clockwise 按钮文案清除');
   assert(/t\('inspector\.rotate_ccw_tip', 'Rotate 90° counterclockwise'\)/.test(src), 'ccw tooltip 完整文案');
   assert(/t\('inspector\.rotate_cw_tip', 'Rotate 90° clockwise'\)/.test(src), 'cw tooltip 完整文案');
-  assert(/t\('inspector\.flip_h', 'Horizontal'\)/.test(src) && /t\('inspector\.flip_v', 'Vertical'\)/.test(src), '镜像按钮砍 ({key}) 修饰');
+  assert(/textKey="inspector.flip_h">Horizontal<\/UiText>/.test(src) && /textKey="inspector.flip_v">Vertical<\/UiText>/.test(src), '镜像按钮砍 ({key}) 修饰');
   assert(/t\('inspector\.flip_h_tip', 'Flip horizontally \(\{key\}\)', \{ key: hotkeyLabel\('flip-h'\) \}\)/.test(src), 'flip_h hotkey 挪进 tooltip (仍随改键同步)');
   assert(/t\('inspector\.flip_v_tip', 'Flip vertically \(\{key\}\)', \{ key: hotkeyLabel\('flip-v'\) \}\)/.test(src), 'flip_v hotkey 挪进 tooltip');
-  assert((src.match(/t\('inspector\.split_at_anchors', 'Split at Anchors'\)/g) ?? []).length === 2, "'Split at Anchors' ×2 (单选/多选)");
+  assert((src.match(/textKey="inspector.split_at_anchors">Split at Anchors<\/UiText>/g) ?? []).length === 2, "'Split at Anchors' ×2 (单选/多选)");
   assert(!src.includes('Split at Selected Anchors'), "'Split at Selected Anchors' 清除");
   assert(src.includes('<RotateCcw className="w-3.5 h-3.5" />') && src.includes('<RotateCw className="w-3.5 h-3.5" />'), '方向图标保留');
 }

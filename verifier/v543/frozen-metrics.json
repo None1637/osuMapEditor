@@ -2,7 +2,7 @@
   "version": "v543-frozen-dev",
   "sampleCount": 100,
   "seed": 540,
-  "algorithmFrozen": false,
+  "algorithmFrozen": true,
   "algorithmHashBasis": "verifier/v543/heldout/manifest.json",
   "validReference": 100,
   "evaluatedWithReference": 98,

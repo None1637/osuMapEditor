@@ -38,7 +38,7 @@ section('源码: 显示条件/seek 目标/防护/i18n');
   assert(/\[data-mods-bar\],\[data-skip-btn\]/.test(ov), 'mousedown 防护: 点跳过按钮不触发击打');
   assert(/bottom-16 left-1\/2 -translate-x-1\/2/.test(ov), '按钮位于画面下方中间');
   assert(/testplay-skip"[\s\S]{0,200}?cursor-pointer/.test(ov) || /cursor-pointer"\s*\n?\s*data-testid="testplay-skip"/.test(ov), '跳过按钮恢复 cursor:pointer (v416)');
-  assert(/t\('testplay\.skip', 'Skip'\)/.test(ov), 'i18n 键 testplay.skip');
+  assert(/textKey="testplay.skip">Skip<\/UiText>/.test(ov), 'i18n 键 testplay.skip');
 
   const dict = read('src/i18n/dicts/zh-CN/panels.ts');
   assert(/'testplay\.skip': '跳过'/.test(dict), 'zh-CN 词典: 跳过');

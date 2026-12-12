@@ -1,7 +1,7 @@
 // v544: 验证三连音长段独立周期救回规则；v543 预测保持只读。
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { detectBpmHypothesis } from '../../src/osu/bpmResearch';
+import { detectBpmHypothesis } from '../research/bpmResearch';
 import { extractConstantTempo } from '../../src/osu/bpmDetect';
 import type { AudioBufferLike } from '../../src/osu/waveformData';
 

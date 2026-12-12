@@ -2,8 +2,11 @@
 import {
   rotateVector, normalizeRotation, rotationPeriod, snapSquare, snapTriangle, snapCircle, snapToGrid,
   pixelToHex, hexToPixel, squareNormals, triangleGrid,
-  GRID_ORIGIN, GRID_SPACING_MIN, GRID_SPACING_MAX,
+  GRID_ORIGIN,
 } from '../../src/osu/gridSnap';
+
+// v656: 范围由 App 数值输入框约束，不再由网格算法导出常量。
+const GRID_SPACING_MIN = 4, GRID_SPACING_MAX = 256;
 
 let failures = 0;
 function assert(cond: boolean, msg: string) {

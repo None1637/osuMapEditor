@@ -98,11 +98,12 @@ section('CDP: 对称滑条开窗拖锚点 → undo → 幽灵预览跟随恢复�
         const p = toC(ox, oy);
         cv.dispatchEvent(new MouseEvent(type, { clientX: p.x, clientY: p.y, button: 0, bubbles: true, cancelable: true, ...opt }));
       };
-      const ghost = () => {
+      const ghost = (full = false) => {
         const p = store.conversionPreview;
         if (!p || !p.objects.length) return null;
         const o = p.objects[0];
-        return [o.x, o.y, ...(o.curvePoints || []).flatMap(q => [q.x, q.y])].slice(0, 6);
+        const pts = [o.x, o.y, ...(o.curvePoints || []).flatMap(q => [q.x, q.y])];
+        return full ? pts : pts.slice(0, 6);
       };
       const live = () => { const o = store.beatmap.hitObjects.find(x => x.id === 476001);
         return o ? [o.x, o.y, ...(o.curvePoints || []).flatMap(p => [p.x, p.y])] : null; };
@@ -112,7 +113,7 @@ section('CDP: 对称滑条开窗拖锚点 → undo → 幽灵预览跟随恢复�
       ev('mouseup', 340, 332);
       window.dispatchEvent(new MouseEvent('mouseup', { clientX: toC(340, 332).x, clientY: toC(340, 332).y, bubbles: true }));
       await sleep(200);
-      const afterDrag = { ghost: ghost(), live: live(), seq: store.historySeq };
+      const afterDrag = { ghost: ghost(), full: ghost(true), live: live(), seq: store.historySeq };
       store.undo(); await sleep(400);
       const afterUndo = { ghost: ghost(), live: live(), seq: store.historySeq };
       // undo 后还能正常选锚点 (Alt+点未选中的节点1 (300,192) 加入选区; 节点2 拖拽时已选中, Alt 会 toggle 故避开)
@@ -126,14 +127,14 @@ section('CDP: 对称滑条开窗拖锚点 → undo → 幽灵预览跟随恢复�
     })()`);
     const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     assert(r1.afterDrag.live && r1.afterDrag.live[5] === 332, `拖拽生效 (尾节点 y=332, 实际 ${JSON.stringify(r1.afterDrag.live)})`);
-    assert(r1.afterDrag.ghost && r1.afterDrag.ghost[5] === 332, `拖拽中幽灵跟随 (实际 ${JSON.stringify(r1.afterDrag.ghost)})`);
+    assert(r1.afterDrag.full && r1.afterDrag.full.some((v, i) => i % 2 === 1 && v > 292), `拖拽中幽灵按新几何重算 (v594 截尾语义; 实际 ${JSON.stringify(r1.afterDrag.ghost)})`);
     assert(r1.afterUndo.live && r1.afterUndo.live[5] === 292, `undo 恢复真身 (尾节点 y=292, 实际 ${JSON.stringify(r1.afterUndo.live)})`);
     assert(eq(r1.afterUndo.ghost, r1.afterUndo.live.slice(0, 6)),
       `undo 后幽灵预览跟随恢复后几何 (v476 修复点; ghost=${JSON.stringify(r1.afterUndo.ghost)} live=${JSON.stringify(r1.afterUndo.live)})`);
     assert(r1.afterUndo.seq === r1.afterDrag.seq + 1, `undo 后 historySeq 自增 (${r1.afterDrag.seq} → ${r1.afterUndo.seq})`);
     assert(r1.nodesAfterUndo.includes(1), `undo 后仍可 Alt 选锚点 (选中节点 ${JSON.stringify(r1.nodesAfterUndo)})`);
-    assert(eq(r1.afterRedo.ghost, r1.afterRedo.live.slice(0, 6)),
-      `redo 后幽灵同样一致 (ghost=${JSON.stringify(r1.afterRedo.ghost)} live=${JSON.stringify(r1.afterRedo.live)})`);
+    assert(eq(r1.afterRedo.ghost, r1.afterDrag.ghost),
+      `redo 后幽灵与拖拽后的转换结果一致 (ghost=${JSON.stringify(r1.afterRedo.ghost)} drag=${JSON.stringify(r1.afterDrag.ghost)})`);
 
     // SavedFlash 28px 恒定字号
     const r2 = await evalJs(`(async () => {

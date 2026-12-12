@@ -1,7 +1,7 @@
 // v543-heldout: 独立百首只验收，不用结果回调阈值；逐样本落盘并保留失败。
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { detectBpmHypothesis } from '../../../src/osu/bpmResearch';
+import { detectBpmHypothesis } from '../../research/bpmResearch';
 import { extractConstantTempo } from '../../../src/osu/bpmDetect';
 import type { AudioBufferLike } from '../../../src/osu/waveformData';
 

@@ -29,15 +29,15 @@ assert(/if \(this\.lockNotes && removeIds\.length\) return;/.test(store), 'apply
 assert(!/addObject[\s\S]{0,80}lockNotes/.test(store), 'addObject (放置新物件) 不加守卫');
 
 // EditorCanvas: 拖拽/右键入口守卫
-assert(/if \(quads0 && !store\.lockNotes\)/.test(cv), '画布: 旋转手柄锁定禁用');
-assert(/if \(quads && !store\.lockNotes && scaleHandleAnchors/.test(cv), '画布: 缩放手柄锁定禁用');
-assert(/if \(!store\.lockNotes && selObjs\.length === 1 && selObjs\[0\]\.type === 'slider'\)/.test(cv), '画布: 节点编辑锁定禁用');
+assert(/if \(!quads0 \|\| store\.lockNotes\) return false;/.test(cv), '画布: 旋转手柄锁定禁用');
+assert(/if \(!quads0 \|\| store\.lockNotes\) return false;[\s\S]{0,2000}scaleHandleAnchors/.test(cv), '画布: 缩放手柄锁定禁用');
+assert(/const singleSliderNodePress =[\s\S]{0,500}store\.lockNotes/.test(cv), '画布: 节点编辑锁定禁用');
 assert(/if \(!store\.lockNotes\) \{ \/\/ v115: 锁定物件 — 可选中, 不可拖动/.test(cv), '画布: 物件拖拽锁定禁用 (选中保留)');
 assert(/if \(store\.lockNotes\) return; \/\/ v115: 锁定物件 — 右键控制点操作与删除全禁/.test(cv), '画布: 右键 (select 工具) 锁定禁用');
 assert(/if \(!hit \|\| store\.lockNotes\) return;/.test(cv), '画布: 通用右键删除锁定禁用');
 
 // Timelines: 拖拽/右键入口守卫
-assert(/const tailId = store\.lockNotes \? null : hitTestTail\(e\);/.test(tl), '时间轴: 拖尾改折返锁定禁用');
+assert(/const tailHit = store\.lockNotes \? null : hitTestTail\(e\);/.test(tl), '时间轴: 拖尾改折返锁定禁用 (v482 距离裁决)');
 assert(/if \(!store\.lockNotes\) \{ \/\/ v115: 锁定物件 — 可选中, 不可拖动改时间/.test(tl), '时间轴: 物件拖拽锁定禁用 (选中保留)');
 assert(/if \(store\.lockNotes\) return; \/\/ v115: 锁定物件 — 右键删除物件禁用 \(绿线不受影响\)/.test(tl), '时间轴: 右键删物件锁定禁用');
 

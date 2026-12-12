@@ -6,7 +6,7 @@
 
 真实样本的主 BPM 为 Yoko 140.8、Turupeta 180、Nare 145、Carnival 220；Yoko/Turupeta 不报变速，Nare/Carnival 报变速。四首的主恒速区在各自 MP3 时间基准补偿后网格覆盖率均为 100%。
 
-**尚不能直接当作完整自动 timing 功能**：当前实现位于新模块 `src/osu/bpmResearch.ts`，未接入 UI；变速 evidence 是 4 秒分析窗形成的粗略区间，不是精确红线；真实样本只有 4 首且参与阈值研究，需要独立 held-out 集复核。
+**尚不能直接当作完整自动 timing 功能**：当前实现位于新模块 `verifier/research/bpmResearch.ts`，未接入 UI；变速 evidence 是 4 秒分析窗形成的粗略区间，不是精确红线；真实样本只有 4 首且参与阈值研究，需要独立 held-out 集复核。
 
 ## 初期目标与验收口径
 

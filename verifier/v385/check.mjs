@@ -40,7 +40,7 @@ section('源码: v385 语义修正 (编辑器慢放 = 不变调)');
 {
   const st = read('src/osu/store.ts');
   assert(/rateAdjustPitch:\s*boolean\s*=\s*false/.test(st), 'rateAdjustPitch 默认 false (lazer 编辑器 Tempo 语义)');
-  assert(st.includes("import { createRateNode, type RateNode } from './clock/rateWorklet';"), 'v382 sinc 变调引擎保留 (DT/HT 用)');
+  assert(st.includes("from './clock/TempoRateNodes';"), 'v650: tempo/rate 节点生命周期保留在独立模块');
   assert(st.includes('this.playbackRate !== 1 && !this.rateAdjustPitch && this.tempoNode'), 'play() 不变调支路走 signalsmith');
   assert(st.includes('this.playbackRate !== 1 && this.rateAdjustPitch && this.rateNode'), 'play() 变调支路走 sinc (DT/HT)');
   const tl = read('src/components/Timelines.tsx');
@@ -59,7 +59,7 @@ section('源码: v385 瞬态修复');
     'tempo 支路起播 3ms 斜坡 (防咔哒)');
   assert(/rg\.setValueAtTime\(0, startW\);\s*rg\.linearRampToValueAtTime\(1, startW \+ 0\.003\)/.test(st),
     'rate 支路起播 3ms 斜坡 (防咔哒)');
-  assert(/seekWhilePlaying\(this\.positionMs\(\)\)/.test(st) && /const seamless = this\.playing && rate !== 1/.test(st),
+  assert(/seekWhilePlaying\(transitionTime\)/.test(st) && /const seamless = this\.playing && rate !== 1/.test(st),
     'setRate 同引擎内变速走无缝重锚定 (无 pause/play 间隙)');
 }
 

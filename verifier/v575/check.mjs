@@ -23,7 +23,7 @@ console.log('== B: 源码契约');
   const core = read('server/localFsCore.mjs'), sf = read('src/osu/serverFs.ts'), lib = read('src/components/SongLibrary.tsx');
   assert(core.includes('/api/local-fs/tree') && core.includes('/api/local-fs/read-batch'), 'tree/read-batch 端点');
   assert(core.includes('TREE_CONCURRENCY') && core.includes('READ_BATCH_MAX'), '目录并发与批大小有界');
-  assert(sf.includes('fetchServerFileTree') && sf.includes('readServerFileBatch'), '前端批量通道');
+  assert(sf.includes('fetchServerFileTreePage') && sf.includes('readServerFileBatch'), '前端分页 manifest + 批量读取通道');
   assert(lib.includes('h.serverRel === undefined ? await collectDirs') && lib.includes('scanServerLibraryIndex'), 'exe 跳过逐目录 HTTP 并走快速索引');
   assert(lib.includes('preserveView = false') && lib.includes('startScan(mem.dir, mem.native, false, true)'), '未完成会话缓存原地续扫');
   assert(lib.includes('complete: scanDoneRef.current'), '关闭时保存扫描完成标记');

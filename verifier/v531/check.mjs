@@ -55,7 +55,7 @@ console.log('== B: CDP Setup 字段屏蔽/文本 + Timing 按钮文本');
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const out = {};
       const select = id => {
-        const b = [...document.querySelectorAll('[data-ui-editor] button')].find(x => x.textContent.trim() === id);
+        const b = document.querySelector('[data-ui-tree-select="' + id + '"]');
         if (!b) throw new Error('找不到控件: ' + id); b.click();
       };
       const setText = value => {

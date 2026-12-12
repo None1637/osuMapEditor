@@ -58,7 +58,7 @@ section('EditorCanvas: 放置锁定间距修复 (snapPlacement 复用共享纯�
 
 section('EditorCanvas: 拖拽锁定间距投影 (间距辅助之后, 网格之前)');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/objectDragApply.ts');
   const iGeoDist = src.indexOf('v134: 拖拽吸附间距辅助线');
   const iLock = src.indexOf('v145: 拖拽锁定间距');
   const iGrid = src.indexOf('v56: 网格吸附 (lazer TryMoveBlueprints');
@@ -70,7 +70,7 @@ section('EditorCanvas: 拖拽锁定间距投影 (间距辅助之后, 网格之�
 section('EditorCanvas + store: 间距面板实时更新');
 {
   const src = readSrc('src/components/EditorCanvas.tsx');
-  assert(/if \(d\.moved\) store\.emitSelection\(\);/.test(src), '拖动末尾 emitSelection (拖动中面板实时刷新)');
+  assert(/if \(!dragRef\.current\.moved\) store\.cancelDragNoop\(\);[\s\S]{0,100}else store\.commitDrag\(\);/.test(src), '拖动末尾 commitDrag 完整通知 (拖动中面板实时刷新)');
   assert(/store\.setPlacementPreview\(snapPlacement\(\{ x: cp\.x, y: cp\.y \}\)\)/.test(src), 'onMouseMove 写放置预览 (与画布幻影同走 snapPlacement)');
   assert(/store\.tool === 'circle' \|\| \(store\.tool === 'slider' && store\.pendingSlider\.length === 0\)/.test(src), '仅圆圈/滑条无锚点时预览');
   // v163 适配: 区外置空条件改为 (inside || !limitToPlayfield) — 关闭"限制物件在游玩区域内"后区外也显示预览

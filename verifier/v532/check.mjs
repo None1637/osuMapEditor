@@ -62,7 +62,7 @@ console.log('== C: CDP 标题文本/关闭图标/动态数值框屏蔽');
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const out = {};
       const select = id => {
-        const b = [...document.querySelectorAll('[data-ui-editor] button')].find(x => x.textContent.trim() === id);
+        const b = document.querySelector('[data-ui-tree-select="' + id + '"]');
         if (!b) throw new Error('找不到控件: ' + id); b.click();
       };
       document.querySelector('[data-ui-id="chrome.display"]').click(); await sleep(180);

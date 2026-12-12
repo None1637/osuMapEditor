@@ -49,7 +49,7 @@ section('EditorCanvas.tsx: 滑条放置交互接线');
 {
   const src = readSrc('src/components/EditorCanvas.tsx');
   assert(src.includes('computePendingPath'), '引入 computePendingPath');
-  assert(/store\.pendingSlider,\s*\n?[^\n]*\n?\s*cur\.inside && store\.tool === 'slider'/.test(src), 'renderPlayfield 传入 cursor (v207: 中间隔 v207 注释行)');
+  assert(/store\.pendingSlider,[\s\S]{0,300}?cur\.over && store\.tool === 'slider'/.test(src), 'renderPlayfield 传入 cursor (v483: over 判定画布覆盖)');
   assert(src.includes('last.redAnchor = !last.redAnchor'), '点末点切换红锚点');
   assert(src.includes('placementLength(bm.timingPoints'), '锁定间距吸附到整拍 (v83 起收敛到 sliderPath.placementLength)');
   assert(!src.includes("预览到鼠标的连线"), '旧直线幽灵预览已删除');
@@ -97,7 +97,7 @@ section('SkinPicker/App: UI 接线与启动自动恢复');
   const app = readSrc('src/App.tsx');
   assert(app.includes('SkinPicker'), 'App 引入 SkinPicker');
   // v346 多语言改造: 按钮文本走 i18n (app.skin), 图标仍是 lucide Palette
-  assert(app.includes('Palette') && /Palette className="inline-block w-4 h-4 mr-1 -mt-0\.5" \/>\{t\('app\.skin', 'Skin'\)\}/.test(app), '工具栏皮肤按钮 (v181: 🎨 → lucide Palette, v346: i18n app.skin)');
+  assert(app.includes('Palette') && /textKey="app\.skin">Skin<\/UiText>/.test(app), '工具栏皮肤按钮 (Palette + UiText app.skin)');
   const zhApp = readSrc('src/i18n/dicts/zh-CN/app.ts');
   assert(/'app\.skin':\s*'皮肤'/.test(zhApp), 'zh-CN 词典 app.skin 译文为「皮肤」');
   assert(app.includes('restoreSkinDir'), '启动时自动恢复皮肤目录');

@@ -9,6 +9,7 @@ import { getElectronAPI, type ElectronUpdateResult } from '@/osu/electronBridge'
 import { tNow, useT } from '@/i18n';
 import { X } from 'lucide-react';
 import { UiControl, UiIcon, UiText } from './uiLayout/UiControl'; // v536
+import { diagnostics } from '@/osu/diagnostics'; // v658
 
 type UpdateInfo = NonNullable<ElectronUpdateResult['update']>;
 const SKIP_KEY = 'osu-editor:updateSkip';
@@ -56,7 +57,7 @@ export function UpdatePrompt() {
     };
     listeners.add(onEv);
     // 测试钩子 (verifier 注入假数据走同一 UI 路径)
-    (window as unknown as { __osuUpdateTest?: unknown }).__osuUpdateTest =
+    diagnostics().__osuUpdateTest =
       (info: UpdateInfo, manual = false) => onEv({ kind: 'available', info, current: '0.0.0', manual });
     // 启动自动静默检测
     const timer = setTimeout(async () => {
@@ -68,7 +69,7 @@ export function UpdatePrompt() {
     return () => {
       listeners.delete(onEv);
       clearTimeout(timer);
-      delete (window as unknown as { __osuUpdateTest?: unknown }).__osuUpdateTest;
+      delete diagnostics().__osuUpdateTest;
     };
   }, []);
 

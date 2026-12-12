@@ -27,7 +27,7 @@ section('store.ts: 解码缓存');
   assert(/private audioCache: \{ key: string; buffer: AudioBuffer \} \| null = null;/.test(st), 'audioCache 单条缓存字段');
   assert(/setAudio\(url: string \| null, audioKey: string \| null = null\)/.test(st), 'setAudio 收 audioKey');
   assert(/this\.audioCache\?\.key === audioKey/.test(st), '命中判定');
-  const hit = st.match(/if \(url && audioKey && this\.audioCache\?\.key === audioKey\) \{[\s\S]{0,400}?return;\s*\}/)?.[0] ?? '';
+  const hit = st.match(/if \(url && audioKey && this\.audioCache\?\.key === audioKey\) \{[\s\S]*?\n    \}/)?.[0] ?? ''; // v644: v449 注释使旧 400 字符窗口截断，改按完整代码块提取
   assert(hit.includes('this.audioBuffer = this.audioCache.buffer'), '命中复用 AudioBuffer');
   assert(hit.includes('this.audioMetaDuration = this.audioBuffer.duration'), '命中直填时长 (跳过 v442 探针)');
   assert(hit.includes('this.emit()'), '命中后 emit');
@@ -37,7 +37,7 @@ section('store.ts: 解码缓存');
 
 section('调用点接线 (loadDifficulty 三链路)');
 {
-  assert(/store\.load\(r\.bm, r\.audioUrl, r\.bgUrl, r\.samples, src, r\.audioKey\)/.test(read('src/App.tsx')), 'App 刷新谱面接线');
+  assert(/store\.load\(r\.bm, r\.audioUrl, r\.bgUrl, r\.samples, src, r\.audioKey(?:, false, true)?\)/.test(read('src/App.tsx')), 'App 刷新谱面接线 (v600: 尾部允许 preservePlayback 参数)');
   assert(/store\.load\(r\.bm, r\.audioUrl, r\.bgUrl, r\.samples, \{ dir: d\.handle, fileName \}, r\.audioKey\)/.test(read('src/components/SongLibrary.tsx')), '曲库打开接线');
   assert(/store\.load\(r\.bm, r\.audioUrl, r\.bgUrl, r\.samples, \{ dir, fileName: file \}, r\.audioKey\)/.test(read('src/osu/electronMenu.ts')), '菜单/恢复打开接线');
 }

@@ -63,11 +63,11 @@ assert(!/countDifficulties/.test(sl), 'countDifficulties 徽标懒加载链路�
 assert(/onDoubleClick=\{\(\) => \{ selectEntry\(e\); void openDiff\(e\.fileName\); \}\}/.test(sl), '双击行打开难度');
 assert(/if \(!store\.guardUnsaved\(\(\) => \{ void openDiff\(fileName\); \}\)\) return;/.test(sl), 'openDiff: v120 guardUnsaved 保留');
 assert(/store\.load\(r\.bm, r\.audioUrl, r\.bgUrl, r\.samples, \{ dir: d\.handle, fileName \}/.test(sl), 'openDiff: v67 来源记录保留'); // v444: 尾部追加 r.audioKey 参数, 前缀断言不变
-assert(/libraryCache = null; \/\/ v128: 任何显式扫描/.test(sl) && /!s\.rootName \|\| !scanDoneRef\.current/.test(sl), 'v128 会话缓存规则保留 (显式扫描失效 + 中途关闭不写)');
+assert(/if \(!preserveView\) libraryCache = null;/.test(sl) && /if \(!s\.rootName\) return;/.test(sl) && /complete: scanDoneRef\.current/.test(sl), 'v128/v575 会话缓存规则保留 (显式扫描失效 + 保存进度完成标记)');
 const dictLib = fs.readFileSync(path.join(root, 'src/i18n/dicts/zh-CN/library.ts'), 'utf8');
 assert(/dirHandleFromDropEx/.test(sl) && /permNeeded/.test(sl)
-  && /t\('library\.grant_access', 'Grant Access'\)/.test(sl) && dictLib.includes("'library.grant_access': '授权访问'"),
-  '拖拽导入 + 授权流程保留 (v346: i18n key library.grant_access + zh-CN 译文)');
+  && /textKey="library\.grant_access"/.test(sl) && dictLib.includes("'library.grant_access': '授权访问'"),
+  '拖拽导入 + 授权流程保留 (UiText 使用 library.grant_access + zh-CN 译文)');
 // v296: 全局星数队列已屏蔽 (太慢), 头部不再显示「星级计算中 x/y」; runStarQueue 导出保留 (见上)
 assert(!/setStarProg/.test(sl)
   && /t\('library\.header_stats', '\{root\} · \{diffs\} difficulties \/ \{dirs\} directories'/.test(sl)

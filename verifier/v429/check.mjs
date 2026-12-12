@@ -17,13 +17,13 @@ section('Inspector.tsx: 文本去快捷键 + tooltip 接线');
 {
   const src = readSrc('src/components/Inspector.tsx');
   assert(/v429: 按钮文本不再带快捷键后缀/.test(src), 'v429 版本注释');
-  assert(/t\('inspector\.sliders_to_stream', 'Sliders to Stream \(\{n\}\)'/.test(src), 'stream 文本去 {key}');
+  assert(/textKey="inspector.sliders_to_stream" vars=\{\{ n: sliders.length \}\}>Sliders to Stream \(\{'\{n\}'\}\)<\/UiText>/.test(src), 'stream 文本去 {key}');
   assert(!src.includes("Sliders to Stream ({n}, {key})"), '旧 stream 后缀清除');
   assert(/t\('inspector\.stream_tip', 'Convert sliders to a circle stream \(\{key\}\)', \{ key: hotkeyLabel\('stream'\) \}\)/.test(src), 'stream tooltip = 详情+快捷键');
-  assert((src.match(/t\('inspector\.polygon_generate', 'Polygon Generator'\)/g) ?? []).length === 2, 'polygon 文本去 {key} ×2');
+  assert((src.match(/textKey="inspector.polygon_generate">Polygon Generator<\/UiText>/g) ?? []).length === 2, 'polygon 文本去 {key} ×2');
   assert(!src.includes("Polygon Generator ({key})"), '旧 polygon 后缀清除');
   assert((src.match(/t\('inspector\.polygon_tip', 'Generate a polygon of circles \(\{key\}\)', \{ key: hotkeyLabel\('polygon'\) \}\)/g) ?? []).length === 2, 'polygon tooltip ×2');
-  assert(/t\('inspector\.delete', 'Delete'\)/.test(src) && !src.includes('Delete (Del)'), 'delete 文本去 (Del)');
+  assert(/textKey="inspector.delete">Delete<\/UiText>/.test(src) && !src.includes('Delete (Del)'), 'delete 文本去 (Del)');
   assert(/t\('inspector\.delete_tip', 'Delete selected objects \(\{key\}\)', \{ key: hotkeyLabel\('delete'\) \}\)/.test(src), 'delete tooltip = 详情+快捷键');
   // v427 镜像/旋转模式保持 (tooltip 带 hotkeyLabel)
   assert(/flip_h_tip[\s\S]{0,80}?hotkeyLabel\('flip-h'\)/.test(src), 'v427 镜像 tooltip 模式保持');

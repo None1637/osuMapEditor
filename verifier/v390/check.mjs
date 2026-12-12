@@ -33,7 +33,7 @@ section('Timelines.tsx: 右侧控件 (圆播放钮 / 删回到开头 / 测试游
   const src = read('src/components/Timelines.tsx');
   assert(/rounded-full border-2 border-white\/70/.test(src), '圆形描边播放钮 (v390-2: w-9 h-9 对齐截图直径)');
   assert(!/back_to_start|store\.pause\(\); store\.seek\(0\)/.test(src), '回到开头按钮已删除');
-  assert(/import \{ Pause, Play, X \} from 'lucide-react'/.test(src), 'Square 图标导入已移除 (仅注释提及)');
+  assert(/import \{[^}]*Pause, Play,[^}]*\} from 'lucide-react'/.test(src) && !/import \{[^}]*Square[^}]*\} from 'lucide-react'/.test(src), 'Square 图标导入已移除 (保留其他时间轴图标)');
   assert(/export function BottomTimeline\(\{ onTestPlay \}: \{ onTestPlay: \(\) => void \}\)/.test(src), 'BottomTimeline 收 onTestPlay');
   assert(/data-testplay-btn/.test(src) && /bg-yellow-400 hover:bg-yellow-300 text-black/.test(src) && /self-stretch px-6/.test(src), '右下角黄色全高测试游玩按钮');
   // 顺序: 播放钮 -> 倍速 -> 测试游玩

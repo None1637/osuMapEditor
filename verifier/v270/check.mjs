@@ -11,8 +11,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 let failures = 0;
 function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); }
 
-const ec = fs.readFileSync(path.join(root, 'src/components/EditorCanvas.tsx'), 'utf8');
-assert(/v270 二轮: 用户反馈铺满方向错误, 还原 v129 固定预留/.test(ec), 'v270 还原注释在');
+const ec = fs.readFileSync(path.join(root, 'src/osu/playfieldView.ts'), 'utf8');
+assert(/const GAP_TOP = 18, GAP_BOTTOM = 10/.test(ec), 'v270 固定间隔预留在共享视图模块');
 assert(/r\.height - rt - rb/.test(ec) && /layout\?\.height \?\? 92/.test(ec) && /layout\?\.height \?\? 80/.test(ec), '可用高度扣除预留 (默认仍 111/92; v527 可配置)');
 assert(/oy: rt \+ \(availH - PH \* scale\) \/ 2/.test(ec), '垂直位置从当前预留顶起算 (默认 111)');
 assert(!/resTop|resBottom/.test(ec), 'v270 初版的变量化预留已移除');

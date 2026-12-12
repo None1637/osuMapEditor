@@ -38,7 +38,7 @@ console.log('== B: 源码契约');
   assert((tp.match(/allowNaN/g) ?? []).length >= 4 && /Number\.isNaN\(v\) \? NaN/.test(tp), 'TimingPanel 行内/批量入口均保留 NaN');
   const td = read('src/components/TimingPointDialog.tsx');
   assert((td.match(/allowNaN/g) ?? []).length === 2, '红绿弹窗均允许 NaN');
-  assert(/structuredClone\(v\)/.test(read('src/osu/store.ts')), 'undo/剪贴板深拷贝保留 NaN');
+  assert(/structuredClone\(v\)/.test(read('src/osu/beatmapDocument.ts')), 'v647 文档层深拷贝保留 NaN，store 撤销/剪贴板共用');
   assert(/__nonFinite/.test(read('src/osu/dirtyFingerprint.ts')), '脏指纹区分 NaN 与 null');
 }
 

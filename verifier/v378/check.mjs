@@ -428,7 +428,7 @@ section('CDP: 六项行为实测');
       // 绘制判定: dq 角周边 (框线原位置) 不应再有黄色 (#f2b544) 像素
       const r = c.getBoundingClientRect(), g = c.getContext('2d');
       const dpr = c.width / r.width;
-      const cc = window.__osuToClient(corner.x + 4, corner.y); // 原框线上沿中点附近
+      const cc = window.__osuToClient((n1.x + n2.x) / 2, corner.y); // 原框线上沿中点，避开两端选中节点黄环
       let yellow = 0;
       const dx0 = Math.round((cc.x - r.left) * dpr), dy0 = Math.round((cc.y - r.top) * dpr);
       const img = g.getImageData(dx0 - 4, dy0 - 4, 9, 9).data;

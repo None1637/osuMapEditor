@@ -19,13 +19,13 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 section('源码: objectSelectableAt 门控 + 测试游玩强制开动画');
 {
-  const ec = read('src/components/EditorCanvas.tsx');
+  const ec = read('src/components/EditorCanvas.tsx') + '\n' + read('src/osu/marqueeSelection.ts');
   assert(/const objectSelectableAt = \(bm: Beatmap, o: HitObject, time: number\): boolean =>\s*\n?\s*o\.type === 'slider' \? sliderAnchorInteractiveAt\(bm, o, time\) : isVisibleAt\(bm, o, time\);/.test(ec),
     'objectSelectableAt: 滑条按滑条身窗口, 其余 isVisibleAt');
   assert(/hitTest[\s\S]{0,700}?objectSelectableAt\(bm, o, store\.currentTime\) \|\| store\.selected\.has\(o\.id\)/.test(ec),
     '单击 hitTest 候选走 objectSelectableAt (v273 选中例外保留)');
-  assert(/!objectSelectableAt\(bm, o, store\.currentTime\) && store\.selected\.has\(o\.id\)/.test(ec), '框选 keepHidden 走同一门控 (v277)');
-  assert(/objectsInRect\([\s\S]{0,120}?bm\.hitObjects\.filter\(o => objectSelectableAt\(bm, o, store\.currentTime\)\)/.test(ec), '框选候选走同一门控');
+  assert(/!env\.objectSelectableAt\(bm, o, env\.currentTime\) && env\.selected\.has\(o\.id\)/.test(ec), '框选 keepHidden 走同一门控 (v277)');
+  assert(/objectsInRect\([\s\S]{0,120}?bm\.hitObjects\.filter\(o => env\.objectSelectableAt\(bm, o, env\.currentTime\)\)/.test(ec), '框选候选走同一门控');
   const tp = read('src/components/TestPlayOverlay.tsx');
   assert(/const prevHitAnimation = displaySettings\.hitAnimation;\s*\n\s*displaySettings\.hitAnimation = true;/.test(tp), '挂载时强制开打击动画 (记住原值)');
   assert(/displaySettings\.hitAnimation = prevHitAnimation;/.test(tp), '退出恢复原值');

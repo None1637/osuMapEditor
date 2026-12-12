@@ -18,14 +18,15 @@ function section(name) { console.log('== ' + name); }
 function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 
 const ec = readSrc('src/components/EditorCanvas.tsx');
+const marquee = readSrc('src/osu/marqueeSelection.ts');
 
 section('recomputeMarqueeSelection 抽出共用');
 {
   assert(/const recomputeMarqueeSelection = \(\) => \{/.test(ec), 'recomputeMarqueeSelection 定义');
-  const fn = ec.match(/const recomputeMarqueeSelection = \(\) => \{[\s\S]{0,3400}?\n  \};/); // v371: 框选收窄逻辑插入, 窗口 2600→3400
-  assert(!!fn && /const cp = cursorRef\.current;/.test(fn[0]), '光标取 cursorRef (非事件参数)');
-  assert(!!fn && /nodesInRect\(sliders, getStackOffsets\(bm\), r\)/.test(fn[0]), '节点框选重算保留');
-  assert(!!fn && /store\.select\(\[\.\.\.mq\.base, \.\.\.keepHidden, \.\.\.objectsInRect/.test(fn[0]), '物件框选重算保留 (v277 保留隐藏物件)');
+  const fn = ec.match(/const recomputeMarqueeSelection = \(\) => \{[\s\S]{0,1200}?\n  \};/);
+  assert(!!fn && /recomputeMarqueeSelectionState\(bm, nodeMarqueeRef\.current, marqueeRef\.current, cursorRef\.current/.test(fn[0]), '光标取 cursorRef，委托共享状态转换 (v654)');
+  assert(/nodesInRect\(sliders, env\.getStackOffsets\(bm\), r\)/.test(marquee), '节点框选重算保留');
+  assert(/env\.select\(\[\.\.\.obj\.base, \.\.\.keepHidden, \.\.\.objectsInRect/.test(marquee), '物件框选重算保留 (v277/v654)');
 }
 
 section('keydown/keyup/blur 即时同步');

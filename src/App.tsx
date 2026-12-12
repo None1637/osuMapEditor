@@ -19,6 +19,7 @@ import { LangSwitcher } from '@/components/LangSwitcher'; // v346: 语言切换
 import { HotkeyPanel } from '@/components/HotkeyPanel'; // v286: 快捷键设置面板 (自定义改键)
 import { TestPlayOverlay } from '@/components/TestPlayOverlay'; // v287: 测试游玩覆盖层 (lazer EditorPlayer)
 import { findHotkeyAction, hotkeyCaptureActive, hotkeyLabel } from '@/osu/hotkeys'; // v286: 快捷键注册表派发; v321: hotkeyLabel (F21 提示动态化)
+import { executeEditorCommand, isEditorCommandId } from '@/osu/editorCommands'; // v646: 共享编辑命令
 import { MenuBar } from '@/components/MenuBar'; // v280: 应用内菜单栏 (hideTitleBar 时)
 import { VolumePanel } from '@/components/VolumePanel'; // v144: 音量设置面板
 import { PatternPanel } from '@/components/PatternPanel';
@@ -70,6 +71,11 @@ const TOOLS: { id: Tool; labelKey: string; label: string; action: string; icon: 
   { id: 'spinner', labelKey: 'app.tool_spinner', label: 'Spinner', action: 'tool-spinner', icon: Disc },
 ];
 
+// v646: 共享命令的快捷键 preventDefault 口径保持迁移前逐 case 行为；copy/paste/nudge/timing 维持原样不拦截。
+const HOTKEY_EDITOR_COMMAND_PREVENT_DEFAULT: ReadonlySet<string> = new Set([
+  'open-rotate', 'open-scale', 'duplicate', 'polygon', 'stream', 'bookmark-add', 'bookmark-remove',
+  'undo', 'redo', 'cut', 'select-all', 'reverse',
+]);
 // v223: 游玩区平移/缩放数值输入 — 局部文本态 (同 GridSpacingInput): 未聚焦显示 store 值 (中键拖动时实时刷新),
 // 聚焦后编辑原文 (可输负号/小数中间态), 仅有限值提交 (scale 钳 0.1..10), 失焦还原
 // v224: grow = 平分父行宽度 (x/y 行); 默认固定宽 (开关行的缩放)
@@ -82,6 +88,7 @@ function PanNumInput({ id, label, labelKey, value, step, min, max, grow, digits,
   return (
     <span className={`flex items-center gap-0.5 whitespace-nowrap ${grow ? 'flex-1 min-w-0' : 'shrink-0'}`}>
       <span className="text-white/50 shrink-0"><UiText id={id} textKey={labelKey ?? ''}>{label}</UiText></span>
+      {/* v659: grow 输入框最小 64px，避免小窗口下 Zoom=1.000 被裁切。 */}
       <UiControl id={id}><input type="number" step={step} data-pan-input={label}
         value={text ?? (digits !== undefined ? value.toFixed(digits) : String(value))}
         onFocus={() => setText(String(value))}
@@ -94,7 +101,7 @@ function PanNumInput({ id, label, labelKey, value, step, min, max, grow, digits,
           if (max !== undefined) v = Math.min(max, v);
           onCommit(v);
         }}
-        className={`${grow ? 'flex-1' : 'w-12'} min-w-0 bg-black/40 border border-white/15 rounded px-1 py-0.5 text-right`} /></UiControl>
+        className={`${grow ? 'flex-1 min-w-16' : 'w-12'} min-w-0 bg-black/40 border border-white/15 rounded px-1 py-0.5 text-right`} /></UiControl>
     </span>
   );
 }
@@ -342,37 +349,26 @@ export default function App() {
       }
       const id = findHotkeyAction(e);
       if (!id) return;
+      // v646: 已统一的共享命令在入口层直接委派；preventDefault 按迁移前动作白名单保持。
+      if (isEditorCommandId(id)) {
+        if (HOTKEY_EDITOR_COMMAND_PREVENT_DEFAULT.has(id)) e.preventDefault();
+        executeEditorCommand(id);
+        return;
+      }
       switch (id) {
         case 'play-pause': e.preventDefault(); store.togglePlay(); return;
         case 'test-play': e.preventDefault(); setTestPlay(true); return; // v287: F5 测试游玩 (lazer EditorPlayer)
         case 'new': e.preventDefault(); void handleMenuCommand({ type: 'new' }, () => setTab('setup')); return; // v521
         case 'save': e.preventDefault(); store.save(); return; // Electron 下原生菜单 accelerator 先行, 浏览器走这里
-        case 'open-rotate': e.preventDefault(); store.openTransformDialog('rotate'); return;
-        case 'open-scale': e.preventDefault(); store.openTransformDialog('scale'); return;
-        case 'duplicate': e.preventDefault(); if (store.selected.size) store.openConversion('duplicate'); return;
-        case 'polygon': e.preventDefault(); store.openConversion('polygon'); return;
-        // v396: 滑条转连打 (选中集含滑条才开窗, 与 compose-stream 菜单同规则)
-        case 'stream': e.preventDefault();
-          if (store.beatmap?.hitObjects.some(o => store.selected.has(o.id) && o.type === 'slider')) store.openConversion('stream');
-          return;
-        case 'bookmark-add': e.preventDefault(); store.addBookmark(store.currentTime); return;
-        case 'bookmark-remove': e.preventDefault(); store.removeBookmarkNear(store.currentTime); return;
         case 'tool-select': case 'tool-circle': case 'tool-slider': case 'tool-spinner':
           store.tool = id.slice(5) as Tool; store.pendingSlider = []; store.pendingSpinner = null; store.emit(); return;
         case 'tab-compose': e.preventDefault(); setTab('edit'); return; // v352: F1
         case 'tab-timing': e.preventDefault(); setTab('timing'); return; // v352: F2
         case 'tab-setup': e.preventDefault(); setTab('setup'); return; // v352: F3
-        case 'undo': e.preventDefault(); store.undo(); return;
-        case 'redo': e.preventDefault(); store.redo(); return;
-        case 'copy': store.copy(); return;
-        case 'paste': store.paste(store.currentTime); return;
-        case 'cut': e.preventDefault(); store.cut(); return;
-        case 'select-all': e.preventDefault(); store.selectAllObjects(); return;
         // 选区变换快捷键始终围绕游玩区中心 (256,192) — 对齐 osu!stable (v192); Inspector 面板按钮仍用界面选的原点
         // v304: F08 — 有滑条锚点选区时作用于锚点 (原点 = 锚点点集质心 (v516)), 否则物件选区
         // v485: ≥2 锚点才走节点变换 — 单锚点绕自身旋转/缩放/镜像 = 恒等 = 「移動滑條點後選轉跟縮放都不會有效果」
         //   (soulten; 拖锚点会把节点选区收敛成 1 个 — v410, 此时物件在选区, 回落物件变换; 浮窗路径 v484 已修)
-        case 'reverse': e.preventDefault(); store.reverseSelected(); return;
         case 'rot-ccw': e.preventDefault(); store.nodeSelectionCount > 1 ? store.rotateSelectedNodes(-90) : store.rotateSelected(-90, 'playfield'); return;
         case 'rot-cw': e.preventDefault(); store.nodeSelectionCount > 1 ? store.rotateSelectedNodes(90) : store.rotateSelected(90, 'playfield'); return;
         case 'flip-h': e.preventDefault(); store.nodeSelectionCount > 1 ? store.flipSelectedNodes('h') : store.flipSelected('h', 'playfield'); return;
@@ -388,8 +384,6 @@ export default function App() {
           else store.toggleSelectedHitSound(bit);
           return;
         }
-        case 'nudge-time-prev': store.nudgeSelectedBySnap(-1); return;
-        case 'nudge-time-next': store.nudgeSelectedBySnap(1); return;
         case 'jump-last': {
           const bm = store.beatmap; if (!bm || bm.hitObjects.length === 0) return;
           store.seek(Math.max(...bm.hitObjects.map(o => o.time))); return;
@@ -429,9 +423,6 @@ export default function App() {
         case 'bookmark-prev': jumpBookmark(-1); return; // v158: ↑/↓ 跳到前/后一条书签 (蓝线)
         case 'bookmark-next': jumpBookmark(1); return;
         // Timing (Electron 下原生菜单注册 accelerator 先行; 浏览器走这里)
-        case 'timing-add-red': store.timingAddPoint(true); return;
-        case 'timing-add-green': store.timingAddPoint(false); return;
-        case 'timing-delete-current': store.timingDeleteCurrent(); return;
         case 'timing-open-settings': setTab('timing'); return;
         default: return;
       }

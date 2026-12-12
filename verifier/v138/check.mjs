@@ -17,7 +17,7 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 const tl = read('src/components/Timelines.tsx');
 
 // 1. onTop 参数与离屏画布
-assert(/drawWaveLayer = \(g: CanvasRenderingContext2D, r: DOMRect, dpr: number, t0: number, win: number, onTop = false\)/.test(tl), 'drawWaveLayer 加 onTop 参数 (默认 false = 背景模式不变)');
+assert(/drawWaveLayer = \(g: CanvasRenderingContext2D, r: \{ width: number; height: number \}, dpr: number, t0: number, win: number, onTop = false\)/.test(tl), 'drawWaveLayer 加 onTop 参数 (默认 false = 背景模式不变)');
 assert(/waveTopScratchRef = useRef<HTMLCanvasElement \| null>\(null\)/.test(tl), '上层模式离屏画布 ref');
 
 // 2. 上层分支: 波形/频谱画到离屏 (sg), drawImage 贴回主画布
@@ -35,7 +35,7 @@ assert(/!store\.waveOnTop\) \{ drawWaveLayer\(g, r, dpr, t0, win\); drawDimOverl
 // 4. 半透明底设计仍在 (透出下层内容的关键)
 const wd = read('src/osu/waveformDraw.ts');
 assert(/WAVE_BG = 'rgba\(20,20,20,0\.55\)'/.test(wd), '波形底 rgba(20,20,20,0.55) 半透明 (v105)');
-assert(/SPECTRO_BG_ALPHA = 140/.test(wd), '频谱底 alpha 140 半透明 (v105)');
+assert(/spectroBgAlpha = \(\) => 40/.test(wd), '频谱底 alpha 40 半透明 (v284 固定值)');
 
 console.log(failures ? `\nV138_CHECK_FAILED: ${failures}` : '\nV138_CHECK_PASSED');
 process.exit(failures ? 1 : 0);

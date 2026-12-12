@@ -21,7 +21,7 @@ section('renderer.ts: F02 选中装饰层包围盒并入滑条控制点 (贝塞�
 
 section('EditorCanvas.tsx: F04 拖拽共享位移钳制 (v352: 收窄为头/尾中心, 控制点不钳)');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/objectDragApply.ts') + '\n' + readSrc('src/osu/objectDrag.ts') + '\n' + readSrc('src/osu/spacing.ts');
   assert(/v352: 钳制点集收窄为「头\/尾中心」/.test(src), 'F04 钳制块存在 (v352 语义注释)');
   assert(/const pts = \[\{ x: orig\.x, y: orig\.y \}\]; \/\/ v352: 只钳头 \(\+尾\), 控制点不参与/.test(src)
     && !/\.\.\.\(orig\.curve \?\? \[\]\)/.test(src.match(/v352: 钳制点集收窄[\s\S]*?yLo <= yHi\) dy = Math\.max/)?.[0] ?? ''),

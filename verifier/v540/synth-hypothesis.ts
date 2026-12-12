@@ -1,5 +1,5 @@
 // v540: 独立合成验收 — 主 BPM 数值、恒速不误报、阶跃/渐变速可检。
-import { detectBpmHypothesis, normalizePrimaryBpm, variableTempoEvidence, type LocalTempoPoint } from '../../src/osu/bpmResearch';
+import { detectBpmHypothesis, normalizePrimaryBpm, variableTempoEvidence, type LocalTempoPoint } from '../research/bpmResearch';
 import type { AudioBufferLike } from '../../src/osu/waveformData';
 
 let failures = 0;

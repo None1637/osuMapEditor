@@ -23,12 +23,12 @@ section('源码: Alt 路径不再清物件选区');
 {
   const ec = read('src/components/EditorCanvas.tsx');
   assert(/v441: Alt 点选\/框选不再清空物件选区/.test(ec), 'v441 版本注释 (nodeAltPress)');
-  assert(/v441: 迁移到 Alt 节点框选不再清物件选区/.test(ec), 'v441 版本注释 (syncMarqueeMode)');
+  assert(/v309\/v654: 模式状态转换由独立模块负责，这里只提交节点选区清理/.test(ec), 'v654 模式迁移共享，不再清物件选区');
   const alt = ec.match(/const nodeAltPress = \(p: Pt[\s\S]*?\n  \};/)?.[0] ?? '';
   assert(alt.length > 0 && !/store\.selected\.clear\(\)/.test(alt), 'nodeAltPress 无 selected.clear');
   const sync = ec.match(/const syncMarqueeMode = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
   assert(sync.length > 0 && !/store\.selected\.clear\(\)/.test(sync), 'syncMarqueeMode 无 selected.clear');
-  assert(/store\.setSelectedNodes\(\[\]\); \/\/ 蓝框 = 物件框选: 清节点选区/.test(sync), '节点→物件迁移仍清节点选区 (既有语义不变)');
+  assert(/if \(next\.clearNodes\) store\.setSelectedNodes\(\[\]\)/.test(sync), '节点→物件迁移仍清节点选区 (既有语义不变)');
 }
 
 section('CDP: Alt 点选/框选/迁移 物件选区全保留');

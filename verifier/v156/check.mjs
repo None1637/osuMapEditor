@@ -76,7 +76,8 @@ section('electron 三件套: bridge / preload / main 菜单');
 section('渲染端路由: electronMenu.ts + App.tsx');
 {
   const menu = readSrc('src/osu/electronMenu.ts');
-  assert(/case 'timing-add-red': store\.timingAddPoint\(true\)/.test(menu), 'timing-add-red → timingAddPoint(true)');
+  const commands = readSrc('src/osu/editorCommands.ts'); // v646: 共享命令层承接原 case 行为
+  assert(/'timing-add-red': 'timing-add-red'/.test(menu) && /case 'timing-add-red': s\.timingAddPoint\(true\)/.test(commands), 'timing-add-red → 共享命令 timingAddPoint(true)');
   assert(/case 'timing-toggle-metronome': store\.toggleMetronome\(\)/.test(menu), 'toggle-metronome 路由');
   assert(/case 'timing-resnap-all': store\.timingResnap\('all'\)/.test(menu), 'resnap-all 路由');
 

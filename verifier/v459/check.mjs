@@ -29,10 +29,10 @@ section('EditorCanvas.tsx: 本体点选分支与收窄分支移除');
   assert(!/hitTest/.test(nap), 'nodeAltPress 不再做本体 hitTest (未命中锚点 = 直接起节点框选)');
   assert(/nodeMarqueeRef\.current = \{/.test(nap), 'Alt+空白/本体未命中锚点 → 节点框选 (保留)');
   // 框选收窄: 只剩 v440 已选滑条 > v371b 第一框到
-  const fn = src.match(/const recomputeMarqueeSelection = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
+  const fn = read('src/osu/marqueeSelection.ts');
   assert(/selSliderIds\.size/.test(fn) && /firstFramedSliderId/.test(fn), 'v440/v371b 收窄保留');
   const iSel = fn.indexOf('selSliderIds.size');
-  assert(iSel > 0 && fn.indexOf('firstFramedSliderId') > iSel, '优先级: 已选滑条 > 第一框到');
+  assert(iSel > 0 && fn.indexOf('firstFramedSliderId(inRect0') > iSel, '优先级: 已选滑条 > 第一框到');
 }
 
 section('v411 穿透: Alt 只穿锚点 (本体分支随机制移除)');

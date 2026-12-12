@@ -34,9 +34,9 @@ section('patternThumb.ts: 合成 id 走负 id 段');
 section('根因确认: 缓存按 id 且 key 不含几何 (注释存档)');
 {
   const sp = readSrc('src/osu/sliderPath.ts');
-  assert(/pathCache = new Map<number, SliderPath>\(\)/.test(sp), 'pathCache 按 id');
+  assert(/pathCache = new WeakMap<HitObject, SliderPath>\(\)/.test(sp), 'pathCache 按物件弱引用 (v655)');
   const rd = readSrc('src/osu/renderer.ts');
-  assert(/bodyCache = new Map<number,/.test(rd) && /const key = `\$\{r\.toFixed/.test(rd), 'bodyCache 按 id, key 只有半径/颜色');
+  assert(/bodyCache = new WeakMap<HitObject,/.test(rd) && /const key = `\$\{r\.toFixed/.test(rd), 'bodyCache 按物件弱引用, key 只有半径/颜色');
 }
 
 if (failures) { console.error(`\nVERIFIER_V93_FAILED: ${failures} 处失败`); process.exit(1); }

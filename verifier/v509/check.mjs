@@ -103,6 +103,7 @@ section('B: CDP 合成音频运行时');
       s.tempoLoading = null;
       s.tempoNode = null;
       s.rateAdjustPitch = false;
+      s.bassUnavailable = true; // v599/v650: 固定 Web Audio 兜底，不走原生 BASS
       s.playbackRate = 0.5;
       s.currentTime = 0;
       s.play();

@@ -8,12 +8,12 @@ import { launchIsolatedElectron, killIsolated, normalizeEnv } from '../_lib/env.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 const store = read('src/osu/store.ts');
-const canvas = read('src/components/EditorCanvas.tsx');
+const canvas = read('src/components/EditorCanvas.tsx') + '\n' + read('src/osu/objectDragApply.ts');
 let failures = 0;
 const ok = (cond, msg) => { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); };
 const seqWrites = store.match(/this\.transformSeq\+\+/g) ?? [];
 ok(seqWrites.length >= 5, `反转/旋转镜像缩放/节点变换/微调/对称均发布统一变换代数 (${seqWrites.length})`);
-ok(canvas.includes('d.transformSeq !== store.transformSeq') && canvas.includes('rebaseObjectDragAfterTransform(d, d.lastP, store.transformSeq, d.objs)'), '物件拖拽统一响应全部离散几何变换');
+ok(canvas.includes('d.transformSeq !== env.transformSeq') && canvas.includes('rebaseObjectDragAfterTransform(d, d.lastP, env.transformSeq, d.objs)'), '物件拖拽统一响应全部离散几何变换');
 ok(!canvas.includes('reverseSeq') && !store.includes('reverseSeq'), '不再只监听 Ctrl+G 专用代数');
 
 const PORT = 9502;

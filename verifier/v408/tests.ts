@@ -1,5 +1,11 @@
 // v408 单元断言: 锚点复制/粘贴插入 (insertAnchorGroup 纯函数)
-import { insertAnchorGroup } from '../../src/osu/sliderPath';
+import type { Vec2 } from '../../src/osu/model';
+
+// v656: v490 已改用新滑条粘贴；保留旧整组插入纯函数作为 v408 历史行为样本。
+function insertAnchorGroup(points: Vec2[], segIdx: number, group: Vec2[]): Vec2[] {
+  const seg = Math.max(0, Math.min(points.length - 1, segIdx));
+  return [...points.slice(0, seg + 1), ...group.map(p => ({ x: p.x, y: p.y })), ...points.slice(seg + 1)];
+}
 
 let failures = 0;
 function assert(cond: boolean, msg: string) {

@@ -20,7 +20,7 @@ section('源码: 行尾按钮放大并排');
   const src = read('src/components/TimingPanel.tsx');
   assert(/inline-flex items-center gap-1\.5/.test(src), '跳转/删除横向并排 (inline-flex gap)');
   assert(/px-2 py-1 rounded text-base leading-none text-sky-400/.test(src), '跳转按钮放大 (px-2 py-1, text-base)');
-  assert(/px-2 py-1 rounded text-red-400[\s\S]{0,80}?w-4 h-4/.test(src), '删除按钮放大 (px-2 py-1, 图标 w-4 h-4)');
+  assert(/px-2 py-1 rounded text-red-400[\s\S]{0,180}?w-4 h-4/.test(src), '删除按钮放大 (px-2 py-1, 图标 w-4 h-4)');
   assert(src.indexOf("timing.seek_title") < src.indexOf("timing.delete_title"), '跳转在删除之前 (破坏性操作靠后)');
   assert(!/w-3\.5 h-3\.5/.test(src), '旧小图标移除');
 }

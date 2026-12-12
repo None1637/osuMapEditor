@@ -11,18 +11,15 @@
 //   (store.symSliderAxisView/symSliderAxisDragHandler, v210 对称轴同款接线; 拖拽回写 1 位小数)。
 import { useEffect, useMemo, useState } from 'react';
 import { store, useEditor } from '@/osu/store';
-import { DialogButton, DraggableDialog, DraftNum, loadParams, saveParams, useSaveParamsOnClose } from '../DraggableDialog';
+import { DraggableDialog, DraftNum, loadParams, saveParams, useSaveParamsOnClose } from '../DraggableDialog';
+import { ConversionActions, ConversionRow } from './ConversionControls';
+import { useConversionPreview } from './useConversionPreview';
+// v657: 预览生命周期共享。
 import { UiAutoControl, UiAutoText } from '../uiLayout/UiControl'; // v533
 import { computeSymSlider, DEFAULT_SYM_SLIDER_PARAMS, type SymSliderMode, type SymSliderParams } from '@/osu/convert/symSlider';
 import { useT } from '@/i18n';
 
-const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex items-center gap-2">
-    <span className="w-16 text-white/50">{label}</span>
-    {children}
-  </div>
-);
-
+// v657: 行布局统一使用 ConversionRow。
 export function SymSliderDialog() {
   useEditor();
   const t = useT();
@@ -50,11 +47,9 @@ export function SymSliderDialog() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [bm, obj, params, sig],
   );
-  useEffect(() => {
-    // v595: 预览直接使用最终转换结果; 原 P 三点锚点由 EditorCanvas 单独叠加并保持可编辑
-    store.setConversionPreview(obj && result.length ? { hideIds: [obj.id], objects: result } : null);
-    return () => store.setConversionPreview(null);
-  }, [result, obj]);
+// v657: 预览生命周期共享。
+  // v595: 预览直接使用最终转换结果; 原 P 三点锚点由 EditorCanvas 单独叠加并保持可编辑
+  useConversionPreview(obj && result.length ? { hideIds: [obj.id], objects: result } : null, [result, obj]);
   // v236 修正3: 自定义锚点圈视图 — 仅 rotate/translate 且 anchor='custom' 时显示 (画布每帧读取, 非响应式)
   const anchorActive = (params.mode === 'rotate' || params.mode === 'translate') && params.anchor === 'custom';
   useEffect(() => {
@@ -87,7 +82,7 @@ export function SymSliderDialog() {
 
   return (
     <DraggableDialog title={t('convert.sym_title', 'Symmetric Slider')} testid="symSlider" width={340} onClose={() => store.closeConversion()}>
-      <Row label={t('convert.mode', 'Mode')}>
+      <ConversionRow label={t('convert.mode', 'Mode')}>
         {([['axis', t('convert.sym_mode_axis', 'Axis mirror')], ['point', t('convert.sym_mode_point', 'Point mirror')], ['rotate', t('convert.sym_mode_rotate', 'Rotate around center')], ['translate', t('convert.sym_mode_translate', 'Translate')]] as [SymSliderMode, string][]).map(([m, label]) => (
           <label key={m} className="flex items-center gap-0.5">
             <UiAutoControl localId={`mode-${m}`}><input type="radio" name="sym-mode" checked={params.mode === m} data-conv={`mode-${m}`}
@@ -95,8 +90,8 @@ export function SymSliderDialog() {
             <UiAutoText localId={`mode-${m}`}>{label}</UiAutoText>
           </label>
         ))}
-      </Row>
-      <Row label={t('convert.join', 'Join')}>
+      </ConversionRow>
+      <ConversionRow label={t('convert.join', 'Join')}>
         {([['tail', t('convert.sym_join_tail', 'Join to tail')], ['head', t('convert.sym_join_head', 'Join to head')], ['none', t('convert.sym_join_none', 'Separate copy')]] as const).map(([j, label]) => (
           <label key={j} className="flex items-center gap-0.5">
             <UiAutoControl localId={`join-${j}`}><input type="radio" name="sym-join" checked={params.join === j} data-conv={`join-${j}`}
@@ -104,16 +99,16 @@ export function SymSliderDialog() {
             <UiAutoText localId={`join-${j}`}>{label}</UiAutoText>
           </label>
         ))}
-      </Row>
+      </ConversionRow>
       {!isAxisLike && (
-        <Row label={t('convert.copies', 'Copies')}>
+        <ConversionRow label={t('convert.copies', 'Copies')}>
           <DraftNum value={params.count} testid="count" min={1} max={99} set={v => upd({ count: Math.round(v) })} />
           <span className="text-white/40">{t('convert.sym_axis_fixed_one', 'Axis/point symmetry is always 1 copy')}</span>
-        </Row>
+        </ConversionRow>
       )}
       {/* v236 二轮修正: 轴对称配置一行三选 — v/h 轴过拼接锚点 (仅方向有效), custom = 两点直线 (画布可拖) */}
       {params.mode === 'axis' && <>
-        <Row label={t('convert.axis', 'Axis')}>
+        <ConversionRow label={t('convert.axis', 'Axis')}>
           {([['v', t('convert.sym_axis_v', 'Vertical line')], ['h', t('convert.sym_axis_h', 'Horizontal line')], ['custom', t('convert.custom', 'Custom')]] as const).map(([d, label]) => (
             <label key={d} className="flex items-center gap-0.5">
               <UiAutoControl localId={`dir-${d}`}><input type="radio" name="sym-axis-dir" checked={params.axisDir === d} data-conv={`dir-${d}`}
@@ -121,44 +116,44 @@ export function SymSliderDialog() {
               <UiAutoText localId={`dir-${d}`}>{label}</UiAutoText>
             </label>
           ))}
-        </Row>
+        </ConversionRow>
         {params.axisDir === 'custom' ? (<>
-          <Row label={t('convert.sym_axis_point_1', 'Axis point 1')}>
+          <ConversionRow label={t('convert.sym_axis_point_1', 'Axis point 1')}>
             <DraftNum value={params.axisP1.x} testid="axisP1x" set={v => upd({ axisP1: { ...params.axisP1, x: v } })} />
             <DraftNum value={params.axisP1.y} testid="axisP1y" set={v => upd({ axisP1: { ...params.axisP1, y: v } })} />
-          </Row>
-          <Row label={t('convert.sym_axis_point_2', 'Axis point 2')}>
+          </ConversionRow>
+          <ConversionRow label={t('convert.sym_axis_point_2', 'Axis point 2')}>
             <DraftNum value={params.axisP2.x} testid="axisP2x" set={v => upd({ axisP2: { ...params.axisP2, x: v } })} />
             <DraftNum value={params.axisP2.y} testid="axisP2y" set={v => upd({ axisP2: { ...params.axisP2, y: v } })} />
             <span className="text-white/40">{t('convert.sym_axis_two_points', 'Line through two points; draggable on canvas')}</span>
-          </Row>
+          </ConversionRow>
         </>) : (
           <div className="text-white/40">{t('convert.sym_axis_through_join', 'Axis passes through join point (tail join = slider tail, head join = slider head, copy = slider tail)')}</div>
         )}
       </>}
       {params.mode === 'rotate' && (
-        <Row label={t('convert.rotate_per_copy', 'Rotate °/copy')}>
+        <ConversionRow label={t('convert.rotate_per_copy', 'Rotate °/copy')}>
           <DraftNum value={params.rotateDeg} testid="rotateDeg" min={-360} max={360}
             set={v => upd({ rotateDeg: v })} />
           <span className="text-white/40">{t('convert.clockwise_positive', 'Clockwise is positive')}</span>
-        </Row>
+        </ConversionRow>
       )}
       {params.mode === 'translate' && <>
-        <Row label={t('convert.vector_per_copy', 'Vector/copy')}>
+        <ConversionRow label={t('convert.vector_per_copy', 'Vector/copy')}>
           <DraftNum value={params.dx} testid="dx" min={-512} max={512} set={v => upd({ dx: v })} />
           <DraftNum value={params.dy} testid="dy" min={-512} max={512} set={v => upd({ dy: v })} />
           <span className="text-white/40">dx, dy px</span>
-        </Row>
-        <Row label={t('convert.increment_per_copy', 'Increment/copy')}>
+        </ConversionRow>
+        <ConversionRow label={t('convert.increment_per_copy', 'Increment/copy')}>
           <DraftNum value={params.ddx} testid="ddx" min={-512} max={512} set={v => upd({ ddx: v })} />
           <DraftNum value={params.ddy} testid="ddy" min={-512} max={512} set={v => upd({ ddy: v })} />
           <span className="text-white/40">{t('convert.sym_increment_formula', 'copy i = i×vector + i(i-1)/2×increment')}</span>
-        </Row>
+        </ConversionRow>
       </>}
       {/* v236 二轮修正: 锚点行只在 rotate/translate 显示 (axis/point 恒用拼接锚点, 无参数行);
           point = 无锚点, rotate = 旋转中心, translate = 缩放锚点 */}
       {(params.mode === 'rotate' || params.mode === 'translate') && (
-        <Row label={t('convert.anchor', 'Anchor')}>
+        <ConversionRow label={t('convert.anchor', 'Anchor')}>
           {([['tail', t('convert.sym_anchor_tail', 'Slider tail')], ['head', t('convert.sym_anchor_head', 'Slider head')], ['custom', t('convert.custom', 'Custom')]] as const).map(([a, label]) => (
             <label key={a} className="flex items-center gap-0.5">
               <UiAutoControl localId={`anchor-${a}`}><input type="radio" name="sym-anchor" checked={params.anchor === a} data-conv={`anchor-${a}`}
@@ -166,21 +161,21 @@ export function SymSliderDialog() {
               <UiAutoText localId={`anchor-${a}`}>{label}</UiAutoText>
             </label>
           ))}
-        </Row>
+        </ConversionRow>
       )}
       {anchorActive && (
-        <Row label={t('convert.anchor_coords', 'Anchor coordinates')}>
+        <ConversionRow label={t('convert.anchor_coords', 'Anchor coordinates')}>
           <DraftNum value={params.customX} testid="customX" min={-1024} max={1024} set={v => upd({ customX: v })} />
           <DraftNum value={params.customY} testid="customY" min={-1024} max={1024} set={v => upd({ customY: v })} />
           <span className="text-white/40">{t('convert.draggable_on_canvas', 'Draggable on canvas')}</span>
-        </Row>
+        </ConversionRow>
       )}
       {/* v236: 每份递增缩放 (v116 同款语义) — 第 i 份变换后绕缩放锚点 (axis/point = 拼接锚点) 再缩放 1 + i×此值 */}
-      <Row label={t('convert.scale_per_copy', 'Scale/copy')}>
+      <ConversionRow label={t('convert.scale_per_copy', 'Scale/copy')}>
         <DraftNum value={params.scalePerCopy} testid="scalePerCopy" min={-0.99} max={5} step={0.005} digits={3}
           set={v => upd({ scalePerCopy: v })} />
         <span className="text-white/40">{t('convert.scale_formula_anchor', 'copy i = 1 + i×this (around anchor)')}</span>
-      </Row>
+      </ConversionRow>
       <div className="text-white/40">
         {params.join === 'none'
           ? t('convert.sym_summary_copies', 'Will create {n} separate copies (original slider kept, hidden in preview)', { n: copyCount })
@@ -191,18 +186,12 @@ export function SymSliderDialog() {
       {!obj && <div className="text-red-300">{t('convert.sym_need_one_slider', 'Select exactly 1 slider (selection changed; please re-select)')}</div>}
       {result.length === 0 && obj && params.mode === 'axis' && params.axisDir === 'custom'
         && <div className="text-red-300">{t('convert.sym_axis_degenerate', 'Custom axis points coincide; cannot mirror')}</div>}
-      <div className="flex gap-2 pt-1">
-        <DialogButton uiId="apply" textKey="convert.apply" data-conv="apply"
-          onClick={() => {
-            if (!obj || !result.length) return;
-            saveParams('symSlider', params);
-            // v236: 独立副本 = 保留原滑条纯新增; 拼接 = 替换原滑条 (均一次 undo)
-            store.applyConversion(params.join === 'none' ? [] : [obj.id], result);
-          }}
-          disabled={!obj || !result.length}
-          className="px-3 py-1 rounded bg-pink-500 hover:bg-pink-400 disabled:opacity-40 text-white font-bold">Apply</DialogButton>
-        <DialogButton uiId="cancel" textKey="convert.cancel" onClick={() => store.closeConversion()} className="px-3 py-1 rounded bg-white/10 hover:bg-white/20">Cancel</DialogButton>
-      </div>
+      <ConversionActions onApply={() => {
+        if (!obj || !result.length) return;
+        saveParams('symSlider', params);
+        // v236: 独立副本 = 保留原滑条纯新增; 拼接 = 替换原滑条 (均一次 undo)
+        store.applyConversion(params.join === 'none' ? [] : [obj.id], result);
+      }} disabled={!obj || !result.length} />
     </DraggableDialog>
   );
 }

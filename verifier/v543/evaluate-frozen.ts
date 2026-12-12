@@ -1,7 +1,7 @@
 // v543: 用当前算法重跑 v541 冻结开发集；原预测只读，新结果单独落盘。
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { detectBpmHypothesis } from '../../src/osu/bpmResearch';
+import { detectBpmHypothesis } from '../research/bpmResearch';
 import { extractConstantTempo } from '../../src/osu/bpmDetect';
 import type { AudioBufferLike } from '../../src/osu/waveformData';
 

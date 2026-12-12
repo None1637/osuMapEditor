@@ -58,7 +58,8 @@ section('菜单与桥接: 改名 + 对称项');
   const bridge = readSrc('src/osu/electronBridge.ts');
   assert(bridge.includes("'edit-open-symmetry'"), 'ElectronMenuCommand 含 edit-open-symmetry');
   const menu = readSrc('src/osu/electronMenu.ts');
-  assert(/case 'edit-open-symmetry': store\.openTransformDialog\('symmetry'\)/.test(menu), '命令分发到对称窗口');
+  const commands = readSrc('src/osu/editorCommands.ts');
+  assert(/'edit-open-symmetry': 'open-symmetry'/.test(menu) && /case 'open-symmetry': s\.openTransformDialog\('symmetry'\)/.test(commands), '命令经共享命令层分发到对称窗口');
 }
 
 section('TransformDialog.tsx: 对称模式 UI');

@@ -40,7 +40,7 @@ section('geometryHelpers.ts: distGuideSnap');
 
 section('EditorCanvas.tsx: 吸附接线');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/objectDragApply.ts');
   assert(/import \{[^}]*distGuideSnap[^}]*\} from '@\/osu\/geometryHelpers'/.test(src), '引入 distGuideSnap');
   assert(/const geoDistSnap = \(bm: Beatmap, p: Pt, exclude\?: ReadonlySet<number>\)/.test(src), 'geoDistSnap helper');
   assert(/if \(!store\.geoDist \|\| !store\.geoEnabled\) return null;/.test(src), '受 geoDist 开关 + 总开关控制 (与渲染一致)');
@@ -48,7 +48,7 @@ section('EditorCanvas.tsx: 吸附接线');
   assert(/distGuideSnap\(p, r \+ store\.geoDistValue, circles, paths\)/.test(src), 'distR = 物件半径 + 间距 (v139: 目标 = 可见环带)');
   assert(/exclude\?\.has\(o\.id\)\) continue;/.test(src.slice(src.indexOf('const geoDistSnap'))), 'exclude 防自锁');
   assert(/for \(const c of \[geoSnap\(bm, p, exclude\), geoDistSnap\(bm, p, exclude\)\]\)/.test(src), 'snapWithGeo 漏斗并入 (放置/节点/原点拖拽生效)');
-  assert(/geoDragCorrection\(dragPts, dx, dy, q => geoDistSnap\(bm, q, store\.selected\), corrDist\)/.test(src), '物件移动拖拽链第三级修正 (取更近者)');
+  assert(/geoDragCorrection\(dragPts, dx, dy, q => env\.geoDistSnap\(bm, q, env\.selected\), corrDist\)/.test(src), '物件移动拖拽链第三级修正 (取更近者)');
 }
 
 section('GeoSnapPanel.tsx: 描述同步 (不再写"不参与吸附")');

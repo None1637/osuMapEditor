@@ -19,14 +19,15 @@ section('electronBridge.ts: compose 命令 + 置灰状态扩展');
   assert(/hasSlider: boolean/.test(src) && /selMulti: boolean/.test(src), 'ElectronEditMenuState 扩 hasSlider/selMulti');
 }
 
-section('electronMenu.ts: compose 命令分发');
+section('electronMenu.ts + editorCommands.ts: compose 命令分发');
 {
   const src = readSrc('src/osu/electronMenu.ts');
-  assert(/import \{ computeMerge \} from '\.\/convert\/merge'/.test(src), 'computeMerge 导入');
-  assert(/case 'compose-polygon': store\.openConversion\('polygon'\)/.test(src), '多边形生成 → polygon 窗口 (无需选区)');
-  assert(/case 'compose-stream':/.test(src) && /o\.type === 'slider'\)\) store\.openConversion\('stream'\)/.test(src), '转连打需选中滑条才开窗');
-  assert(/if \(sel\.length < 2\) return;/.test(src), '合并需 >=2 选中');
-  assert(/const slider = computeMerge\(bm, sel, store\.beatSnap\);[\s\S]*?store\.applyConversion\(sel\.map\(o => o\.id\), \[slider\]\)/.test(src), '合并 = computeMerge + applyConversion (同 Inspector onMerge)');
+  const commands = readSrc('src/osu/editorCommands.ts'); // v646: 业务门控集中，菜单只保留 ID 映射
+  assert(/'compose-polygon': 'polygon'/.test(src) && /'compose-stream': 'stream'/.test(src) && /'compose-merge': 'merge'/.test(src), '三个 compose 菜单 ID 映射到共享命令');
+  assert(/case 'polygon': s\.openConversion\('polygon'\)/.test(commands), '多边形生成 → polygon 窗口 (无需选区)');
+  assert(/case 'stream':[\s\S]{0,250}o\.type === 'slider'\)\) s\.openConversion\('stream'\)/.test(commands), '转连打需选中滑条才开窗');
+  assert(/if \(sel\.length < 2\) return;/.test(commands), '合并需 >=2 选中');
+  assert(/const slider = computeMerge\(bm, sel, s\.beatSnap\);[\s\S]*?s\.applyConversion\(sel\.map\(o => o\.id\), \[slider\]\)/.test(commands), '合并 = computeMerge + applyConversion (同 Inspector/菜单)');
 }
 
 section('main.cjs: 作图菜单');

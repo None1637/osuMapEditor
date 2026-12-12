@@ -13,14 +13,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 let failures = 0;
 function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); }
 
-const src = fs.readFileSync(path.join(root, 'src/components/EditorCanvas.tsx'), 'utf8');
-assert((src.match(/v277:/g) ?? []).length === 2, '物件框选与节点框选各一处 v277 注释');
-assert(/const keepHidden = bm\.hitObjects\.filter\(o => !objectSelectableAt\(bm, o, store\.currentTime\) && store\.selected\.has\(o\.id\)\)\.map\(o => o\.id\)/.test(src), '物件框选保留已选不可见物件 (v467: 可见判定走 objectSelectableAt)');
-assert(/store\.select\(\[\.\.\.mq\.base, \.\.\.keepHidden, \.\.\.objectsInRect/.test(src), '选区 = base + 保留 + 框内可见');
-assert(/const keepNodes = nodeEntries\(store\.selectedNodes\)\.filter/.test(src), '节点框选保留不可见滑条的已选节点');
-assert(/store\.setSelectedNodes\(\[\.\.\.nmq\.base, \.\.\.keepNodes, \.\.\.inRect\]\)/.test(src), '节点选区 = base + 保留 + 框内可见 (v317: 加选分支)');
+const src = fs.readFileSync(path.join(root, 'src/components/EditorCanvas.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/osu/marqueeSelection.ts'), 'utf8');
+assert((src.match(/v277[\\/]/g) ?? []).length === 2, '物件框选与节点框选各一处 v277 注释');
+assert(/const keepHidden = bm\.hitObjects\.filter\(o => !env\.objectSelectableAt\(bm, o, env\.currentTime\) && env\.selected\.has\(o\.id\)\)\.map\(o => o\.id\)/.test(src), '物件框选保留已选不可见物件 (v467: 可见判定走 objectSelectableAt)');
+assert(/env\.select\(\[\.\.\.obj\.base, \.\.\.keepHidden, \.\.\.objectsInRect/.test(src), '选区 = base + 保留 + 框内可见');
+assert(/const keepNodes = nodeEntries\(env\.selectedNodes\)\.filter/.test(src), '节点框选保留不可见滑条的已选节点');
+assert(/env\.setSelectedNodes\(\[\.\.\.node\.base, \.\.\.keepNodes, \.\.\.inRect\]\)/.test(src), '节点选区 = base + 保留 + 框内可见 (v317: 加选分支)');
 // 回归保护: 框选候选仍只含当前可见物件 (v45)
-assert(/v45: 只框选当前可见物件/.test(src), '框选候选可见窗口不变 (v45)');
+assert(/bm\.hitObjects\.filter\(o => env\.objectSelectableAt\(bm, o, env\.currentTime\)\)/.test(src), '框选候选可见窗口不变 (v45/v654)');
 
 if (failures) { console.error(`\nV277_FAILED: ${failures} 处失败`); process.exit(1); }
 console.log('\nV277_ALL_PASSED');

@@ -16,11 +16,12 @@ const src = readSrc('src/components/EditorCanvas.tsx');
 section('bug1: 框选逻辑随 Alt 实时切换 (syncMarqueeMode)');
 {
   assert(/const syncMarqueeMode = \(\) => \{/.test(src), 'syncMarqueeMode 存在');
-  assert(/nodeMarqueeRef\.current && !altHeldRef\.current[\s\S]{0,200}?marqueeRef\.current = \{ x0: nmq\.x0/.test(src),
-    'Alt 松开: 节点框选 → 物件框选 (起点/当前点迁移)');
-  assert(/marqueeRef\.current && altHeldRef\.current && !store\.lockNotes[\s\S]{0,200}?nodeMarqueeRef\.current = \{ x0: mq\.x0/.test(src),
-    'Alt 按下: 物件框选 → 节点框选');
-  assert(/store\.setSelectedNodes\(\[\]\); \/\/ 蓝框 = 物件框选/.test(src), '转物件框选时清节点选区');
+  const sync = readSrc('src/osu/marqueeSelection.ts');
+  assert(/if \(node && !alt\)[\s\S]{0,250}?obj: \{ x0: node\.x0/.test(sync),
+    'Alt 松开: 节点框选 → 物件框选 (起点/当前点迁移; v654)');
+  assert(/if \(obj && alt && !lockNotes\)[\s\S]{0,250}?node: \{ x0: obj\.x0/.test(sync),
+    'Alt 按下: 物件框选 → 节点框选 (v654)');
+  assert(/clearNodes: true/.test(sync) && /if \(next\.clearNodes\) store\.setSelectedNodes\(\[\]\)/.test(src), '转物件框选时清节点选区');
   // mousemove 与 mouseup 双入口 (松开 Alt 后直接松鼠标无 mousemove 也按当前 Alt 态收尾)
   assert(/节点框选拖拽: 实时更新节点选区[^\n]*\n\s*syncMarqueeMode\(\);/.test(src), 'mousemove 入口同步');
   assert(/节点框选收尾[^\n]*\n\s*syncMarqueeMode\(\);/.test(src), 'mouseup 入口同步');

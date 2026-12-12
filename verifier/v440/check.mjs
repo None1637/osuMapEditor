@@ -19,13 +19,13 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 section('源码: 已选滑条优先收窄');
 {
-  const ec = read('src/components/EditorCanvas.tsx');
-  assert(/v440: 物件选区里有滑条时最优先/.test(ec), 'v440 版本注释');
-  const fn = ec.match(/const recomputeMarqueeSelection = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
+  const ec = read('src/components/EditorCanvas.tsx') + '\n' + read('src/osu/marqueeSelection.ts');
+  assert(/v440\/v441: 已选滑条优先/.test(ec), 'v440/v441 版本注释 (v654 共享模块)');
+  const fn = ec.match(/export function recomputeMarqueeSelection\([\s\S]*?\n\}/)?.[0] ?? '';
   assert(fn.length > 0, 'recomputeMarqueeSelection 存在');
-  assert(/selSliderIds = new Set\(bm\.hitObjects\.filter\(o => o\.type === 'slider' && store\.selected\.has\(o\.id\)\)/.test(fn), '收集选区内滑条 id');
+  assert(/selSliderIds = new Set\(bm\.hitObjects\.filter\(o => o\.type === 'slider' && env\.selected\.has\(o\.id\)\)/.test(fn), '收集选区内滑条 id');
   const iSel = fn.indexOf('selSliderIds.size');
-  const iFirst = fn.indexOf('firstFramedSliderId');
+  const iFirst = fn.indexOf('firstFramedSliderId(inRect0');
   // v459: Alt 点选 (v371a altPickSliders) 机制整体移除, 优先级只剩 已选滑条 > 第一框到
   assert(!/altPickSliders/.test(fn), 'v459: altPick 收窄分支已删');
   assert(iSel > 0 && iFirst > iSel, '收窄优先级: 已选滑条 > 第一框到 (v371b)');
@@ -53,6 +53,7 @@ section('CDP: Alt 框选收窄到已选滑条');
     ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data);
       if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+      if (m.method === 'Runtime.exceptionThrown') console.log('  PAGE_EXCEPTION', JSON.stringify(m.params).slice(0, 1200));
     };
     const send = (method, params = {}) => new Promise((resolve) => {
       const id = ++msgId; pending.set(id, resolve); ws.send(JSON.stringify({ id, method, params }));
@@ -81,40 +82,37 @@ section('CDP: Alt 框选收窄到已选滑条');
       store.clearSelection(); store.setSelectedNodes([]);
     })()`);
 
-    // 框选动作: Alt+从 (50,50) 拖到 (400,340) (覆盖两滑条全部锚点)
-    const marquee = `(async (selIds) => {
-      const store = window.__osuStore;
-      const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-      store.clearSelection(); store.setSelectedNodes([]);
-      if (selIds.length) store.select(selIds);
-      const c = document.querySelector('canvas.cursor-crosshair');
-      const p0 = window.__osuToClient(50, 50), p1 = window.__osuToClient(400, 340);
-      c.dispatchEvent(new MouseEvent('mousedown', { clientX: p0.x, clientY: p0.y, button: 0, altKey: true, bubbles: true, cancelable: true }));
-      c.dispatchEvent(new MouseEvent('mousemove', { clientX: p1.x, clientY: p1.y, altKey: true, bubbles: true }));
-      await sleep(150);
-      c.dispatchEvent(new MouseEvent('mouseup', { clientX: p1.x, clientY: p1.y, altKey: true, bubbles: true }));
-      window.dispatchEvent(new MouseEvent('mouseup', { clientX: p1.x, clientY: p1.y, altKey: true, bubbles: true }));
-      await sleep(50);
-      const ids = {};
-      for (const [objId, s] of store.selectedNodes) ids[objId] = [...s].sort();
-      return { ids, count: store.nodeSelectionCount, objSel: [...store.selected].sort() };
-    })`;
+    // 框选统一使用真实 CDP Alt+鼠标输入，避免合成事件与选区手柄干扰。
+    const marqueeCdp = async (selIds) => {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18 });
+      await sleep(400);
+      await evalJs(`(() => { const s = window.__osuStore; s.clearSelection(); s.setSelectedNodes([]); if (${JSON.stringify(selIds)}.length) s.select(${JSON.stringify(selIds)}); })()`);
+      const p0 = await evalJs(`window.__osuToClient(20, 20)`), p1 = await evalJs(`window.__osuToClient(400, 340)`);
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p0.x, y: p0.y, button: 'left', buttons: 1, clickCount: 1, modifiers: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p1.x, y: p1.y, button: 'left', buttons: 1, modifiers: 1 });
+      await sleep(200);
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p1.x, y: p1.y, button: 'left', buttons: 0, clickCount: 1, modifiers: 1 });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18 });
+      await sleep(80);
+      return evalJs(`(() => { const s = window.__osuStore, ids = {}; for (const [objId, set] of s.selectedNodes) ids[objId] = [...set].sort();
+        return { ids, count: s.nodeSelectionCount, objSel: [...s.selected].sort() }; })()`);
+    };
 
     // A: 无选区 — 维持 v371b 第一框到收窄 (440001 距起点近)
-    const rA = await evalJs(`(${marquee})([])`);
+    const rA = await marqueeCdp([]);
     assert(Object.keys(rA.ids).length === 1 && rA.ids['440001']?.length === 2,
       `A: 无已选滑条 → 第一框到滑条 (440001) 收窄不变 (实际 ${JSON.stringify(rA.ids)})`);
 
     // B: 只选 440002 (远处) — v440: 只框 440002 的锚点 (无 v440 时按第一框到会框到 440001)
-    const rB = await evalJs(`(${marquee})([440002])`);
+    const rB = await marqueeCdp([440002]);
     assert(Object.keys(rB.ids).length === 1 && rB.ids['440002']?.length === 2,
       `B: 已选 440002 → 只框它的锚点 (实际 ${JSON.stringify(rB.ids)})`);
     assert(rB.objSel.length === 1 && rB.objSel[0] === 440002, 'B: 物件选区保留 (v441 前提)');
 
     // C: 复选两条滑条 — 两条的锚点都框进 (不再触发第一框到收窄)
-    const rC = await evalJs(`(${marquee})([440001, 440002])`);
+    const rC = await marqueeCdp([440001, 440002]);
     assert(rC.ids['440001']?.length === 2 && rC.ids['440002']?.length === 2 && rC.count === 4,
-      `C: 复选两滑条 → 两条锚点都框进 (实际 ${JSON.stringify(rC.ids)})`);
+      `C: 复选两滑条 → 两条锚点都框进 (实际 ${JSON.stringify(rC)})`);
 
     ws.close();
   } catch (e) {

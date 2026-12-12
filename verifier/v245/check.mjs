@@ -52,10 +52,11 @@ section('EditorCanvas.tsx: 帧级 memo + 静态层');
 section('store.ts: 播放逐帧独立通道');
 {
   const src = readSrc('src/osu/store.ts');
-  assert(/emitPlaybackFrame\(\) \{ this\.playbackFrameVersion\+\+/.test(src), 'emitPlaybackFrame 只 bump 逐帧版本');
-  assert(/subscribePlaybackFrame = \(fn/.test(src) && /getPlaybackFrameVersion = \(\)/.test(src), '订阅/取版本');
+  const notifier = readSrc('src/osu/editorNotifier.ts'); // v648: 实现下移，store 入口不变
+  assert(/emitPlaybackFrame\(\) \{ this\.playbackFrameVersion\+\+/.test(notifier), 'emitPlaybackFrame 只 bump 逐帧版本');
+  assert(src.includes('subscribePlaybackFrame = this.notifier.subscribePlaybackFrame') && src.includes('getPlaybackFrameVersion = this.notifier.getPlaybackFrameVersion'), '订阅/取版本');
   assert(/export function usePlaybackFrame\(\)/.test(src), 'usePlaybackFrame hook 导出');
-  assert(/emitPlayback\(\) \{ this\.version\+\+/.test(src), 'emitPlayback (低频轻量全量刷新) 保留');
+  assert(/emitPlayback\(\) \{ this\.version\+\+/.test(notifier), 'emitPlayback (低频轻量全量刷新) 保留');
 }
 
 section('TimingPanel.tsx: 订阅逐帧通道');

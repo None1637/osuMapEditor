@@ -16,13 +16,13 @@
     "offset": "not evaluated"
   },
   "algorithm": {
-    "src/osu/bpmResearch.ts": {
-      "sha256": "0780dd8d433e4ae0e484a79425997250d78a6e8cbe4610dd10c94b666bf841f9",
-      "bytes": 7697
+    "verifier/research/bpmResearch.ts": {
+      "sha256": "c02cb9a9a89ca065f3a8d3e1f57f43c07f6a0782e623b861c4124c7e953844a7",
+      "bytes": 10304
     },
     "src/osu/bpmDetect.ts": {
-      "sha256": "65a2220b622c958c814f557fb8c183b2a276e80303b2541efc6294c485a9d626",
-      "bytes": 35605
+      "sha256": "fa0ef4590f151749cc693665a9b6b43d2497269a336822e1387a5f9a4ae2f8e3",
+      "bytes": 35776
     },
     "src/osu/fft.ts": {
       "sha256": "26a3a04d65017084f484a7b0bcf795ffd43743576ae6d2088a3292b64c5fc029",

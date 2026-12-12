@@ -25,9 +25,9 @@ fs.unlinkSync(out);
 section('store.ts: 转换预览/应用机制');
 {
   const src = readSrc('src/osu/store.ts');
-  assert(/conversionDialog: 'stream' \| 'split' \| 'merge'( \| 'polygon')?( \| 'duplicate')?( \| 'symSlider')? \| null/.test(src), 'conversionDialog 字段 (v141: curve 项随曲线互转废弃移除; v236: 兼容新增 symSlider 可选项)');
+  assert(/conversionDialog: 'stream' \| 'split' \| 'merge'( \| 'polygon')?( \| 'duplicate')?( \| 'symSlider')?( \| 'anchorStamp')? \| null/.test(src), 'conversionDialog 字段 (v141: curve 项随曲线互转废弃移除; v236: 兼容新增 symSlider 可选项)');
   assert(src.includes('conversionPreview'), 'conversionPreview 字段');
-  assert(/setConversionPreview[\s\S]{0,220}emitSelection\(\)/.test(src), '预览走 emitSelection (不重建事件表)');
+  assert(/setConversionPreview[\s\S]{0,700}emitSelection\(\)/.test(src), '预览走 emitSelection (不重建事件表)');
   assert(/applyConversion[\s\S]*?pushUndo\(\)[\s\S]*?sort\(\(a, b\) => a\.time - b\.time\)/.test(src), '应用转换: 一次 undo + 重排序');
 }
 
@@ -49,9 +49,9 @@ section('StreamDialog/Inspector/App: 接线');
 {
   const dlg = readSrc('src/components/convert/StreamDialog.tsx');
   assert(dlg.includes("loadParams('stream'") && dlg.includes("saveParams('stream'"), '参数加载/保存');
-  assert(dlg.includes('store.setConversionPreview') && dlg.includes('store.applyConversion'), '预览/应用接线');
+  assert(dlg.includes('useConversionPreview') && dlg.includes('store.applyConversion'), '预览/应用接线 (v657)');
   const insp = readSrc('src/components/Inspector.tsx');
-  assert(insp.includes('store.openConversion(\'stream\')'), 'Inspector 转连打按钮');
+  assert(insp.includes("executeEditorCommand('stream')"), 'Inspector 转连打按钮 (v646 共享命令)');
   const app = readSrc('src/App.tsx');
   assert(app.includes("store.conversionDialog === 'stream'") && app.includes('<StreamDialog'), 'App 挂载 StreamDialog');
 }

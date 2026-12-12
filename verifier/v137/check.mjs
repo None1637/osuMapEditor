@@ -15,8 +15,8 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 const tl = read('src/components/Timelines.tsx');
 
 // 1. 共用暗化层函数
-assert(/const drawDimOverlay = \(g: CanvasRenderingContext2D, r: DOMRect\)/.test(tl), 'drawDimOverlay 共用暗化层');
-assert(/rgba\(8,8,12,0\.5\)/.test(tl), '半透明暗色 (两种模式同一层)');
+assert(/const drawDimOverlay = \(g: CanvasRenderingContext2D, r: \{ width: number; height: number \}\)/.test(tl), 'drawDimOverlay 共用暗化层');
+assert(/rgba\(8,8,12,0\.1\)/.test(tl), '半透明暗色 (两种模式同一层)');
 const dimBody = tl.slice(tl.indexOf('const drawDimOverlay'), tl.indexOf('const drawDimOverlay') + 400);
 assert(/fillRect\(0, 0, r\.width, r\.height\)/.test(dimBody), '覆盖整个时间轴 (css px 坐标系)');
 

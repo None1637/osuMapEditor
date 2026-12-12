@@ -52,6 +52,7 @@ console.log('== B: CDP 菜单文本/隐藏/禁用');
       return r.result?.result?.value;
     };
     await normalizeEnv(evalJs);
+// v539: 控件树按 data-ui-tree-select 选择。
     await sleep(2100);
     const out = await evalJs(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -61,8 +62,8 @@ console.log('== B: CDP 菜单文本/隐藏/禁用');
         if (x) x.closest('button').click();
       };
       const listSelect = id => {
-        const b = [...document.querySelectorAll('[data-ui-editor] button')].find(x => x.textContent.trim() === id);
-        if (!b) throw new Error('找不到菜单控件: ' + id);
+        const b = document.querySelector('[data-ui-tree-select="' + id + '"]');
+        if (!b) throw new Error('找不到菜单控件: ' + id + '; 当前=' + [...document.querySelectorAll('[data-ui-editor] button')].map(x => x.textContent.trim()).join('|'));
         b.click();
       };
       document.querySelector('[data-ui-layout-open]').click(); await sleep(200);

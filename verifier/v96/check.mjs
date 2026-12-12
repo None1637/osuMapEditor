@@ -23,11 +23,11 @@ section('store.ts: 默认关 + 记忆');
 
 section('EditorCanvas.tsx: 节点拖拽排除被拖滑条自身辅助');
 {
-  const ec = readSrc('src/components/EditorCanvas.tsx');
+  const ec = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/nodeDragApply.ts');
   assert(/snapWithGeo = \(bm: Beatmap, p: Pt, obj: Pt \| null, exclude\?: ReadonlySet<number>\)/.test(ec), 'snapWithGeo 加 exclude 参数');
   assert(/geoSnap\(bm, p, exclude\)/.test(ec), 'snapWithGeo 透传 exclude 到 geoSnap (v134 起为漏斗数组形式)');
   const nd = ec.slice(ec.indexOf('const nd = nodeDragRef.current'));
-  assert(/snapWithGeo\(bm, p, snapToNearby[\s\S]{0,300}new Set\(\[nd\.objId\]\)\)/.test(nd), '节点拖拽传 new Set([nd.objId]) 排除自身');
+  assert(/snapWithGeo\(bm, p, env\.snapToNearby[\s\S]{0,300}new Set\(\[nd\.objId\]\)\)/.test(nd), '节点拖拽传 new Set([nd.objId]) 排除自身');
 }
 
 if (failures) { console.error(`\nVERIFIER_V96_FAILED: ${failures} 处失败`); process.exit(1); }

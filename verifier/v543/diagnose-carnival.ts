@@ -1,8 +1,8 @@
 // v543: 诊断真实 Carnival 候选在哪一层被过滤，不修改 fixture 或旧验收。
 import fs from 'node:fs';
 import path from 'node:path';
-import { detectBpmHypothesis, variableTempoEvidence } from '../../src/osu/bpmResearch';
-import { verifyVariableEvidence } from '../../src/osu/bpmVariableVerifier';
+import { detectBpmHypothesis, variableTempoEvidence } from '../research/bpmResearch';
+import { verifyVariableEvidence } from '../research/bpmVariableVerifier';
 
 const directory = path.join(__dirname, '../v540/decoded/t+pazolite - Kick-ass Kung-fu Carnival');
 const meta = JSON.parse(fs.readFileSync(path.join(directory, 'meta.json'), 'utf8'));

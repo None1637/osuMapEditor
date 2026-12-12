@@ -1,7 +1,7 @@
 // v541: 对冻结的 v540 算法做批量评估；逐样本落盘，失败不替换、不改阈值。
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { detectBpmHypothesis } from '../../src/osu/bpmResearch';
+import { detectBpmHypothesis } from '../research/bpmResearch';
 import { extractConstantTempo } from '../../src/osu/bpmDetect';
 import type { AudioBufferLike } from '../../src/osu/waveformData';
 

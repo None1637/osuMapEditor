@@ -52,7 +52,7 @@ section('patternLibrary.ts / duplicate.ts: SV 查询同步修复');
 
 section('sliderPath.ts: 末端线性延长 (lazer calculateLength)');
 {
-  const src = readSrc('src/osu/sliderPath.ts');
+  const src = readSrc('src/osu/sliderGeometry.ts'); // v645: 纯几何实现原样迁移
   assert(/const rawEndDup = raw\.length >= 2/.test(src), '末两点重合例外 (raw 上判定, 重采样去重会抹掉)');
   assert(/if \(!rawEndDup && acc < expectedLength && this\.points\.length >= 2\)/.test(src), '仅在 expected > 几何全长且非重合端点时延长');
   assert(/this\.points\.push\(\{ x: p1\.x \+ dx \/ dl \* \(expectedLength - acc\), y: p1\.y \+ dy \/ dl \* \(expectedLength - acc\) \}\);/.test(src), '沿末端切线方向延长到 expectedLength');

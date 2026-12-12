@@ -27,13 +27,13 @@ section('源码: 幽灵控制点并入幻影点 (Bug A)');
   assert(/for \(let i = 0; i < pts\.length; i\+\+\) \{\n\s+controlPoints\.push\(\{ x: pts\[i\]\.x, y: pts\[i\]\.y \}\);/.test(sp), '控制点列遍历 pts (pend + 幻影), 不再只遍历 pend');
   assert(/inferSegmentType\(Math\.max\(2, pts\.length\)\)/.test(sp), '类型推断点数含幻影点 (1 锚点 + 光标 = L 直线身)');
   const ec = read('src/components/EditorCanvas.tsx');
-  assert(/computePendingPath\(store\.pendingSlider, cur\.inside \? store\.pendingCursor : null\)/.test(ec), '幽灵构建仍与落盘同源 (finishSlider 传 null 不受影响)');
+  assert(/computePendingPath\(store\.pendingSlider, cur\.(inside|over) \? store\.pendingCursor : null\)/.test(ec), '幽灵构建仍与落盘同源 (v483 后按 over 判定画布覆盖)');
 }
 
 section('源码: 单滑条锚点穿透 (Bug B)');
 {
   const ec = read('src/components/EditorCanvas.tsx');
-  assert(/const singleSliderNodePress = \(p: Pt, mods: \{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean \}\): boolean/.test(ec), 'singleSliderNodePress 抽函数存在 (v410: mods 补 shiftKey — Shift+点击 = 锚点加选/减选)');
+  assert(/const singleSliderNodePress = \(p: Pt, mods: \{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean \}(?:, opts\?: \{ allowBlankInsert\?: boolean \})?\): boolean/.test(ec), 'singleSliderNodePress 抽函数存在 (v410: Shift 加选; 后续可选插点参数兼容)');
   assert(/if \(singleSliderNodePress\(p, e\)\) return;/.test(ec), '画布 onMouseDown 调用同一函数 (无逻辑分叉)');
   assert(/nodeDragRef\.current = \{ objId: so\.id, pointIndex: hitIdx, pairWith: redPairPartner\(ctrl, hitIdx\)/.test(ec), '锚点拖拽含红锚点成对语义');
   // v378: 穿透链扩展 (手柄/未选锚点/物件本体) 后窗口 900→1400; 单滑条节点按下由尾返改中间环节
@@ -176,7 +176,7 @@ section('CDP: 覆盖区单锚点拖拽/Alt/Ctrl/seek/幽灵预览');
     })()`);
     assert(!rD.consumed && rD.seeked, 'D: 无锚点处下时间轴点击仍正常 seek (不吞事件)');
 
-    // E: 下时间轴 Ctrl+点击 (选中单滑条, 非锚点) — 穿透加锚点, 不 seek
+    // E (v496 现行语义): 可交互下时间轴不允许 Ctrl 空白插点，事件交还时间轴多选
     const rE = await evalJs(`(() => {
       const store = window.__osuStore;
       store.seek(store.beatmap.hitObjects[0].time);
@@ -191,7 +191,7 @@ section('CDP: 覆盖区单锚点拖拽/Alt/Ctrl/seek/幽灵预览');
       window.dispatchEvent(new MouseEvent('mouseup', { clientX: pt.x, clientY: pt.y, bubbles: true }));
       return { consumed, n0, n1: o.curvePoints.length, seeked: store.currentTime !== t0 };
     })()`);
-    assert(rE.consumed && rE.n1 === rE.n0 + 1 && !rE.seeked, `E: 下时间轴 Ctrl+点击 = 穿透加锚点 (${rE.n0} → ${rE.n1}, 不 seek)`);
+    assert(!rE.consumed && rE.n1 === rE.n0, `E: v496 下时间轴 Ctrl+空白不插点、交还时间轴 (${JSON.stringify(rE)})`);
 
     // F: 控件优先 — 侧栏按钮上的 mousedown 不被穿透吞掉
     const rF = await evalJs(`(() => {

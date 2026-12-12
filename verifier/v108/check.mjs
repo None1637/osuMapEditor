@@ -26,7 +26,7 @@ assert(iSide > 0 && iEdit > iSide, '结构顺序: 左侧栏 → 页签内容');
 assert(/flex-1 flex min-h-0/.test(app), '主区域 = 横向 flex 行 (左栏 + 内容)');
 assert(/shrink-0 bg-\[#16161d\]\/75 border-r border-white\/10 overflow-y-auto( overflow-x-clip)? flex flex-col[\s\S]{0,140}?width: 224 \/ uiZoom/.test(app), '左侧栏容器 (v428: 视觉恒定 224 = 224/uiZoom, 纵向滚动; v432: overflow-x-clip 横向兜底)'); // v428 适配: w-56 改 style 宽度; v432 适配: 加 overflow-x-clip
 assert(app.indexOf('页签栏') < iSide && app.indexOf('<TopTimeline />') < iSide, 'v109: 页签栏/上时间轴在左侧栏之前 (侧栏在上时间轴下方)');
-assert(app.indexOf('<BottomTimeline />') > iEdit, 'v109: 下时间轴在主区域行之后 (侧栏在下时间轴上方)');
+assert(app.indexOf('<BottomTimeline') > app.indexOf('{/* /主区域行'), 'v109: 下时间轴在主区域行之后 (侧栏在下时间轴上方; 允许 onTestPlay 属性)');
 
 // 左侧栏: 控件齐全 (data 属性不变, 历史 check/CDP 兼容)
 for (const [pat, name] of [

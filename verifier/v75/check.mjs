@@ -63,9 +63,9 @@ section('store.ts: reverseSelected (一次 undo + invalidate + 重排序)');
 
 section('App.tsx: lazer 键位 (Ctrl+G 反转 / Ctrl+,. 旋转)');
 {
-  const src = readSrc('src/App.tsx');
+  const src = readSrc('src/App.tsx') + '\n' + readSrc('src/osu/editorCommands.ts');
   // v286 适配: 注册表派发 (动作 case; 默认键在 hotkeys.ts)
-  assert(/case 'reverse': e\.preventDefault\(\); store\.reverseSelected\(\)/.test(src), 'Ctrl+G => reverseSelected (lazer)');
+  assert(/case 'reverse': s\.reverseSelected\(\); return;/.test(src), 'Ctrl+G => reverseSelected (lazer)');
   assert(/case 'rot-ccw': e\.preventDefault\(\); store\.nodeSelectionCount > 1 \? store\.rotateSelectedNodes\(-90\) : store\.rotateSelected\(-90, 'playfield'\)/.test(src), 'Ctrl+, => 逆时针 90° (lazer; v192 游玩区中心; v304 节点选区优先; v485 单锚点恒等回落物件)');
   assert(/case 'rot-cw': e\.preventDefault\(\); store\.nodeSelectionCount > 1 \? store\.rotateSelectedNodes\(90\) : store\.rotateSelected\(90, 'playfield'\)/.test(src), 'Ctrl+. => 顺时针 90° (lazer; v192 游玩区中心; v304 节点选区优先; v485 单锚点恒等回落物件)');
   assert(!/case 'reverse'.*rotateSelected/.test(src), 'Ctrl+G 不再绑定旋转');

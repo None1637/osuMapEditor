@@ -19,11 +19,12 @@ section('hotkeys.ts: stream 动作注册');
   assert(/category: '变换'/.test(src), '归入 变换 分类');
 }
 
-section('App.tsx: keydown 派发');
+section('App.tsx + editorCommands.ts: keydown 派发');
 {
   const src = readSrc('src/App.tsx');
-  assert(/case 'stream':[\s\S]{0,200}openConversion\('stream'\)/.test(src), "case 'stream' => openConversion('stream')");
-  assert(/case 'stream':[\s\S]{0,200}selected\.has\(o\.id\) && o\.type === 'slider'/.test(src), '选中集含滑条才开窗 (与 compose-stream 菜单同规则)');
+  const commands = readSrc('src/osu/editorCommands.ts');
+  assert(/if \(isEditorCommandId\(id\)\)/.test(src) && /executeEditorCommand\(id\)/.test(src), "stream 快捷键经统一入口执行");
+  assert(/case 'stream':[\s\S]{0,250}selected\.has\(o\.id\) && o\.type === 'slider'/.test(commands), '选中集含滑条才开窗 (与 compose-stream 菜单同规则)');
 }
 
 section('main.cjs: 原生菜单快捷键显示');
@@ -35,11 +36,11 @@ section('main.cjs: 原生菜单快捷键显示');
 section('Inspector.tsx + zh-CN 词典: 快捷键提示');
 {
   const insp = readSrc('src/components/Inspector.tsx');
-  assert(/sliders_to_stream[\s\S]{0,120}hotkeyLabel\('stream'\)/.test(insp), '滑条转连打按钮带快捷键提示 (随改键同步)');
+  assert(/inspector\.stream_tip[\s\S]{0,120}hotkeyLabel\('stream'\)/.test(insp), '滑条转连打按钮 tooltip 带快捷键提示 (v429: 从按钮文本移入 title)');
   const hotkeyDict = readSrc('src/i18n/dicts/zh-CN/hotkey.ts');
   assert(hotkeyDict.includes("'hotkey.action.stream': '滑条转连打窗口'"), 'zh-CN: hotkey.action.stream');
   const inspDict = readSrc('src/i18n/dicts/zh-CN/inspector.ts');
-  assert(inspDict.includes("滑条转连打 ({n} 条, {key})"), 'zh-CN: sliders_to_stream 加 {key}');
+  assert(inspDict.includes("滑条转连打 ({n} 条)") && inspDict.includes("'inspector.stream_tip': '把滑条转成连打单点 ({key})'"), 'zh-CN: 按钮文本不含 key，tooltip 保留 {key} (v429)');
 }
 
 if (failures) { console.error(`V396 FAILED (${failures})`); process.exit(1); }

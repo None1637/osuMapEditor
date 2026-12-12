@@ -13,8 +13,9 @@ const store = read('src/osu/store.ts');
 let failures = 0;
 const ok = (cond, msg) => { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); };
 ok(store.includes('transformSeq = 0') && store.includes('this.transformSeq++'), 'Ctrl+G 发布反转代数');
-ok(canvas.includes('d.transformSeq !== store.transformSeq') && canvas.includes('rebaseObjectDragAfterTransform(d, d.lastP, store.transformSeq, d.objs)'), '拖拽应用旧位移前检测并重建反转基准');
-ok(canvas.indexOf('rebaseObjectDragAfterTransform(d, d.lastP, store.transformSeq, d.objs)') < canvas.indexOf('let dx = Math.round(p.x - d.startX)'), '重建基准先于 orig+delta 写回, 黄色框不会拿到旧几何');
+const drag = fs.readFileSync(path.join(root, 'src/osu/objectDragApply.ts'), 'utf8'); // v652: 拖拽应用状态机独立
+ok(drag.includes('d.transformSeq !== env.transformSeq') && drag.includes('rebaseObjectDragAfterTransform(d, d.lastP, env.transformSeq, d.objs)'), '拖拽应用旧位移前检测并重建反转基准');
+ok(drag.indexOf('rebaseObjectDragAfterTransform(d, d.lastP, env.transformSeq, d.objs)') < drag.indexOf('let dx = Math.round(p.x - d.startX)'), '重建基准先于 orig+delta 写回, 黄色框不会拿到旧几何');
 
 const out = path.join(root, 'verifier/v613/_bundle.mjs');
 await build({ entryPoints: [path.join(root, 'verifier/v613/tests.ts')], bundle: true, format: 'esm', platform: 'node', outfile: out });

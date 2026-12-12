@@ -20,7 +20,7 @@ assert(/scalePerCopy: 0, scaleSlidersGreenLines: false/.test(dup), '默认: 不�
 
 // duplicate.ts: 几何缩放 (先缩放再旋转再平移, 下限 0.1; 滑条由勾选门控; 长度同步)
 assert(/const s = Math\.max\(0\.1, 1 \+ p\.scalePerCopy \* i\);/.test(dup), '第 i 份缩放 s = 1 + i×scalePerCopy (下限 0.1)');
-assert(/const rot = \(p0: Pt, k: number\): Pt => \(\{[\s\S]{0,120}\(p0\.x - c\.x\) \* k \* cos/.test(dup), '缩放并入旋转平移矩阵');
+assert(/const rotS = \(p0: Pt, k: number\): Pt => \(\{[\s\S]{0,120}\(p0\.x - c\.x\) \* k \* cos/.test(dup), '缩放并入旋转平移矩阵 (v437 rotS)');
 assert(/const k = o\.type === 'slider' && !p\.scaleSlidersGreenLines \? 1 : s;/.test(dup), '滑条仅勾选时参与缩放 (否则 k=1)');
 assert(/if \(k !== 1\) cl\.length = Math\.round\(\(o\.length \?\? 0\) \* k \* 100\) \/ 100;/.test(dup), '滑条像素长度同步缩放');
 

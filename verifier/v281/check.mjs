@@ -18,7 +18,7 @@ function assert(cond, label) {
 }
 
 const main = fs.readFileSync(path.join(root, 'electron/main.cjs'), 'utf8');
-const mainWin = main.match(/win = new BrowserWindow\(\{[\s\S]*?\}\)/)?.[0] ?? '';
+const mainWin = main.match(/win = new BrowserWindow\(\{[\s\S]*?\n  \}\)/)?.[0] ?? '';
 assert(/autoHideMenuBar: true/.test(mainWin), '主窗口 autoHideMenuBar: true (原生菜单栏默认隐藏)');
 assert(/Menu\.setApplicationMenu\(menu\)/.test(main), '原生菜单仍注册 (accelerator 保留)');
 

@@ -29,7 +29,8 @@ section('源码: Playfield Pan Zoom/Rot 紧凑单行 (v435)');
   const app = read('src/App.tsx');
   assert(/v435: 恢复单行紧凑 — Zoom\/Rot 两个输入框平分一行/.test(app), 'v435 注释 (撤销 v432 拆行)');
   // v435: 用户反馈独占一行的输入框过大 — 恢复单行, 两个 grow 输入框平分 (同 x/y 行)
-  const zoomRow = app.match(/<div className="flex items-center gap-1\.5 text-sm text-white\/70 px-1 whitespace-nowrap">\s*(?:\{[\s\S]*?\}\s*)*<PanNumInput label="Zoom"[\s\S]*?<\/div>/)?.[0] ?? '';
+  const zoomIdx = app.indexOf('<PanNumInput id="sidebar.left.pan-zoom"');
+  const zoomRow = zoomIdx >= 0 ? app.slice(Math.max(0, zoomIdx - 500), zoomIdx + 2000) : '';
   assert(zoomRow.length > 0 && zoomRow.includes('label="Rot"'), 'Zoom/Rot 同一行');
 }
 
@@ -37,7 +38,8 @@ section('源码: Grid Spacing/Rot 紧凑单行 + en Rotation→Rot (v435)');
 {
   const app = read('src/App.tsx');
   assert(/v435: 恢复单行紧凑 — en 'Rotation' 简写为 'Rot'/.test(app), 'v435 注释 (撤销 v432 拆行)');
-  const spacingRow = app.match(/<div[^>]*title=\{t\('app\.grid_spacing_title'[\s\S]*?<\/div>/)?.[0] ?? '';
+  const spacingIdx = app.indexOf("title={t('app.grid_spacing_title'");
+  const spacingRow = spacingIdx >= 0 ? app.slice(Math.max(0, spacingIdx - 200), spacingIdx + 3000) : '';
   assert(spacingRow.length > 0 && /GridSpacingInput disabled=\{!bm\}/.test(spacingRow), 'Spacing 行含间距输入');
   assert(spacingRow.includes('data-grid-input="rotation"'), 'Spacing/Rotation 同一行');
   assert(/t\('app\.grid_rotation', 'Rot'\)/.test(spacingRow), "en 标签简写为 'Rot' (与 Playfield Pan 一致; zh 词典 旋转 不变)");

@@ -38,12 +38,12 @@ section('merge.ts: computeMerge 语义接线');
 
 section('Inspector: 合并为滑条按钮接线');
 {
-  const insp = readSrc('src/components/Inspector.tsx');
-  assert(insp.includes("from '@/osu/convert/merge'"), '引入 computeMerge');
+  const insp = readSrc('src/components/Inspector.tsx') + '\n' + readSrc('src/osu/editorCommands.ts');
+  assert(insp.includes("from './convert/merge'"), '共享命令引入 computeMerge (v646)');
   assert(insp.includes('data-conv-apply="merge"'), '按钮 data-conv-apply="merge"');
-  assert(/computeMerge\(bm, sel, store\.beatSnap\)/.test(insp), '点击直接 computeMerge (当前节拍吸附)');
-  assert(/store\.applyConversion\(sel\.map\(o => o\.id\), \[slider\]\)/.test(insp), 'applyConversion 替换全部选中物件');
-  assert(insp.includes("store.openConversion('stream')") && insp.includes('data-conv-open="stream"'), 'v36 转连打按钮保留');
+  assert(/computeMerge\(bm, sel, s\.beatSnap\)/.test(insp), '点击直接 computeMerge (当前节拍吸附)');
+  assert(/s\.applyConversion\(sel\.map\(o => o\.id\), \[slider\]\)/.test(insp), 'applyConversion 替换全部选中物件');
+  assert(insp.includes("executeEditorCommand('stream')") && insp.includes('data-conv-open="stream"'), 'v36 转连打按钮保留');
 }
 
 if (failures) { console.error(`\nVERIFIER_V38_FAILED: ${failures} 处失败`); process.exit(1); }

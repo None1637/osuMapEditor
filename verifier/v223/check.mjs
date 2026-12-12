@@ -21,16 +21,15 @@ section('store.ts: 视图状态字段');
   assert(/playfieldScale = 1\.0;/.test(src), '缩放倍率默认 1.0');
 }
 
-section('EditorCanvas.tsx: playfieldTransform 叠加变换');
+section('playfieldView.ts: playfieldTransform 叠加变换');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
-  assert(/function playfieldTransform\(/.test(src), '导出 playfieldTransform 包装');
-  assert(/if \(!store\.playfieldPanEnabled \|\| !\(s > 0\)\) return \{ \.\.\.base, rot: 0 \};/.test(src), '关闭/非法倍率时退回适配视图 (v391: 带 rot=0)');
+  const src = readSrc('src/osu/playfieldView.ts'); // v651: 视图变换独立
+  assert(/export function playfieldTransform\(/.test(src), '导出 playfieldTransform 包装');
+  assert(/if \(!state\.playfieldPanEnabled \|\| !\(s > 0\)\) return \{ \.\.\.base, rot: 0 \};/.test(src), '关闭/非法倍率时退回适配视图 (v391: 带 rot=0)');
   assert(/scale: base\.scale \* s,/.test(src), '缩放倍率叠乘');
-  assert(/ox: base\.ox \+ base\.scale \* store\.playfieldPanX,/.test(src), 'x 偏移按基础适配 scale 换算 (osu px)');
-  assert(/oy: base\.oy \+ base\.scale \* store\.playfieldPanY,/.test(src), 'y 偏移同上');
-  const n = (src.match(/playfieldTransform\(/g) ?? []).length;
-  assert(n === 11, `渲染/命中/toOsu/__osuToClient/__osuToCanvas/容差共用 (实际 ${n}; v391: 旋转锚定 +1 及历史漂移适配)`);
+  assert(/ox: base\.ox \+ base\.scale \* state\.playfieldPanX,/.test(src), 'x 偏移按基础适配 scale 换算 (osu px)');
+  assert(/oy: base\.oy \+ base\.scale \* state\.playfieldPanY,/.test(src), 'y 偏移同上');
+  assert(src.includes('clientToOsu') && src.includes('osuToClientPoint') && src.includes('osuToCanvasPoint') && src.includes('devicePxPerOsu'), '渲染/命中/toOsu/__osuToClient/__osuToCanvas/容差共用同一模块');
   assert(!/const \{ scale, ox, oy \} = viewTransform\(r\);/.test(src), '调用点不再绕过平移/缩放');
 }
 
@@ -55,7 +54,7 @@ section('App.tsx: 左侧栏开关 + x/y/scale 输入框');
   assert(/data-pan-input=\{label\}/.test(src), '输入框带 data-pan-input (x/y/scale, CDP 可测)');
   // v346 i18n: 缩放输入框 label 改英文原文 'Zoom' + labelKey 'app.playfield_zoom', zh-CN 译文 '缩放' 在 dicts/zh-CN/app.ts
   const dict = readSrc('src/i18n/dicts/zh-CN/app.ts');
-  assert(/<PanNumInput label="x"/.test(src) && /<PanNumInput label="y"/.test(src) && /<PanNumInput label="Zoom" labelKey="app\.playfield_zoom"/.test(src), 'x/y/缩放 三个输入框 (v224: scale 改名缩放; v346: 缩放走 i18n key app.playfield_zoom)');
+  assert(/<PanNumInput[^>]*label="x"/.test(src) && /<PanNumInput[^>]*label="y"/.test(src) && /<PanNumInput[^>]*label="Zoom" labelKey="app\.playfield_zoom"/.test(src), 'x/y/缩放 三个输入框 (含 id 属性; v346 i18n)');
   assert(/'app\.playfield_zoom': '缩放'/.test(dict), '词典 app.playfield_zoom 译文 = 缩放');
   assert(/min=\{0\.1\} max=\{10\}/.test(src), 'scale 钳 0.1..10');
   // v391 适配: v367 起非聚焦显示走 digits 格式化 (原断言 value={text ?? String(value)} 已漂移)

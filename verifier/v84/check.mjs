@@ -49,7 +49,7 @@ section('store.ts: 三开关默认开 + 面板开关');
 
 section('EditorCanvas.tsx: 渲染 + 4 处吸附接线');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/nodeDragApply.ts');
   assert(/sliderHelperLines\(o\)/.test(src), '渲染: 辅助线收集');
   assert(/clipLineToBox/.test(src), '渲染: 线裁剪到游玩区外扩框');
   assert(/arc\(circ\.cx, circ\.cy, circ\.r/.test(src), '渲染: 圆绘制');

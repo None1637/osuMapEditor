@@ -62,7 +62,7 @@ section('EditorCanvas.tsx: 偏移缓存与交互命中');
   assert(src.includes('stackOffsets: getStackOffsets(bm)'), 'renderPlayfield 传入 stackOffsets');
   assert(/const hitTest[\s\S]*?getStackOffsets/.test(src), '点击命中用堆叠后位置');
   // v45: 框选增加可见物件过滤, 调用变为多行; 断言放宽为 objectsInRect + getStackOffsets 同现
-  assert(/objectsInRect\([\s\S]{0,250}getStackOffsets\(bm\)\)/.test(src), '框选命中用堆叠后位置');
+  assert(/objectsInRect\([\s\S]{0,250}env\.getStackOffsets\(bm\)\)/.test(readSrc('src/osu/marqueeSelection.ts')), '框选命中用堆叠后位置 (v654 环境注入)');
 }
 
 section('transform.ts / store.ts: 框选偏移参数 + 数据版本访问');

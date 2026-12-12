@@ -24,7 +24,7 @@ section('spacing.ts: 下限移除');
   assert(/const beats = Math\.max\(0, \(time - endTime\) \/ red\.beatLength\);/.test(src), '拍数下限 0');
   assert(!/Math\.max\(0\.25,/.test(src), '0.25 下限已删');
   // distanceLockDistance 仍是放置/拖拽共用入口 (EditorCanvas 两处调用不变)
-  const canvas = fs.readFileSync(path.join(root, 'src/components/EditorCanvas.tsx'), 'utf8');
+  const canvas = fs.readFileSync(path.join(root, 'src/components/EditorCanvas.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/osu/objectDragApply.ts'), 'utf8');
   const n = (canvas.match(/distanceLockDistance\(bm, ref\.endTime/g) ?? []).length;
   assert(n === 2, `EditorCanvas 放置/拖拽两处共用 distanceLockDistance (实际 ${n})`);
 }

@@ -10,7 +10,7 @@
   - `sliderPath.ts` — 滑条路径计算（`SliderPath`、`computePendingPath`、`inferSegmentType`）
   - `store.ts` — 编辑器状态（撤销/重做、选择集、pendingSlider、`dataVersion`/`emitSelection` 分离）
   - `transform.ts` — 选区几何变换（旋转/镜像/缩放/框选命中，纯函数）
-  - `skin.ts` — 皮肤贴图加载/着色（`tintedSprite` 乘算、`withAlpha`）
+  - `skin.ts` — 皮肤贴图加载/着色（`tintedSprite` 乘算）
   - `clock/` — `AudioClock`（Web Audio 采样级时钟）、`HitSoundScheduler`（250ms lookahead 排程）
   - `library.ts` — 曲库/皮肤目录记忆（会话内 + IndexedDB + 授权恢复 + 诊断）
   - `serverFs.ts` — 服务器直读适配层（HTTP → `FsDirLike`，见 §7）；`serverSkin.ts` — 应用服务器皮肤的共用逻辑；`electronBridge.ts` — Electron preload 桥的类型化访问（见 §8）

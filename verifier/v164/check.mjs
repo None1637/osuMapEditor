@@ -23,7 +23,7 @@ section('SongLibrary.tsx: 遮罩关闭逻辑');
   const backdropLine = src.split('\n').find(l => l.includes('fixed inset-0 z-50 bg-black/70'));
   assert(backdropLine && !/onClick=\{onClose\}/.test(backdropLine), '遮罩行不再裸用 onClick={onClose}');
   // ✕ 按钮关闭不受影响
-  assert(/onClick=\{onClose\}><X className/.test(src), '✕ 关闭按钮保留 (v181: ✕ → lucide X)');
+  assert(/onClick=\{onClose\}><UiIcon[^>]*><X className/.test(src), '关闭按钮保留 (v181/v537: UiIcon + lucide X)');
 }
 
 console.log(failures ? `\nV164 FAILED: ${failures}` : '\nV164 ALL PASSED');

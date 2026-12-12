@@ -38,11 +38,11 @@ section('gridSnap.ts: snapToGrid 可选 clampToPlayfield (默认 true 保持旧�
 
 section('EditorCanvas.tsx: 四处接线');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/objectDragApply.ts');
   assert(/store\.gridRotation, store\.limitToPlayfield\)/.test(src), 'gridSnapAt 传开关 (网格吸附随之放开)');
   assert(/return gridSnapAt\(bm, store\.limitToPlayfield \? \{/.test(src), '放置锁定间距分支: 关闭后不钳制');
-  assert(/const ax = \(store\.limitToPlayfield \? Math\.max\(0, Math\.min\(PW, orig\.x \+ dx\)\) : orig\.x \+ dx\) - orig\.x;/.test(src), '拖动钳制 x 随开关');
-  assert(/const ay = \(store\.limitToPlayfield \? Math\.max\(0, Math\.min\(PH, orig\.y \+ dy\)\) : orig\.y \+ dy\) - orig\.y;/.test(src), '拖动钳制 y 随开关');
+  assert(/if \(env\.limitToPlayfield && d\.ids\.length\)/.test(src) && /dx = Math\.max\(xLo, Math\.min\(xHi, dx\)\)/.test(src), '拖动共享钳制 x 随开关 (v369/v652)');
+  assert(/if \(env\.limitToPlayfield && d\.ids\.length\)/.test(src) && /dy = Math\.max\(yLo, Math\.min\(yHi, dy\)\)/.test(src), '拖动共享钳制 y 随开关 (v369/v652)');
   assert(/cursorRef\.current\.inside \|\| !store\.limitToPlayfield\)/.test(src), '放置预览: 关闭限制后区外也显示');
 }
 

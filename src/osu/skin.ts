@@ -1,6 +1,7 @@
 // 皮肤系统: 优先从 public/skin/*.png 加载 osu! 经典皮肤图 (osu!droid gfx 同款),
 // 未加载/缺失时使用程序化贴图回退, 接口不变 (drawImage 兼容 canvas 与 img)
 // 着色规则 (osu! 标准): hitcircle 白底 -> 乘算 combo 色; overlay/箭头/球/数字原色绘制
+import { diagnostics } from './diagnostics'; // v658
 export type SkinImage = CanvasImageSource & { readonly width: number; readonly height: number };
 
 export interface Skin {
@@ -366,7 +367,7 @@ export function getSkinContentSeq(): number { return skinContentSeq; }
 function bumpSkinContentSeq() { skinContentSeq++; }
 
 // ---------- 用户皮肤文件夹 (osu! 皮肤目录: hitcircle.png / normal-hitnormal.wav 等) ----------
-import type { FsDirLike } from './library';
+import type { FsDirLike } from './fsTypes'; // v644: 皮肤层只依赖文件系统结构类型
 
 /** 当前皮肤来源描述 (UI 展示用) */
 export let skinSourceName = '默认皮肤';
@@ -634,16 +635,9 @@ export function tintedSprite(sprite: SkinImage, color: string): HTMLCanvasElemen
   return out;
 }
 
-/** 'rgb(r,g,b)' 或 '#rrggbb' -> 带透明度的 rgba 字符串 */
-export function withAlpha(color: string, a: number): string {
-  let m = color.match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/);
-  if (m) return `rgba(${m[1]},${m[2]},${m[3]},${a})`;
-  m = color.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-  if (m) return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})`;
-  return color;
-}
+// v656: 删除无调用 withAlpha；渲染透明度由 globalAlpha 与 rgba 常量直接处理。
 
 // 调试暴露 (CDP 验证器/排查用): 页面内直接构造 mock FsDirLike 调 applySkinFromDir 验证皮肤读取
 if (typeof window !== 'undefined') {
-  (window as unknown as { __osuSkin: unknown }).__osuSkin = { applySkinFromDir, resetSkinToDefault, getSkin, skinScaleAdjust };
+  diagnostics().__osuSkin = { applySkinFromDir, resetSkinToDefault, getSkin, skinScaleAdjust };
 }

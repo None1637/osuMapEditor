@@ -16,7 +16,7 @@ console.log('== A: 源码契约');
   const transform = read('src/components/TransformDialog.tsx'), bpm = read('src/components/BpmDetectDialog.tsx');
   assert(point.includes('localId="sample-set"') && point.includes('uiId="delete"'), 'Timing 单线下拉/删除');
   assert(batch.includes('localId="omit-bar"') && batch.includes('uiId="apply"'), 'Timing 批量效果/应用');
-  assert(transform.includes('localId="angle-slider"') && transform.includes('localId="lock-ratio"'), '变换滑条/轴向设置');
+  assert(transform.includes('localId="angle-slider"') && transform.includes('localId="axis-x"') && transform.includes('localId="axis-y"'), '变换滑条/独立轴向设置 (v511)');
   assert(transform.includes('localId="rotate-ccw"') && transform.includes('uiId="apply-stay"'), '旋转图标/连续缩放按钮');
   assert(bpm.includes('localId="mode-variable"') && bpm.includes('localId={`segment.${s.time}.delete`}'), 'BPM 模式/检测段 ID');
   assert(read('src/components/BpmPreview.tsx').includes('localId="preview.canvas"'), 'BPM 预览 Canvas');
@@ -57,7 +57,7 @@ console.log('== B: CDP Timing 应用文本 + 下拉屏蔽恢复');
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const out = {};
       const select = id => {
-        const b = [...document.querySelectorAll('[data-ui-editor] button')].find(x => x.textContent.trim() === id);
+        const b = document.querySelector('[data-ui-tree-select="' + id + '"]');
         if (!b) throw new Error('找不到控件: ' + id); b.click();
       };
       document.querySelector('[data-ui-id="timeline.top.add-red"]').click(); await sleep(150);

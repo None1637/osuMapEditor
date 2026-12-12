@@ -25,11 +25,11 @@ fs.unlinkSync(out);
 section('patternLibrary.ts + store.ts: 收藏带分类');
 {
   const pl = readSrc('src/osu/patternLibrary.ts');
-  assert(/objects: HitObject\[\], group: string = DEFAULT_GROUP\)/.test(pl), 'makePattern 第五参 group (缺省未分类)');
+  assert(/objects: HitObject\[\], group: string = DEFAULT_GROUP,/.test(pl), 'makePattern 第五参 group (缺省未分类)');
   assert(/id, name, group, createdAt/.test(pl), 'makePattern 用入参 group');
   const store = readSrc('src/osu/store.ts');
   assert(/addPatternFromSelection\(name: string, group\?: string\)/.test(store), 'store 收藏签名带 group');
-  assert(/makePattern\(newPatternId\(\), name \|\| `pattern \$\{this\.patterns\.length \+ 1\}`, this\.beatmap, objs, group\)/.test(store), 'store 传 group 给 makePattern');
+  assert(/makePattern\(newPatternId\(\), name \|\| `pattern \$\{this\.patterns\.length \+ 1\}`, this\.beatmap, objs, group,/.test(store), 'store 传 group 给 makePattern');
 }
 
 section('PatternPanel.tsx: 收藏到当前选中分类');

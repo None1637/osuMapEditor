@@ -113,8 +113,8 @@ section('CDP: 缩放浮窗行为 (stay 应用且不关窗 / apply 关窗)');
     })()`);
     assert(r1.dlg0, '缩放浮窗打开');
     assert(r1.stayedOpen, `「应用倍率但不关闭」保持开窗 (${JSON.stringify(r1)})`);
-    // 滑条只驱动 x 倍率 (y 框独立, 默认 1 → y 不动); 期望 x: 256+(100-256)*1.5=22, y 不变
-    assert(r1.scaled.x === 22 && r1.scaled.y === 100, `stay 按钮实际应用了缩放 (x 100→22 = 1.5x; y 框独立默认 1 不动; 实际 ${JSON.stringify(r1.scaled)})`);
+    // 当前默认 X/Y 均参与缩放：x=256+(100-256)*1.5=22，y=192+(100-192)*1.5=54。
+    assert(r1.scaled.x === 22 && r1.scaled.y === 54, `stay 按钮实际应用了 X/Y 等比缩放 (实际 ${JSON.stringify(r1.scaled)})`);
     assert(r1.closedAfterApply, `「应用倍率」点击后自动关窗 (${JSON.stringify(r1)})`);
 
     ws.close();

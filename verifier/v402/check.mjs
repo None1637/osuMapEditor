@@ -41,14 +41,14 @@ section('lifecycle.ts: sliderAnchorInteractiveAt');
 
 section('EditorCanvas.tsx: 锚点候选过滤改用锚点窗口');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/marqueeSelection.ts');
   const n = (src.match(/sliderAnchorInteractiveAt\(bm, o, store\.currentTime\) \|\| store\.selected\.has\(o\.id\) \|\| store\.selectedNodes\.has\(o\.id\)/g) ?? []).length;
   assert(n === 7, `锚点候选 7 处全部改用 sliderAnchorInteractiveAt (实际 ${n}: 含 v513 其它离轨锚点检测)`); // v410: 单滑条点选候选 +1 (5→6); v513 其它滑条离轨锚点 +1 (6→7)
   assert(!/isVisibleAt\(bm, o, store\.currentTime\) \|\| store\.selected\.has\(o\.id\) \|\| store\.selectedNodes/.test(src),
     '锚点候选不再用 isVisibleAt (残留窗)');
-  assert(/const sliders = bm\.hitObjects\.filter\(o => o\.type === 'slider' && sliderAnchorInteractiveAt\(bm, o, store\.currentTime\)\); \/\/ v402/.test(src),
+  assert(/const sliders = bm\.hitObjects\.filter\(o => o\.type === 'slider' && sliderAnchorInteractiveAt\(bm, o, env\.currentTime\)\);/.test(src),
     '节点框选 candidates 改用锚点窗口');
-  assert(/return !!o && !sliderAnchorInteractiveAt\(bm, o, store\.currentTime\);/.test(src),
+  assert(/return !!o && !sliderAnchorInteractiveAt\(bm, o, env\.currentTime\);/.test(src),
     '框选 keepNodes 保留例外同口径 (v277)');
   // v467: hitTest 物件级过滤也收紧 — 滑条走 objectSelectableAt (= 锚点窗口), 单点/转盘仍 isVisibleAt
   assert(/const objs = bm\.hitObjects\.filter\(o => objectSelectableAt\(bm, o, store\.currentTime\) \|\| store\.selected\.has\(o\.id\)\);/.test(src),

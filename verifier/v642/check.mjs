@@ -22,7 +22,7 @@ const rawText = {
 };
 
 ok((store.match(/this\.emitPlayback\(\); \/\/ v642/g) ?? []).length === 1 && store.includes('// v642: seek 只改播放位置'), '暂停与播放 seek 都使用轻量通知');
-ok(store.includes('emit() { this.version++; this.dataVersion++; this.refreshDirty();'), '真实谱面编辑的完整通知路径保持不变');
+ok(store.includes('emit() { this.notifier.emitData(() => this.refreshDirty())'), '真实谱面编辑仍经完整 emitData 通知路径');
 
 try {
   await build({ entryPoints: [path.join(root, 'verifier/v642/tests.ts')], bundle: true, format: 'esm', platform: 'node', outfile: out, plugins: [rawText] });

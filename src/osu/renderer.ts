@@ -10,6 +10,8 @@ import { tintedSprite, skinScaleAdjust, skinSpriteWidth, hitcircleSpriteWidth, g
 import { displaySettings } from './displaySettings'; // v132: 显示设置 (皮肤颜色/轨迹线/缩圈/渐出/点击特效)
 import type { GameplayObjRender } from './gameplay/testPlaySession'; // v287: 测试游玩渲染数据
 import { hitLightingState } from './gameplay/hud'; // v420: 命中泛光状态 (纯函数)
+import { cacheObject } from './objectCache'; // v655: 按物件弱引用缓存贴图
+import { diagnostics, recordDiagnosticSample } from './diagnostics'; // v658
 
 // v353: lazer 滑条身颜色公式 (本地检出 D:/Projects/osuMapEditor/osu/.../LegacySliderBody.cs)
 // framework Color4.Lighten/Darken: c*(1+0.5a)+a (clamp 0..255), Darken(n) = Lighten(-n)
@@ -72,7 +74,7 @@ function paintSliderBody(g: CanvasRenderingContext2D, points: { x: number; y: nu
 
 // 滑条身离屏合成结果 (c 为 ss 倍超采样位图, dx/dy/w/h 为 drawImage 目标 osu 坐标矩形)
 interface SliderBodySprite { c: HTMLCanvasElement; dx: number; dy: number; w: number; h: number }
-const bodyCache = new Map<number, { sprite: SliderBodySprite; key: string }>();
+let bodyCache = new WeakMap<HitObject, { sprite: SliderBodySprite; key: string }>();
 let scratchBody: HTMLCanvasElement | null = null; // 放置预览用 (路径每帧变, 不缓存)
 
 // ss = 超采样倍数 (取主画布 dpr*scale): 离屏按高分绘制再 drawImage 缩回, 否则低分辨率位图放大后边缘锯齿
@@ -94,7 +96,7 @@ function sliderBodySprite(points: { x: number; y: number }[], r: number, border:
   // 目标分辨率 (至少 1x, 跟随超采样, 下限 0.005 防除零) 与尺寸上限取 min — 上限永远优先
   const q = Math.min(4, Math.max(1, ss, 0.005), MAX_DIM / w, MAX_DIM / h, Math.sqrt(MAX_AREA / (w * h)));
   const key = `${r.toFixed(2)}|${q.toFixed(3)}|${border}|${track}|${displaySettings.sliderGradientTrack ? 'G' : ''}`; // v353: 渐变轨道开关进 key
-  const hit = cacheId !== undefined ? bodyCache.get(cacheId) : undefined;
+  const hit = cacheId !== undefined ? bodyCache.get(cacheObject(cacheId)!) : undefined;
   if (hit && hit.key === key) return hit.sprite;
   const c = cacheId !== undefined ? document.createElement('canvas') : (scratchBody ??= document.createElement('canvas'));
   c.width = Math.ceil(w * q);
@@ -104,7 +106,7 @@ function sliderBodySprite(points: { x: number; y: number }[], r: number, border:
   g.translate(-minX + pad, -minY + pad);
   paintSliderBody(g, points, r, border, track);
   const sprite = { c, dx: minX - pad, dy: minY - pad, w, h };
-  if (cacheId !== undefined) bodyCache.set(cacheId, { sprite, key });
+  if (cacheId !== undefined) bodyCache.set(cacheObject(cacheId)!, { sprite, key });
   return sprite;
 }
 
@@ -112,9 +114,10 @@ function sliderBodySprite(points: { x: number; y: number }[], r: number, border:
 export { getSliderPath } from './sliderPath';
 
 export function invalidatePath(id?: number) {
+  const cached = id !== undefined ? cacheObject(id) : null;
   invalidateSliderPath(id);
-  if (id === undefined) { bodyCache.clear(); outlineCache.clear(); } // v340: 描边缓存联动
-  else { bodyCache.delete(id); outlineCache.delete(id); }
+  if (id === undefined) { bodyCache = new WeakMap(); outlineCache = new WeakMap(); } // v340/v655: 描边缓存联动
+  else if (cached) { bodyCache.delete(cached); outlineCache.delete(cached); }
 }
 
 export interface RenderCtx {
@@ -243,18 +246,17 @@ export function renderPlayfield(rc: RenderCtx, pending?: { x: number; y: number;
   //   命中时每帧 1 次 drawImage, 被拖物件 (staticExclude) 不进层、blit 后实时补画。
   //   播放/测试游玩中时间逐帧变, 缓存无意义, 走原路径。
   const excl = rc.staticExclude?.size ? rc.staticExclude : undefined;
-  const __w = window as unknown as { __perfScene?: number[]; __perfSel?: number[] };
   const __t0 = performance.now();
   if (rc.staticScene && !rc.gameplay) drawStaticScene(rc, visible, radius, preempt, excl, rc.staticTranslate);
   else drawSceneObjects(rc, visible, radius, preempt);
   const __t1 = performance.now();
-  { const a = (__w.__perfScene ??= []); a.push(__t1 - __t0); if (a.length > 900) a.splice(0, a.length - 900); } // v340 调试分段
+  recordDiagnosticSample('__perfScene', __t1 - __t0); // v340 调试分段
 
   // v245: 选中装饰统一走离屏层缓存 (原逐物件穿插在物件循环内/后绘制, 2000 物件全选时每帧
   //   逐物件重画是全选场景最大热点 — CDP 实测 3fps, 帧忙时 ~330ms 几乎全是软件光栅)。
   //   视觉差异: 装饰整体盖在全部物件上层 (原为逐物件穿插); v40 "不可见选中物件也画装饰" 语义保留。
   if (rc.selected.size) drawSelectionLayer(rc, radius);
-  { const a = (__w.__perfSel ??= []); a.push(performance.now() - __t1); if (a.length > 900) a.splice(0, a.length - 900); } // v340 调试分段
+  recordDiagnosticSample('__perfSel', performance.now() - __t1); // v340 调试分段
 
   if (pending && pending.length) drawPendingSlider(rc, pending, cursor ?? null, pendingDistanceLock, pendingSkeleton);
 }
@@ -389,7 +391,7 @@ function drawStaticScene(rc: RenderCtx, visible: HitObject[], radius: number, pr
     displaySettings.sliderGradientTrack, // v353: 渐变轨道开关影响滑条身贴图, 静态层需联动失效
     exclSize, exclSum].join('|');
   // v340 调试: 页面置 window.__sceneDbg = { rebuilds: 0 } 后统计重建次数/键漂移 (profile 脚本用)
-  const dbg = (window as unknown as { __sceneDbg?: { rebuilds: number; prevKey: string; diff: string } }).__sceneDbg;
+  const dbg = diagnostics().__sceneDbg;
   if (dbg && sceneLayer && sceneLayer.key !== key) {
     dbg.rebuilds++;
     const a = dbg.prevKey.split('|'), b = key.split('|');
@@ -423,11 +425,11 @@ function drawStaticScene(rc: RenderCtx, visible: HitObject[], radius: number, pr
   if (tr?.ids.size) {
     // v341: 平移拖拽 — 被拖物件 + 两端都被拖的 follow point 合成独立层, 按 (当前位移 - 构建时位移) 偏移 blit;
     //   恰好一端被拖的跨界连接对实时补画 (会随拖拽拉伸)
-    const w = window as unknown as { __dragPath?: string }; w.__dragPath = 'translate'; // 调试
+    diagnostics().__dragPath = 'translate'; // 调试
     drawDragLayer(rc, visible, radius, preempt, tr, key);
     drawFollowPoints(rc, radius, undefined, tr.ids, 'xor');
   } else if (excl) {
-    const w = window as unknown as { __dragPath?: string }; w.__dragPath = 'live-exclude'; // 调试
+    diagnostics().__dragPath = 'live-exclude'; // 调试
     // 被拖物件实时补画 (含其 follow point); 层级略高于静态物件属拖拽期可接受的瞬态差异
     drawSceneObjects(rc, visible, radius, preempt, undefined, excl);
   }
@@ -857,7 +859,7 @@ let outlineCanvas: HTMLCanvasElement | null = null;
 //   清屏+两次粗描边+shadowBlur 合成, 框选几百条滑条时每次选区变动全量重算是实测热点 (D1 场景 ~20ms/帧)。
 //   描边内容只随滑条几何/半径/样式变, 按 slider id 缓存包围盒 sprite (invalidatePath 联动失效),
 //   装饰层重建退化为逐滑条 1 次 drawImage。
-const outlineCache = new Map<number, { sprite: SliderBodySprite; key: string }>();
+let outlineCache = new WeakMap<HitObject, { sprite: SliderBodySprite; key: string }>();
 // v471: excludeCaps (stable 选中) — 蓝边带不包头/尾圆区: stable 实机头部保持原白边 + hitcircleselect
 //   辉光直接压在上层; 不挖孔时半透明辉光被 0.81..0.925r 不透明蓝带切断 (用户反馈: 蓝色滑条边框
 //   覆盖 hitcircleselect)。
@@ -878,7 +880,7 @@ function sliderOutlineSprite(points: { x: number; y: number }[], r: number, colo
   const MAX_DIM = 8192, MAX_AREA = 8192 * 4096;
   const q = Math.min(4, Math.max(0.005, ss, 1), MAX_DIM / w, MAX_DIM / h, Math.sqrt(MAX_AREA / (w * h)));
   const key = `${r.toFixed(2)}|${q.toFixed(3)}|${color}|${cover ? 1 : 0}|${capHoleR ? capHoleR[0].toFixed(1) + ',' + capHoleR[1].toFixed(1) : 0}`; // v473: 缓存键含挖孔半径
-  const hit = outlineCache.get(cacheId);
+  const hit = outlineCache.get(cacheObject(cacheId)!);
   if (hit && hit.key === key) return hit.sprite;
   const c = document.createElement('canvas');
   c.width = Math.ceil(w * q);
@@ -920,7 +922,7 @@ function sliderOutlineSprite(points: { x: number; y: number }[], r: number, colo
     og.globalCompositeOperation = 'source-over';
   }
   const sprite = { c, dx: minX - pad, dy: minY - pad, w, h };
-  outlineCache.set(cacheId, { sprite, key });
+  outlineCache.set(cacheObject(cacheId)!, { sprite, key });
   return sprite;
 }
 

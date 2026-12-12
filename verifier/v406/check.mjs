@@ -48,7 +48,7 @@ section('App.tsx: 左栏开关按钮');
   const src = readSrc('src/App.tsx');
   assert(/data-slider-tail-snap="toggle"/.test(src), '按钮 data-slider-tail-snap');
   assert(/store\.setEditorPref\('sliderTailSnap', !editorPrefs\.sliderTailSnap\)/.test(src), '点击翻转 editorPrefs (经 store emit 重渲染)');
-  assert(/t\('app\.slider_tail_snap', 'Slider Tail Snap'\)/.test(src) && /t\('app\.slider_tail_snap_title',/.test(src), 'i18n key');
+  assert(/textKey="app\.slider_tail_snap"/.test(src) && /t\('app\.slider_tail_snap_title',/.test(src), 'i18n key (UiText + title)');
 }
 
 section('zh-CN 词典');

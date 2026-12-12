@@ -56,7 +56,7 @@ console.log('== B: CDP 显示开关屏蔽 + 快捷键重置文本');
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const out = {};
       const select = id => {
-        const b = [...document.querySelectorAll('[data-ui-editor] button')].find(x => x.textContent.trim() === id);
+        const b = document.querySelector('[data-ui-tree-select="' + id + '"]');
         if (!b) throw new Error('找不到控件: ' + id); b.click();
       };
       const closeEditor = async () => { document.querySelector('[data-dialog="ui-layout-editor"] .cursor-move button').click(); await sleep(100); };

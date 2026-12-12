@@ -79,12 +79,12 @@ section('服务器 write 端点: core + vite + electron + 类型声明');
   assert(/body\?: Buffer/.test(dts), 'd.mts 声明同步');
 }
 
-section('serverFs.ts / library.ts: writeFile 能力');
+section('serverFs.ts / fsTypes.ts: writeFile 能力');
 {
   const srv = readSrc('src/osu/serverFs.ts');
   assert(/async writeFile\(n: string, content: string\)/.test(srv) && /api\/local-fs\/write\?root=/.test(srv), 'serverDir 实现 writeFile');
-  const lib = readSrc('src/osu/library.ts');
-  assert(/writeFile\?\(name: string, content: string\): Promise<void>/.test(lib), 'FsDirLike 可选 writeFile');
+  const types = readSrc('src/osu/fsTypes.ts'); // v644: 结构类型独立，library 仅 re-export
+  assert(/writeFile\?\(name: string, content: string\): Promise<void>/.test(types), 'FsDirLike 可选 writeFile');
 }
 
 if (failures) { console.error(`\nVERIFIER_V67_FAILED: ${failures} 处失败`); process.exit(1); }

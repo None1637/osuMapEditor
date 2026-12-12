@@ -41,8 +41,8 @@ section('store.ts: altPickSliders 已移除 (v459)');
 
 section('EditorCanvas.tsx: 框选收窄 (v459 起仅剩 v440 已选滑条 + v371b 第一框到)');
 {
-  const src = read('src/components/EditorCanvas.tsx');
-  assert(/firstFramedSliderId/.test(src) && /import \{[^}]*firstFramedSliderId[^}]*\} from '@\/osu\/nodeSelection'/.test(src), '导入 firstFramedSliderId');
+  const src = read('src/components/EditorCanvas.tsx') + '\n' + read('src/osu/marqueeSelection.ts');
+  assert(/firstFramedSliderId/.test(src) && /import \{[^}]*firstFramedSliderId[^}]*\} from '\.\/nodeSelection'/.test(src), '共享框选模块导入 firstFramedSliderId (v654)');
   assert(!/toggleAltPickSlider/.test(src), 'v459: Alt+点击滑条本体切换点选分支已删 (未命中锚点 = 起节点框选)');
   assert(!/altPickSliders/.test(src), 'v459: altPick 收窄分支已删');
   assert(/inRect0\.some\(\(\[a\]\) => a !== inRect0\[0\]\[0\]\)/.test(src),

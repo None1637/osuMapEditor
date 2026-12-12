@@ -25,7 +25,7 @@ for (const [source, marker] of [['synth-hypothesis', 'V540_SYNTH_PASSED'], ['rea
   }
 }
 
-const source = readFileSync(path.join(root, 'src/osu/bpmResearch.ts'), 'utf8');
+const source = readFileSync(path.join(root, 'verifier/research/bpmResearch.ts'), 'utf8');
 assert(source.includes('normalizePrimaryBpm'), '主 BPM 单值倍程归一');
 assert(source.includes('selectPrimaryOffset'), '受限相位重选');
 assert(source.includes('localTempoSeries') && source.includes('variableTempoEvidence'), '局部周期与连续变速证据分离');

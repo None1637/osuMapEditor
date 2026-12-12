@@ -18,7 +18,7 @@ let fails = 0;
 const check = (name, cond) => { if (!cond) { fails++; console.error('FAIL:', name); } };
 
 // viewTransform 导出与复用
-check('EditorCanvas 导出 viewTransform', /export function viewTransform/.test(ec));
+check('EditorCanvas re-export viewTransform', /export \{ viewTransform \} from '@\/osu\/playfieldView'/.test(ec));
 check('overlay import viewTransform', /import \{ viewTransform \} from '\.\/EditorCanvas'/.test(overlay));
 check('overlay 渲染用 viewTransform (旧 0.95 公式移除)',
   /const \{ scale, ox, oy \} = viewTransform\(r\)/.test(overlay)

@@ -12,7 +12,7 @@ function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 
 {
   const app = readSrc('src/App.tsx');
-  assert(/Grid3x3 className[^>]*\/>\{t\('app\.grid_snap', 'Grid Snap'\)\}/.test(app), '按钮文案 = 网格吸附 (v181: ⊞ → lucide Grid3x3; v346: i18n key)');
+  assert(/Grid3x3 className[^>]*\/><\/UiIcon><UiText[^>]*textKey="app.grid_snap">Grid Snap<\/UiText>/.test(app), '按钮文案 = 网格吸附 (v181: ⊞ → lucide Grid3x3; v346: i18n key)');
   assert(!app.includes('⊞'), '旧文案 ⊞ 网格 已移除');
   assert(/'app\.grid_snap': '网格吸附'/.test(readSrc('src/i18n/dicts/zh-CN/app.ts')), '网格吸附 zh-CN 译文');
 }

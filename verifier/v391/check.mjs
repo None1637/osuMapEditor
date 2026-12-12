@@ -37,15 +37,15 @@ section('store: playfieldRotation');
   assert(/playfieldRotation = 0;/.test(src), '旋转默认 0 (视图辅助)');
 }
 
-section('EditorCanvas.tsx: 变换接线');
+section('EditorCanvas.tsx + playfieldView.ts: 变换接线');
 {
   const src = read('src/components/EditorCanvas.tsx');
-  assert(/import \{ pfRotFwd, pfRotInv \} from '@\/osu\/pfRotate'/.test(src), '引入 pfRotate 纯函数');
-  assert(/return \{ \.\.\.base, rot: 0 \};/.test(src), '关闭平移时 rot=0 退回适配视图');
-  assert(/rot: store\.playfieldRotation/.test(src), 'playfieldTransform 返回 rot');
+  const view = read('src/osu/playfieldView.ts'); // v651: 视图与坐标实现独立
+  assert(/return \{ \.\.\.base, rot: 0 \};/.test(view), '关闭平移时 rot=0 退回适配视图');
+  assert(/rot: state\.playfieldRotation/.test(view), 'playfieldTransform 返回 rot');
   assert(/g\.rotate\(rot \* Math\.PI \/ 180\)/.test(src), '渲染管线最内层 rotate (绕中心)');
-  assert(/return rot \? pfRotInv\(q, rot\) : q;/.test(src), 'toOsu 撤销旋转 (命中在未旋转 osu 系)');
-  const fwdUses = (src.match(/pfRotFwd\(\{ x, y \}, rot\)/g) ?? []).length;
+  assert(/return rot \? pfRotInv\(q, rot\) : q;/.test(view), 'toOsu 撤销旋转 (命中在未旋转 osu 系)');
+  const fwdUses = (view.match(/pfRotFwd\(p, rot\)/g) ?? []).length;
   assert(fwdUses === 2, `__osuToClient/__osuToCanvas 正变换 (${fwdUses}/2)`);
   assert(/const fp = pfRotFwd\(p, playfieldTransform/.test(src), 'Alt+滚轮缩放锚定补偿用 F(p)');
   assert(/m0\.b\.toFixed\(4\), m0\.c\.toFixed\(4\)/.test(src), '静态层缓存键含 b/c (旋转)');
@@ -56,9 +56,9 @@ section('App.tsx: 布局 (开关独占行 / 缩放+旋转平分)');
 {
   const src = read('src/App.tsx');
   assert(/data-pan-input="toggle"\s*\n?\s*className=\{`w-full/.test(src), '平移按钮独占一行 (w-full)');
-  assert(/<PanNumInput label="Rot" labelKey="app\.playfield_rot" grow value=\{Math\.round\(store\.playfieldRotation \* 10\) \/ 10\} step=\{1\} digits=\{1\}/.test(src), '旋转输入框 (1 位小数)');
+  assert(/<PanNumInput[^>]*label="Rot" labelKey="app\.playfield_rot" grow value=\{Math\.round\(store\.playfieldRotation \* 10\) \/ 10\} step=\{1\} digits=\{1\}/.test(src), '旋转输入框 (1 位小数)');
   assert(/onCommit=\{v => \{ store\.playfieldRotation = v; store\.emit\(\); \}\}/.test(src), '旋转提交写 store');
-  assert(/<PanNumInput label="Zoom" labelKey="app\.playfield_zoom" grow/.test(src), '缩放 grow 与旋转平分一行');
+  assert(/<PanNumInput[^>]*label="Zoom" labelKey="app\.playfield_zoom" grow/.test(src), '缩放 grow 与旋转平分一行');
 }
 
 section('i18n + 旧验证器适配');

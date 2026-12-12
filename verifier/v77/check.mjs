@@ -45,11 +45,12 @@ section('electron/preload.cjs: menuState / onMenuCommand 暴露');
   assert(/ipcRenderer\.on\("menu-cmd", listener\)/.test(src) && /removeListener\("menu-cmd"/.test(src), 'onMenuCommand 订阅 (可退订)');
 }
 
-section('src/osu/electronMenu.ts: 状态上报 + 命令处理');
+section('src/osu/electronMenuState.ts + electronMenu.ts: 状态上报 + 命令处理');
 {
+  const state = readSrc('src/osu/electronMenuState.ts'); // v644: 上报适配器独立，命令仍留 electronMenu
   const src = readSrc('src/osu/electronMenu.ts');
-  assert(/export async function reportMenuState/.test(src) && /listDifficulties\(source\.dir\)/.test(src) && /ed\.menuState\(/.test(src), 'reportMenuState: 难度列表 + menuState 上报');
-  assert(/source\?\.dir\.serverRel \?\? null/.test(src), 'folderRel 取自 serverDir.serverRel (非服务器来源 null)');
+  assert(/export async function reportMenuState/.test(state) && /listDifficulties\(source\.dir\)/.test(state) && /ed\.menuState\(/.test(state), 'reportMenuState: 难度列表 + menuState 上报');
+  assert(/source\?\.dir\.serverRel \?\? null/.test(state), 'folderRel 取自 serverDir.serverRel (非服务器来源 null)');
   assert(/serverDir\(root, folderRel, folderAbs \|\| folderRel\)/.test(src) && /loadDifficulty\(dir, file\)/.test(src) && /store\.load\(r\.bm/.test(src), 'openServerDifficulty: 服务器目录加载 + store.load 记录来源');
   assert(/if \(cmd\.type === 'save'\) \{ await store\.save\(\)/.test(src), 'save 命令 = store.save (与 Ctrl+S 相同)');
   assert(/__osuMenuCmd = handleMenuCommand/.test(src), 'CDP 调试暴露');

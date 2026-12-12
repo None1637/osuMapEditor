@@ -1,7 +1,7 @@
 // v543: 三连音不报变速；真实 1.5×/2/3 tempo 阶跃仍必须报；三首人工复核样本回归。
 import fs from 'node:fs';
 import path from 'node:path';
-import { detectBpmHypothesis, isTripletRhythm, variableTempoEvidence, type LocalTempoPoint } from '../../src/osu/bpmResearch';
+import { detectBpmHypothesis, isTripletRhythm, variableTempoEvidence, type LocalTempoPoint } from '../research/bpmResearch';
 import type { AudioBufferLike } from '../../src/osu/waveformData';
 
 let failures = 0;

@@ -3,20 +3,15 @@
 // v68: 可选同时复制物件范围内绿线 (滑条 = 整条 duration); 向量≠0 时画布绘制箭头, 拖箭头头改向量
 import { useEffect, useMemo, useState } from 'react';
 import { store, useEditor } from '@/osu/store';
-import { DialogButton, DraggableDialog, DraftNum, loadParams, saveParams, useSaveParamsOnClose } from '../DraggableDialog';
+import { DraggableDialog, DraftNum, loadParams, saveParams, useSaveParamsOnClose } from '../DraggableDialog';
+import { ConversionActions, ConversionRow } from './ConversionControls';
+import { useConversionPreview } from './useConversionPreview';
 import { UiAutoControl, UiAutoText } from '../uiLayout/UiControl'; // v533
 import { computeDuplicate, computeDuplicateTiming, computeDuplicateScaleTiming, DEFAULT_DUPLICATE_PARAMS, type DuplicateParams } from '@/osu/duplicate';
 import { sliderTailPoint } from '@/osu/objectSnap';
 import { useT } from '@/i18n';
 
-const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  // v239: flex-wrap + label 禁换行 — 行宽不足时整组掉行, 不再把 label/「× 1 /」拦腰截断
-  <div className="flex items-center gap-2 flex-wrap">
-    <span className="min-w-16 whitespace-nowrap text-white/50">{label}</span>
-    {children}
-  </div>
-);
-
+// v657: 行布局统一使用 ConversionRow；v239 的换行与标签样式通过参数保留。
 // v239: 间隔 = a × 1/b 拍 (a,b 均为整数; 取代 v238 的单分数下拉); 内部仍存数字拍 intervalBeats = a/b
 const BEAT_DENOMS = [1, 2, 3, 4, 6, 8, 12, 16];
 // 数字拍分解 a/b: 取首个使 v*b 为整数 (a>=1) 的分母; 不可分解 (遗留小数) 回退 a=v, b=1
@@ -60,10 +55,7 @@ export function DuplicateDialog() {
     [bm, objs, params, timing],
   );
   const allTiming = useMemo(() => [...timing, ...scaleTiming], [timing, scaleTiming]);
-  useEffect(() => {
-    store.setConversionPreview(result.length ? { hideIds: [], objects: result, timingPoints: allTiming } : null);
-    return () => store.setConversionPreview(null);
-  }, [result, allTiming]);
+  useConversionPreview(result.length ? { hideIds: [], objects: result, timingPoints: allTiming } : null, [result, allTiming]);
   // v68: 向量箭头视图 (画布绘制/拖拽); 锚 = 第一批(源)物件结尾 — 最后源物件的结束位置 (滑条取尾端)
   useEffect(() => {
     if (!bm || !objs.length || (params.dx === 0 && params.dy === 0)) { store.dupVectorView = null; return; }
@@ -95,10 +87,10 @@ export function DuplicateDialog() {
 
   return (
     <DraggableDialog title={t('convert.dup_title', 'Batch Duplicate ({n} source objects)', { n: objs.length })} testid="duplicate" onClose={() => store.closeConversion()}>
-      <Row label={t('convert.dup_count', 'Copies')}>
+      <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.dup_count', 'Copies')}>
         <DraftNum value={params.count} testid="count" min={1} max={99} set={v => upd({ count: Math.round(v) })} />
-      </Row>
-      <Row label={t('convert.dup_interval', 'Interval (beats)')}>
+      </ConversionRow>
+      <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.dup_interval', 'Interval (beats)')}>
         {/* v239: a × 1/b 拍 (a,b 整数); 内部仍存数字拍; 遗留小数 a 取整后收敛; 整组 nowrap 不拦腰断行 */}
         {(() => {
           const [a, b] = splitBeat(params.intervalBeats);
@@ -117,40 +109,40 @@ export function DuplicateDialog() {
             <span className="text-white/40">{t('convert.dup_interval_hint', 'Each copy relative to the previous')}</span>
           </>);
         })()}
-      </Row>
-      <Row label={t('convert.rotate_per_copy', 'Rotate °/copy')}>
+      </ConversionRow>
+      <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.rotate_per_copy', 'Rotate °/copy')}>
         <DraftNum value={params.rotateDeg} testid="rotateDeg" min={-360} max={360}
           set={v => upd({ rotateDeg: v })} />
         <span className="text-white/40">{t('convert.clockwise_positive', 'Clockwise is positive')}</span>
-      </Row>
-      <Row label={t('convert.vector_per_copy', 'Vector/copy')}>
+      </ConversionRow>
+      <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.vector_per_copy', 'Vector/copy')}>
         <DraftNum value={params.dx} testid="dx" min={-512} max={512} set={v => upd({ dx: v })} />
         <DraftNum value={params.dy} testid="dy" min={-512} max={512} set={v => upd({ dy: v })} />
         <span className="text-white/40">{t('convert.dup_vector_hint', 'dx, dy px · drag arrow on canvas when non-zero')}</span>
-      </Row>
-      <Row label={t('convert.dup_copy_green', 'Copy Inherited Timing Points')}>
+      </ConversionRow>
+      <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.dup_copy_green', 'Copy Inherited Timing Points')}>
         <label className="flex items-center gap-1">
           <UiAutoControl localId="copy-green-lines"><input type="checkbox" checked={params.copyGreenLines} data-conv="copyGreenLines"
             onChange={e => upd({ copyGreenLines: e.target.checked })} /></UiAutoControl>
           <UiAutoText localId="copy-green-lines" textKey="convert.dup_copy_green_lines">Also copy Inherited Timing Points within object range</UiAutoText>
           {timing.length > 0 && <span className="text-white/40">{t('convert.will_generate_count', '({n} will be generated)', { n: timing.length })}</span>}
         </label>
-      </Row>
+      </ConversionRow>
       {/* v116: 每份递增缩放 — 第 i 份 = 1 + i×缩放/份; 勾选后滑条参与缩放并加补偿绿线 (头 SV×s / 尾还原, 时长不变) */}
-      <Row label={t('convert.scale_per_copy', 'Scale/copy')}>
+      <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.scale_per_copy', 'Scale/copy')}>
         <DraftNum value={params.scalePerCopy} testid="scalePerCopy" min={-0.99} max={5} step={0.005} digits={3}
           set={v => upd({ scalePerCopy: v })} />
         <span className="text-white/40">{t('convert.scale_formula', 'copy i = 1 + i×this')}</span>
-      </Row>
-      <Row label={t('convert.dup_green_scale', 'Scale with Inherited Timing Points')}>
+      </ConversionRow>
+      <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.dup_green_scale', 'Scale with Inherited Timing Points')}>
         <label className="flex items-center gap-1">
           <UiAutoControl localId="scale-sliders-green-lines"><input type="checkbox" checked={params.scaleSlidersGreenLines} data-conv="scaleSlidersGreenLines"
             onChange={e => upd({ scaleSlidersGreenLines: e.target.checked })} /></UiAutoControl>
           <UiAutoText localId="scale-sliders-green-lines" textKey="convert.dup_add_scale_lines">Add Inherited Timing Points to scale sliders</UiAutoText>
           {scaleTiming.length > 0 && <span className="text-white/40">{t('convert.will_generate_count', '({n} will be generated)', { n: scaleTiming.length })}</span>}
         </label>
-      </Row>
-      <Row label={t('convert.dup_anchor', 'Rotation anchor')}>
+      </ConversionRow>
+      <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.dup_anchor', 'Rotation anchor')}>
         {([['selection', t('convert.origin_selection', 'Selection center')], ['playfield', t('convert.origin_playfield', 'Playfield center')], ['custom', t('convert.custom', 'Custom')]] as const).map(([m, label]) => (
           <label key={m} className="flex items-center gap-0.5">
             <UiAutoControl localId={`origin-${m}`}><input type="radio" name="dup-origin" checked={originMode === m} data-conv={`origin-${m}`}
@@ -158,16 +150,16 @@ export function DuplicateDialog() {
             <UiAutoText localId={`origin-${m}`}>{label}</UiAutoText>
           </label>
         ))}
-      </Row>
+      </ConversionRow>
       {originMode === 'custom' && (
-        <Row label={t('convert.anchor_coords', 'Anchor coordinates')}>
+        <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.anchor_coords', 'Anchor coordinates')}>
           <DraftNum value={store.dupCustomOrigin.x} testid="originX" set={v => store.setDupCustomOrigin({ x: v, y: store.dupCustomOrigin.y })} />
           <DraftNum value={store.dupCustomOrigin.y} testid="originY" set={v => store.setDupCustomOrigin({ x: store.dupCustomOrigin.x, y: v })} />
           <span className="text-white/40">{t('convert.draggable_on_canvas', 'Draggable on canvas')}</span>
-        </Row>
+        </ConversionRow>
       )}
       {/* v437: 镜像重复; v582: 改第 1/3/5… 份并支持竖直/水平/任意两点自定义轴 (平移不受影响) */}
-      <Row label={t('convert.dup_mirror', 'Mirror repeat')}>
+      <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.dup_mirror', 'Mirror repeat')}>
         <label className="flex items-center gap-1">
           <UiAutoControl localId="mirror-repeat"><input type="checkbox" checked={params.mirrorRepeat} data-conv="mirrorRepeat"
             onChange={e => upd({ mirrorRepeat: e.target.checked })} /></UiAutoControl>
@@ -182,17 +174,17 @@ export function DuplicateDialog() {
             <option value="custom">{t('convert.custom', 'Custom')}</option>
           </select></UiAutoControl>
         )}
-      </Row>
+      </ConversionRow>
       {customAxisActive && (<>
-        <Row label={t('convert.dup_mirror_p1', 'Axis point 1')}>
+        <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.dup_mirror_p1', 'Axis point 1')}>
           <DraftNum value={params.mirrorAxisP1.x} testid="mirrorAxisP1x" set={v => upd({ mirrorAxisP1: { ...params.mirrorAxisP1, x: v } })} />
           <DraftNum value={params.mirrorAxisP1.y} testid="mirrorAxisP1y" set={v => upd({ mirrorAxisP1: { ...params.mirrorAxisP1, y: v } })} />
-        </Row>
-        <Row label={t('convert.dup_mirror_p2', 'Axis point 2')}>
+        </ConversionRow>
+        <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.dup_mirror_p2', 'Axis point 2')}>
           <DraftNum value={params.mirrorAxisP2.x} testid="mirrorAxisP2x" set={v => upd({ mirrorAxisP2: { ...params.mirrorAxisP2, x: v } })} />
           <DraftNum value={params.mirrorAxisP2.y} testid="mirrorAxisP2y" set={v => upd({ mirrorAxisP2: { ...params.mirrorAxisP2, y: v } })} />
           <span className="text-white/40">{t('convert.draggable_on_canvas', 'Draggable on canvas')}</span>
-        </Row>
+        </ConversionRow>
         {Math.hypot(params.mirrorAxisP2.x - params.mirrorAxisP1.x, params.mirrorAxisP2.y - params.mirrorAxisP1.y) < 1e-6 &&
           <div className="text-red-300">{t('convert.dup_mirror_degenerate', 'Axis points coincide; cannot mirror')}</div>}
       </>)}
@@ -200,13 +192,8 @@ export function DuplicateDialog() {
         {t('convert.dup_summary', 'Will create {a} × {b} = {n} copies (originals kept, shown in preview)', { a: objs.length, b: params.count, n: result.length })}
       </div>
       {noAnchor && <div className="text-red-300">{t('convert.dup_spinner_no_anchor', 'No selection anchor when only Spinners are selected (Spinner position is fixed)')}</div>}
-      <div className="flex gap-2 pt-1">
-        <DialogButton uiId="apply" textKey="convert.apply" data-conv="apply"
-          onClick={() => { saveParams('duplicate', params); store.applyConversion([], result, allTiming); }}
-          disabled={!result.length}
-          className="px-3 py-1 rounded bg-pink-500 hover:bg-pink-400 disabled:opacity-40 text-white font-bold">Apply</DialogButton>
-        <DialogButton uiId="cancel" textKey="convert.cancel" onClick={() => store.closeConversion()} className="px-3 py-1 rounded bg-white/10 hover:bg-white/20">Cancel</DialogButton>
-      </div>
+      <ConversionActions onApply={() => { saveParams('duplicate', params); store.applyConversion([], result, allTiming); }}
+        disabled={!result.length} />
     </DraggableDialog>
   );
 }

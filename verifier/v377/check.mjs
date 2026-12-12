@@ -53,12 +53,13 @@ section('parser.ts: B4 读入/落盘原样保留 (v387 适配: v377 读入转换
   assert(/!s\.includes\(':'\)/.test(src), '段内类型字母 token 容错跳过 (v387)');
 }
 
-section('sliderPath.ts: B4 渲染恢复 (v387 适配)');
+section('sliderGeometry.ts + sliderPath.ts: B4 渲染恢复 (v387/v645)');
 {
+  const geo = read('src/osu/sliderGeometry.ts');
   const src = read('src/osu/sliderPath.ts');
-  assert(/if \(bSplineDeg !== null\) return bsplineRawPath\(pts, bSplineDeg\);/.test(src), "computeRawPath 'B<n>' 分支 (v387 恢复)");
+  assert(/if \(bSplineDeg !== null\) return bsplineRawPath\(pts, bSplineDeg\);/.test(geo), "computeRawPath 'B<n>' 分支 (v387 恢复)");
   assert(/if \(parseBSplineType\(current\) !== null\) return current;/.test(src), 'resolveSliderCurveType 保持 B4 (v387)');
-  assert(/export function bsplineRawPath\(pts: Vec2\[\], degree = 4\)/.test(src), 'bsplineRawPath 导出 (v387 degree 参数化)');
+  assert(/export function bsplineRawPath\(pts: Vec2\[\], degree = 4\)/.test(geo), 'bsplineRawPath 导出 (v387 degree 参数化)');
   assert(/bspline \? bsplineRawPath\(s\) : SliderPath\.computeRawPath/.test(src), 'computePendingPath 手绘预览 B 样条求值');
 }
 

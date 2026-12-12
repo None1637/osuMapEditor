@@ -37,11 +37,11 @@ section('源码: 菜单/IPC 链路');
   assert(/menuEditorPrefsState: \(s\) => ipcRenderer\.send\("editor-prefs-state", s\)/.test(pl), 'preload 桥接 menuEditorPrefsState');
   const eb = read('src/osu/electronBridge.ts');
   assert(/menuEditorPrefsState\(state: ElectronEditorPrefsState\)/.test(eb), 'bridge 类型 menuEditorPrefsState');
-  assert(/\{ type: 'settings-toggle-editor-pref'; key: 'dragAdjustNumbers' \| 'moveDeadzone2px' \}/.test(eb), 'bridge 命令类型');
+  assert(/\{ type: 'settings-toggle-editor-pref'; key: 'dragAdjustNumbers' \| 'moveDeadzone2px'[^}]*\}/.test(eb), 'bridge 命令类型');
   const em = read('src/osu/electronMenu.ts');
   assert(/case 'settings-toggle-editor-pref': store\.setEditorPref\(cmd\.key, !editorPrefs\[cmd\.key\]\)/.test(em), 'electronMenu 翻转处理');
   const app = read('src/App.tsx');
-  assert(/api\.menuEditorPrefsState\(\{ dragAdjustNumbers: editorPrefs\.dragAdjustNumbers, moveDeadzone2px: editorPrefs\.moveDeadzone2px \}\)/.test(app), 'App 勾选状态上报');
+  assert(/api\.menuEditorPrefsState\(\{ dragAdjustNumbers: editorPrefs\.dragAdjustNumbers, moveDeadzone2px: editorPrefs\.moveDeadzone2px,/.test(app), 'App 勾选状态上报');
 }
 
 section('源码: 快捷键面板通用区移除 + i18n 清理');

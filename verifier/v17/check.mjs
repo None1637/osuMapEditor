@@ -51,7 +51,7 @@ section('transform.ts: 纯函数模块');
 
 section('EditorCanvas.tsx: 框选 + 滑条整体拖拽');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/objectDragApply.ts') + '\n' + readSrc('src/osu/marqueeSelection.ts');
   assert(src.includes('marqueeRef') && src.includes('objectsInRect'), '框选状态与命中测试接入');
   assert(/marqueeRef\.current = \{ x0/.test(src), '空白处按下开始框选');
   assert(src.includes('base: e.shiftKey'), 'Shift 框选追加');

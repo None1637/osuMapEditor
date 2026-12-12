@@ -10,16 +10,16 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 let failures = 0;
 function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); }
 
-const ec = read('src/components/EditorCanvas.tsx');
+const ec = read('src/osu/playfieldView.ts'); // v651: 视图公式独立
 const app = read('src/App.tsx');
 const tl = read('src/components/Timelines.tsx');
 
 // 1. viewTransform: 预留 = 面板行高 + 间隔 (上 93+18=111, 下 82+10=92)
-assert(/const PANEL_TOP_H = 93;/.test(ec) && /const PANEL_BOTTOM_H = 82;/.test(ec), '面板行高常量 (上 93 / 下 82)');
+assert(/layout\?\.height \?\? 92/.test(ec) && /layout\?\.height \?\? 80/.test(ec), '面板默认行高 (92+1=93 / 80+2=82; v527 可配置)');
 assert(/const GAP_TOP = 18, GAP_BOTTOM = 10;/.test(ec), '间隔常量: 上 18px / 下 10px');
-assert(/const RESERVED_TOP = PANEL_TOP_H \+ GAP_TOP;/.test(ec) && /const RESERVED_BOTTOM = PANEL_BOTTOM_H \+ GAP_BOTTOM;/.test(ec), '预留 = 行高 + 间隔');
-assert(/r\.height - RESERVED_TOP - RESERVED_BOTTOM/.test(ec), '可用高度扣除上下预留 (v270 曾变量化, 用户反馈后还原)');
-assert(/oy: RESERVED_TOP \+ \(availH - PH \* scale\) \/ 2/.test(ec), '游玩区垂直位置从预留顶起算 (v270 还原)');
+assert(/reservedTop = \(\) =>/.test(ec) && /reservedBottom = \(\) =>/.test(ec), '预留 = 当前行高 + 间隔');
+assert(/r\.height - rt - rb/.test(ec), '可用高度扣除上下预留 (v270 曾变量化, 用户反馈后还原)');
+assert(/oy: rt \+ \(availH - PH \* scale\) \/ 2/.test(ec), '游玩区垂直位置从预留顶起算 (v270 还原)');
 
 // 2. App: 画布底层 + 浮层列
 assert(/\{tab === 'edit' && \(\s*<div className="absolute inset-0 z-0"><EditorCanvas \/><\/div>\s*\)\}/.test(app), 'EditorCanvas 底层 absolute inset-0 z-0 (edit 页签)');

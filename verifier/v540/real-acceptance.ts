@@ -1,7 +1,7 @@
 // v540: 真实 fixture 验收 — BPM/变速分类与 MP3 时间基准分开断言。
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { detectBpmHypothesis } from '../../src/osu/bpmResearch';
+import { detectBpmHypothesis } from '../research/bpmResearch';
 import { loadRealBuffer, readRedLines, realFixtures, referenceGridError, type RealFixture } from './realFixtures';
 
 let failures = 0;

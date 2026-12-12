@@ -9,7 +9,7 @@ let failures = 0;
 function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); }
 function section(name) { console.log('== ' + name); }
 
-const src = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
+const src = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/osu/editorCommands.ts'), 'utf8');
 
 section('App.tsx: V 键跳转最后物件');
 {
@@ -21,7 +21,7 @@ section('App.tsx: V 键跳转最后物件');
   assert(/store\.beatmap; if \(!bm \|\| bm\.hitObjects\.length === 0\) return;/.test(blk), '无谱面/无物件时不动作');
   assert(/store\.seek\(Math\.max\(\.\.\.bm\.hitObjects\.map\(o => o\.time\)\)\)/.test(blk), 'seek 到最后物件 time (Math.max 不假定有序)');
   // 输入框/面板守卫在该键之前已存在 (回归确认)
-  const guardIdx = src.indexOf("if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;");
+  const guardIdx = src.indexOf("if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {");
   assert(guardIdx > 0 && guardIdx < vIdx, '输入框聚焦守卫在 V 处理之前');
   const modalGuard = src.indexOf('if (showLibrary || showSkin || testPlay) return;'); // v287: 门控并入 testPlay
   assert(modalGuard > 0 && modalGuard < vIdx, '曲库/皮肤面板打开守卫在 V 处理之前');

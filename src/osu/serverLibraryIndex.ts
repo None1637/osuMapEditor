@@ -1,7 +1,7 @@
 // v575/v576: exe 服务器曲库快速索引 — 分页 manifest + 每 16 文件一批, 不再逐目录/逐文件 HTTP
 import { difficultyFromFileName, parseIndexEntry, type LibraryIndexEntry } from './libraryIndex';
 import { fetchServerFileTreePage, readServerFileBatch, serverDir, type ServerFileManifestEntry } from './serverFs';
-import type { FsDirLike } from './library';
+import type { FsDirLike } from './fsTypes'; // v644: 服务器索引只依赖结构类型
 
 const SERVER_READ_BATCH = 16;
 

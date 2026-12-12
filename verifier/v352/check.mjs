@@ -17,7 +17,7 @@ const read = (rel) => readFileSync(path.join(root, rel), 'utf8');
 
 section('A: 源码形态');
 {
-  const ec = read('src/components/EditorCanvas.tsx');
+  const ec = read('src/components/EditorCanvas.tsx') + '\n' + read('src/osu/objectDragApply.ts');
   const clampBlk = ec.match(/v352: 钳制点集收窄[\s\S]*?yLo <= yHi\) dy = Math\.max/)?.[0] ?? '';
   assert(!!clampBlk, '拖拽限界块存在 (v352 语义)');
   assert(!clampBlk.includes('orig.curve'), '钳制点集不含控制点 (只头+尾)');

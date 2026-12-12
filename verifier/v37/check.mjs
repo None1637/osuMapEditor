@@ -49,10 +49,10 @@ section('SplitDialog/Inspector/App: 接线');
 {
   const dlg = readSrc('src/components/convert/SplitDialog.tsx');
   assert(dlg.includes("loadParams('split'") && dlg.includes("saveParams('split'"), '参数加载/保存 (key split)');
-  assert(dlg.includes('store.setConversionPreview') && dlg.includes('store.applyConversion'), '预览/应用接线');
+  assert(dlg.includes('useConversionPreview') && dlg.includes('store.applyConversion'), '预览/应用接线 (v657)');
   assert(dlg.includes('testid="count"') && dlg.includes('testid="time-gap"') && dlg.includes('testid="dist-gap"'), '参数控件 testid');
   const insp = readSrc('src/components/Inspector.tsx');
-  assert(insp.includes("store.openConversion('split')") && insp.includes('data-conv-open="split"'), 'Inspector 拆分滑条按钮');
+  assert(insp.includes("executeEditorCommand('split')") && insp.includes('data-conv-open="split"'), 'Inspector 拆分滑条按钮 (v646)');
   const app = readSrc('src/App.tsx');
   assert(app.includes("store.conversionDialog === 'split'") && app.includes('<SplitDialog'), 'App 挂载 SplitDialog');
 }

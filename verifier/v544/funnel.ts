@@ -1,8 +1,8 @@
 // v544: 开发集候选漏斗；区分未生成、三连音过滤和 RMS 复核，不改阈值、不使用第二组调参。
 import fs from 'node:fs';
 import path from 'node:path';
-import { detectBpmHypothesis, variableTempoEvidence, type LocalTempoPoint, type VariableTempoEvidence } from '../../src/osu/bpmResearch';
-import { inspectVariableEvidence } from '../../src/osu/bpmVariableVerifier';
+import { detectBpmHypothesis, variableTempoEvidence, type LocalTempoPoint, type VariableTempoEvidence } from '../research/bpmResearch';
+import { inspectVariableEvidence } from '../research/bpmVariableVerifier';
 import type { AudioBufferLike } from '../../src/osu/waveformData';
 
 interface RedLine { time: number; beatLength: number; bpm: number; durationMs: number }

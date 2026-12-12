@@ -29,7 +29,7 @@ await import('file://' + out);
 fs.unlinkSync(out);
 
 const ns = read('src/osu/nodeSelection.ts');
-const ec = read('src/components/EditorCanvas.tsx');
+const ec = read('src/components/EditorCanvas.tsx') + '\n' + read('src/osu/playfieldView.ts');
 
 section('nodeSelection.ts: anchorHitRadius 共享函数');
 {
@@ -49,7 +49,7 @@ section('nodeSelection.ts: nearestNode 按节点各自半径');
 section('EditorCanvas.tsx: k 换算 + nearestCtrlPoint');
 {
   assert(/const devicePxPerOsu = \(\) => \{[\s\S]{0,200}?canvasRef\.current/.test(ec), 'devicePxPerOsu helper 存在');
-  assert(/\(c\.width \/ r\.width\) \* playfieldTransform\(r\)\.scale/.test(ec), 'k = backing/布局宽 × playfield scale (与渲染主变换同公式)');
+  assert(/c\.width \/ r\.width\) \* playfieldTransform\(r/.test(ec), 'k = backing/布局宽 × playfield scale (与渲染主变换同公式)');
   assert(/const nearestCtrlPoint = \(ctrl[^)]*, devicePx: number\): number/.test(ec), 'nearestCtrlPoint 新签名');
   assert(/d <= anchorHitRadius\(i === 0, devicePx\) && \(best < 0 \|\| d < bestD\)/.test(ec), 'nearestCtrlPoint 逐点半径 + 严格 <');
   assert(!/maxDist = 10/.test(ec), '旧 maxDist = 10 移除');

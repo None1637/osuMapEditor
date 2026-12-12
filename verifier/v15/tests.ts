@@ -62,12 +62,12 @@ assert(inferSegmentType(7) === 'B', '7点 -> B');
   assert(r.curveType === 'B', '有红点(含末尾) curveType=B');
 }
 
-// ---- cursor 幻影点: 预览含 cursor, 导出 (finishSlider) 不含 ----
+// ---- cursor 幻影点: v362 起预览长度与控制点都含 cursor；落盘 finishSlider 传 null 不含 ----
 {
   const pend = [P(0, 0)];
   const withCursor = computePendingPath(pend, { x: 120, y: 0 });
   near(withCursor.length, 120, 1, '幻影点参与预览长度');
-  assert(withCursor.controlPoints.length === 1, '幻影点不进 controlPoints');
+  assert(withCursor.controlPoints.length === 2, 'v362: 幻影点进入预览 controlPoints');
   const noCursor = computePendingPath(pend, null);
   assert(noCursor.length === 0 && noCursor.raw.length === 0, '单点无 cursor 无路径');
   // 贴近末点的 cursor 不产生幻影点 (防抖)

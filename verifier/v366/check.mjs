@@ -31,7 +31,8 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 section('源码: placementLength/pendingSliderTimeline 基准时间 = 落盘时刻 (吸附+取整)');
 {
   const sp = read('src/osu/sliderPath.ts');
-  assert(/export function placementLength\([\s\S]{0,300}?const t = Math\.round\(snapPlacementTime\(points, currentTime, beatSnap\)\);/.test(sp),
+  const placement = sp.match(/export function placementLength\([\s\S]*?\n\}/)?.[0] ?? ''; // v645: 后续注释增多，改按完整函数提取
+  assert(/const t = Math\.round\(snapPlacementTime\(points, currentTime, beatSnap\)\);/.test(placement),
     'placementLength 内部先吸附+取整基准时间 (= 落盘 o.time 同公式)');
   assert(/const t = Math\.round\(snapPlacementTime\(points, currentTime, beatSnap\)\);\s+const \{ red \} = timingAt\(points, t\);\s+const vel = sliderVelocityAt\(points, t, sliderMultiplier\);/.test(sp),
     'placementLength 的 timing/vel 以吸附后时刻 t 为准');

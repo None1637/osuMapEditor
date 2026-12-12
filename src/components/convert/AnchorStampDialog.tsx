@@ -2,9 +2,11 @@
 //   本文件只管规则参数面板 + 预览/应用接线)。
 // 主滑条在开窗时固定 (mainId) — 之后用户可在游玩区改选其他滑条用于「捕获」模板, 不像 SymSlider 那样跟踪选区。
 // v519: 子滑条在窗口内直接编辑; 捕获只覆盖模板快照, params 变化 → 重算 → 预览实时更新。
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { store, useEditor } from '@/osu/store';
 import { DialogButton, DraggableDialog, DraftNum, loadParams, saveParams, useSaveParamsOnClose } from '../DraggableDialog';
+import { ConversionActions } from './ConversionControls';
+import { useConversionPreview } from './useConversionPreview';
 import { UiAutoControl, UiAutoIcon, UiAutoText } from '../uiLayout/UiControl'; // v533
 import {
   captureTemplate, computeAnchorStamp, DEFAULT_ANCHOR_STAMP_PARAMS, newRule, normalizeAnchorStampParams,
@@ -68,12 +70,9 @@ export function AnchorStampDialog() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [bm, main, params, sig],
   );
-  useEffect(() => {
-    store.setConversionPreview(main && result?.object
-      ? { hideIds: [main.id], objects: [result.object], timingPoints: result.svLines }
-      : null);
-    return () => store.setConversionPreview(null);
-  }, [result, main]);
+  useConversionPreview(main && result?.object
+    ? { hideIds: [main.id], objects: [result.object], timingPoints: result.svLines }
+    : null, [result, main]);
 
   if (!bm) return null;
   const upd = (patch: Partial<AnchorStampParams>) => setParams(p => ({ ...p, ...patch }));
@@ -163,17 +162,11 @@ export function AnchorStampDialog() {
         <div className="text-white/40">{t('convert.stamp_summary', 'Will insert {n} template(s) (preview shown in playfield)', { n: result.stamps })}</div>
       )}
       {result?.warnings.map((w, i) => <div key={i} className="text-amber-300/90">{w}</div>)}
-      <div className="flex gap-2 pt-1">
-        <DialogButton uiId="apply" textKey="convert.apply" data-conv="apply"
-          onClick={() => {
-            if (!main || !result?.object) return;
-            saveParams('anchorStamp', params);
-            store.applyConversion([main.id], [result.object], [], result.applyTiming);
-          }}
-          disabled={!main || !result?.object}
-          className="px-3 py-1 rounded bg-pink-500 hover:bg-pink-400 disabled:opacity-40 text-white font-bold">Apply</DialogButton>
-        <DialogButton uiId="cancel" textKey="convert.cancel" onClick={() => store.closeConversion()} className="px-3 py-1 rounded bg-white/10 hover:bg-white/20">Cancel</DialogButton>
-      </div>
+      <ConversionActions onApply={() => {
+        if (!main || !result?.object) return;
+        saveParams('anchorStamp', params);
+        store.applyConversion([main.id], [result.object], [], result.applyTiming);
+      }} disabled={!main || !result?.object} />
     </DraggableDialog>
   );
 }

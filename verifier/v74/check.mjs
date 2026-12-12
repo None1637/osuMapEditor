@@ -22,12 +22,13 @@ function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 await import('file://' + out);
 fs.unlinkSync(out);
 
-section("sliderPath.ts: B 样条路径 + 类型解析 + 预览 (v387 适配: 'B4' 恢复一等 curveType)");
+section("sliderGeometry.ts + sliderPath.ts: B 样条路径 + 类型解析 + 预览");
 {
+  const geo = readSrc('src/osu/sliderGeometry.ts'); // v645: 纯几何实现独立
   const src = readSrc('src/osu/sliderPath.ts');
-  assert(/if \(bSplineDeg !== null\) return bsplineRawPath\(pts, bSplineDeg\);/.test(src), "computeRawPath 'B<n>' 分支 (v387: B4 渲染恢复)");
-  assert(/export function bsplineRawPath\(pts: Vec2\[\], degree = 4\)/.test(src), 'bsplineRawPath 导出 (v387: degree 参数化)');
-  assert(/bSplineToPiecewiseLinear\(segment, degree\)/.test(src), 'bsplineRawPath 逐段按 degree 求值');
+  assert(/if \(bSplineDeg !== null\) return bsplineRawPath\(pts, bSplineDeg\);/.test(geo), "computeRawPath 'B<n>' 分支 (v387: B4 渲染恢复)");
+  assert(/export function bsplineRawPath\(pts: Vec2\[\], degree = 4\)/.test(geo), 'bsplineRawPath 导出 (v387: degree 参数化)');
+  assert(/bSplineToPiecewiseLinear\(segment, degree\)/.test(geo), 'bsplineRawPath 逐段按 degree 求值');
   assert(/if \(parseBSplineType\(current\) !== null\) return current;/.test(src), 'resolveSliderCurveType 保持 B4 (v387)');
   assert(/p\.bspline/.test(src) && /bspline \? bsplineRawPath\(s\) : SliderPath\.computeRawPath\(inferSegmentType/.test(src), 'computePendingPath bspline 标记 => B 样条直接求值');
 }

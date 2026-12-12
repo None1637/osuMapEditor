@@ -29,7 +29,7 @@ section('源码: sinc 重采样引擎接入');
 {
   const st = read('src/osu/store.ts');
   assert(/rateAdjustPitch:\s*boolean\s*=\s*false/.test(st), '编辑器慢放默认不变调 (v385 语义修正: lazer 编辑器 Tempo)')
-  assert(st.includes("import { createRateNode, type RateNode } from './clock/rateWorklet';"), 'store 引入 rateWorklet');
+  assert(st.includes("from './clock/TempoRateNodes';"), 'v650: store 接入独立 tempo/rate 节点模块');
   assert(/private ensureRateNode\(\)/.test(st), 'ensureRateNode (幂等异步加载+PCM 移交)');
   assert(st.includes('this.playbackRate !== 1 && this.rateAdjustPitch && this.rateNode'), 'play() 变调支路走 sinc 引擎');
   assert(st.includes('this.playbackRate !== 1 && !this.rateAdjustPitch && this.tempoNode'), 'signalsmith 不变调支路保留 (备选)');

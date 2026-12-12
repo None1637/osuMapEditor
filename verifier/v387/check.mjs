@@ -40,12 +40,13 @@ section('parser.ts: B4 读入保留 + 序列化原样 (v377 转换已撤销)');
   assert(/base\.curveType = curve\[0\];/.test(src), 'curveType = 首 token 原样');
 }
 
-section('sliderPath.ts: B4 一等类型');
+section('sliderGeometry.ts + sliderPath.ts: B4 一等类型');
 {
+  const geo = read('src/osu/sliderGeometry.ts'); // v645: 纯几何实现独立
   const src = read('src/osu/sliderPath.ts');
-  assert(/export function parseBSplineType\(/.test(src) && /\/\^B\(\\d\+\)\$\//.test(src), 'parseBSplineType 导出');
-  assert(/if \(bSplineDeg !== null\) return bsplineRawPath\(pts, bSplineDeg\);/.test(src), 'computeRawPath B<n> 分支');
-  assert(/export function bsplineRawPath\(pts: Vec2\[\], degree = 4\)/.test(src), 'bsplineRawPath degree 参数化');
+  assert(/export function parseBSplineType\(/.test(geo) && /\/\^B\(\\d\+\)\$\//.test(geo), 'parseBSplineType 导出');
+  assert(/if \(bSplineDeg !== null\) return bsplineRawPath\(pts, bSplineDeg\);/.test(geo), 'computeRawPath B<n> 分支');
+  assert(/export function bsplineRawPath\(pts: Vec2\[\], degree = 4\)/.test(geo), 'bsplineRawPath degree 参数化');
   assert(/if \(parseBSplineType\(current\) !== null\) return current;/.test(src), 'resolveSliderCurveType 保持 B4');
 }
 
@@ -79,7 +80,7 @@ section('UI: 警告条 + 菜单 + Inspector');
   const bridge = read('src/osu/electronBridge.ts');
   assert(/'compose-convert-b4'/.test(bridge), 'electronBridge 命令类型');
   const emenu = read('src/osu/electronMenu.ts');
-  assert(/case 'compose-convert-b4': store\.convertAllBSplineSliders\(\); return;/.test(emenu), 'electronMenu 分发');
+  assert(/'compose-convert-b4': 'convert-all-b4'/.test(emenu), 'electronMenu 映射到共享 B4 转换命令');
   const insp = read('src/components/Inspector.tsx');
   assert(/bSplineOption/.test(insp) && /inspector\.curve_bspline/.test(insp), 'Inspector 下拉 B4 选项 + 内联提示');
 }

@@ -16,17 +16,17 @@
     "offset": "not evaluated"
   },
   "algorithm": {
-    "src/osu/bpmResearch.ts": {
-      "sha256": "bca4fbaebad1b69d90a9c78de123e3884c8837849caa28095a3de17683fd19bf",
-      "bytes": 9806
+    "verifier/research/bpmResearch.ts": {
+      "sha256": "c02cb9a9a89ca065f3a8d3e1f57f43c07f6a0782e623b861c4124c7e953844a7",
+      "bytes": 10304
     },
     "src/osu/bpmDetect.ts": {
-      "sha256": "65a2220b622c958c814f557fb8c183b2a276e80303b2541efc6294c485a9d626",
-      "bytes": 35605
+      "sha256": "fa0ef4590f151749cc693665a9b6b43d2497269a336822e1387a5f9a4ae2f8e3",
+      "bytes": 35776
     },
-    "src/osu/bpmVariableVerifier.ts": {
-      "sha256": "c45323fcb547bd21e198e3ff049a637cf8a43a1f0cb12edef899dfc68bb09c20",
-      "bytes": 3852
+    "verifier/research/bpmVariableVerifier.ts": {
+      "sha256": "35f56cd35270e688c56af1e799adccaf1a51175147ad034e9f02f1ba4be0e610",
+      "bytes": 5108
     },
     "src/osu/fft.ts": {
       "sha256": "26a3a04d65017084f484a7b0bcf795ffd43743576ae6d2088a3292b64c5fc029",

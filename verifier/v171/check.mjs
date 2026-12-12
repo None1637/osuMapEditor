@@ -20,7 +20,7 @@ section('EditorCanvas.tsx: hitTest 已选优先');
   // 两处调用点 (mousedown 拖动/选中 + 右键删除) 共用 hitTest, 一处修复全生效
   // (v326: v319/v324 的 Ctrl+点击插点不再走 hitTest — stable 语义点击任何位置都插点, 无命中门槛)
   const calls = src.match(/hitTest\(p\.x, p\.y\)/g) ?? [];
-  assert(calls.length === 2, `hitTest 两处调用点共用 (实际 ${calls.length})`);
+  assert(calls.length === 3, `hitTest 三处调用点共用 (objectPress/右键/未选节点分支, 实际 ${calls.length})`);
 }
 
 console.log(failures ? `\nV171 FAILED: ${failures}` : '\nV171 ALL PASSED');

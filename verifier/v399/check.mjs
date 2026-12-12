@@ -29,12 +29,12 @@ section('store.ts: 预览缓存回收');
   assert(/v399/.test(src), 'v399 版本注释');
 }
 
-section('renderer/sliderPath: 缓存按 id 键控 (根因前提)');
+section('renderer/sliderPath: 缓存按物件弱引用 (v655)');
 {
   const sp = readSrc('src/osu/sliderPath.ts');
   const rd = readSrc('src/osu/renderer.ts');
-  assert(/pathCache/.test(sp), 'sliderPath.ts 存在 pathCache');
-  assert(/bodyCache|outlineCache/.test(rd), 'renderer.ts 存在滑条身/描边贴图缓存');
+  assert(sp.includes('new WeakMap<HitObject, SliderPath>()'), 'sliderPath.ts 按物件身份缓存，不再按数字 ID 复用旧几何');
+  assert(rd.includes('new WeakMap<HitObject, { sprite: SliderBodySprite; key: string }>()'), 'renderer.ts 滑条身/描边贴图按物件弱引用缓存');
 }
 
 if (failures) { console.error(`V399 FAILED (${failures})`); process.exit(1); }

@@ -27,7 +27,7 @@ const tl = readSrc('src/components/Timelines.tsx');
 
 section('a) 复制文本 = lazer "mm:ss:fff (combo号) - " (v335b 纠正: 核对 lazer 源码 ComposeScreen.Copy)');
 {
-  const copy = store.match(/copy\(\) \{[\s\S]{0,1600}?\n  \}/);
+  const copy = store.match(/copy\(\) \{[\s\S]{0,4000}?\n  \}/);
   assert(!!copy, 'copy() 存在');
   assert(!!copy && /\$\{stableTimestamp\(sorted\[0\]\.time\)\} \(\$\{nums\.join\(','\)\}\) - /.test(copy[0]), 'lazer 格式: 时间戳 + (combo号) + " - "');
   assert(!!copy && /combos\.get\(o\.id\)\?\.index \?\? 1/.test(copy[0]), 'combo 号 = computeCombos index (= lazer IndexInCurrentCombo+1)');

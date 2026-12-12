@@ -24,12 +24,13 @@ assert(/addEventListener\('resize', bump\)/.test(uz) && /addEventListener\('scro
 assert(/now - hit\.t < 2000/.test(uz), 'uiZoom: 2s TTL 兜底');
 
 const st = fs.readFileSync(path.join(root, 'src/osu/store.ts'), 'utf8');
-assert(/commitDragFrame\(\) \{ this\.version\+\+; this\.listeners\.forEach/.test(st), 'store: commitDragFrame 轻量提交 (只 bump version)');
-assert(/v264: 拖拽逐帧提交/.test(st), 'store: commitDragFrame 注释');
+const nt = fs.readFileSync(path.join(root, 'src/osu/editorNotifier.ts'), 'utf8'); // v648: 通知实现下移
+assert(/commitDragFrame\(\) \{ this\.version\+\+; this\.listeners\.forEach/.test(nt) && st.includes('commitDragFrame() { this.notifier.commitDragFrame(); }'), 'store: commitDragFrame 轻量提交 (只 bump version)');
+assert(/v264: 拖拽逐帧/.test(st), 'store: commitDragFrame 语义注释');
 
 const ec = fs.readFileSync(path.join(root, 'src/components/EditorCanvas.tsx'), 'utf8');
 assert(/const applyNodesMoveDrag = \(cp: Pt\)/.test(ec) && /const applyNodeDrag = \(p: Pt\)/.test(ec), 'apply 函数抽出');
-assert((ec.match(/store\.commitDragFrame\(\); \/\/ v264/g) ?? []).length === 2, '两个节点拖动路径走 commitDragFrame');
+assert((ec.match(/commitDragFrame: \(\) => store\.commitDragFrame\(\)/g) ?? []).length === 2, '两个节点拖动路径走 commitDragFrame (v653 环境注入)');
 assert(/nmd\.pending = \{ x: cp\.x, y: cp\.y \}/.test(ec) && /nd\.pending = \{ x: cp\.x, y: cp\.y \}/.test(ec), 'mousemove 只记 pending');
 assert(/if \(nmd0\?\.pending\) \{ const q = nmd0\.pending; nmd0\.pending = null; applyNodesMoveDrag\(q\); \}/.test(ec), '帧循环应用 nodesMoveDrag pending');
 assert(/if \(nd0\?\.pending\) \{ const q = nd0\.pending; nd0\.pending = null; applyNodeDrag\(q\); \}/.test(ec), '帧循环应用 nodeDrag pending');

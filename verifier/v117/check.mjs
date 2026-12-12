@@ -50,8 +50,8 @@ assert((cv.match(/if \(store\.nodeSelectionCount\) \{\s*const orig = snapshotNod
 // EditorCanvas: mousemove 三分支
 assert(/applyNodeRotateUpdate\(cp, e\.shiftKey\)/.test(cv), 'mousemove: 节点旋转拖拽');
 assert(/applyNodeScaleUpdate\(cp, e\.shiftKey, e\.altKey\)/.test(cv), 'mousemove: 节点缩放拖拽');
-assert(/store\.setSelectedNodes\(\[\.\.\.nmq\.base, \.\.\.keepNodes, \.\.\.inRect\]\)/.test(cv), 'mousemove: 节点框选实时更新 (v277 适配: 保留不可见滑条的已选节点; v317: 加选分支, 减选走 subtract)');
-assert(/transformNodesFromSnapshot\(bm, nmd\.orig, pt => \(\{ x: pt\.x \+ dx, y: pt\.y \+ dy \}\)\)/.test(cv), 'mousemove: 节点整体平移');
+assert(read('src/osu/marqueeSelection.ts').includes('env.setSelectedNodes([...node.base, ...keepNodes, ...inRect])'), 'v654: 节点框选实时更新 (保留不可见已选节点; subtract 分支独立)');
+assert(read('src/osu/nodeDragApply.ts').includes('transformNodesFromSnapshot(bm, nmd.orig, pt => ({ x: pt.x + dx, y: pt.y + dy }))'), 'v653: 节点整体平移');
 
 // EditorCanvas: 收尾 (canvas mouseup + window mouseup)
 assert((cv.match(/if \(nodeScaleDragRef\.current\.moved\) store\.commitDrag\(\); else store\.cancelDragNoop\(\);/g) || []).length === 2, 'nodeScaleDrag 收尾 x2 (canvas + window)');
@@ -59,7 +59,7 @@ assert((cv.match(/if \(nodeRotateDragRef\.current\.moved\) store\.commitDrag\(\)
 assert(/if \(nmd\.moved\) store\.commitDrag\(\); else store\.cancelDragNoop\(\);/.test(cv), 'nodesMoveDrag 收尾 (未拖动弹空快照)'); // v264 适配: 落点补齐后取局部 nmd
 
 // EditorCanvas: 渲染 (高亮环 / 框选矩形 / 提示)
-assert(/if \(store\.nodeSelectionCount\) \{\s*const offs = getStackOffsets\(bm\);\s*const rr = 10 \/ scale;/.test(cv), '渲染: 选中节点黄环');
+assert(/if \(store\.nodeSelectionCount\) \{[\s\S]{0,200}const rr = 10 \/ uiZoom\(\) \/ scale;/.test(cv), '渲染: 选中节点黄环');
 assert(/const nmq = nodeMarqueeRef\.current;[\s\S]{0,400}rgba\(242,181,68,0\.9\)/.test(cv), '渲染: 节点框选黄色矩形');
 // v234: 画布内提示已移除, 移至右侧栏 Inspector HintsBlock (原 63/64 行断言改写)
 assert(!cv.includes("fillText('滑条节点控制"), '渲染: 画布不再绘制节点控制提示 (v234 移至右侧栏)');

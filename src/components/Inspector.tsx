@@ -3,7 +3,7 @@ import { RotateCcw, RotateCw, FlipHorizontal2, FlipVertical2 } from 'lucide-reac
 import { store, useEditor, type TransformOrigin } from '@/osu/store';
 import { invalidatePath } from '@/osu/renderer';
 import { parseHitSample, hitSampleFilename } from '@/osu/clock/hitSounds';
-import { computeMerge } from '@/osu/convert/merge';
+import { executeEditorCommand } from '@/osu/editorCommands'; // v646: 与快捷键/菜单共享命令门控
 import { sliderToBezierSegments, segmentsToPoints } from '@/osu/convert/bezierPath';
 import { genId, type HitObject } from '@/osu/parser';
 import { parseBSplineType } from '@/osu/sliderPath'; // v387: B<n> (B 样条) curveType 识别
@@ -225,7 +225,7 @@ export function Inspector() {
     return (
       <>
         {sliders.length > 0 && (
-          <UiControl id="inspector.stream"><Btn data-conv-open="stream" onClick={() => store.openConversion('stream')} title={t('inspector.stream_tip', 'Convert sliders to a circle stream ({key})', { key: hotkeyLabel('stream') })}>
+          <UiControl id="inspector.stream"><Btn data-conv-open="stream" onClick={() => executeEditorCommand('stream')} title={t('inspector.stream_tip', 'Convert sliders to a circle stream ({key})', { key: hotkeyLabel('stream') })}>
             <UiText id="inspector.stream" textKey="inspector.sliders_to_stream" vars={{ n: sliders.length }}>Sliders to Stream ({'{n}'})</UiText>
           </Btn></UiControl>
         )}
@@ -253,10 +253,7 @@ export function Inspector() {
   if (sel.length !== 1) {
     const selSliders = sel.filter(o => o.type === 'slider');
     // F3: 合并为滑条 — 无参数不弹窗, 点击直接应用 (一次 undo); 不满足条件 (重合/<2) 时 computeMerge 返回 null 不动作
-    const onMerge = () => {
-      const slider = computeMerge(bm, sel, store.beatSnap);
-      if (slider) store.applyConversion(sel.map(o => o.id), [slider]);
-    };
+    const onMerge = () => executeEditorCommand('merge'); // v646: 与 compose-merge 菜单共用门槛与 computeMerge 调用
     return (
       <div className="p-3 text-xs text-white/50 space-y-3">
         <div>{sel.length > 1 ? t('inspector.selected_n', '{n} objects selected', { n: sel.length }) : t('inspector.no_selection', 'No object selected')}</div>
@@ -284,10 +281,10 @@ export function Inspector() {
         <div className="space-y-1.5 border-t border-white/10 pt-2">
           <div className="font-bold text-white/60">{t('inspector.generate_title', 'Generate')}</div>
           <div className="flex flex-col gap-1">
-            <UiControl id="inspector.polygon"><Btn data-conv-open="polygon" onClick={() => store.openConversion('polygon')} title={t('inspector.polygon_tip', 'Generate a polygon of circles ({key})', { key: hotkeyLabel('polygon') })}>
+            <UiControl id="inspector.polygon"><Btn data-conv-open="polygon" onClick={() => executeEditorCommand('polygon')} title={t('inspector.polygon_tip', 'Generate a polygon of circles ({key})', { key: hotkeyLabel('polygon') })}>
               <UiText id="inspector.polygon" textKey="inspector.polygon_generate">Polygon Generator</UiText>
             </Btn></UiControl>
-            <UiControl id="inspector.duplicate"><Btn data-conv-open="duplicate" onClick={() => store.openConversion('duplicate')}
+            <UiControl id="inspector.duplicate"><Btn data-conv-open="duplicate" onClick={() => executeEditorCommand('duplicate')}
               disabled={!sel.length}>
               <UiText id="inspector.duplicate" textKey={sel.length ? 'inspector.duplicate_count' : 'inspector.duplicate'} vars={{ n: sel.length }}>{sel.length ? 'Duplicate ({n})' : 'Duplicate'}</UiText>
             </Btn></UiControl>
@@ -352,15 +349,15 @@ export function Inspector() {
         <div className="space-y-1.5 border-t border-white/10 pt-2">
           <div className="font-bold text-white/60">{t('inspector.convert_title', 'Convert')}</div>
           <div className="flex flex-col gap-1">
-            <UiControl id="inspector.split"><Btn data-conv-open="split" onClick={() => store.openConversion('split')}>
+            <UiControl id="inspector.split"><Btn data-conv-open="split" onClick={() => executeEditorCommand('split')}>
               <UiText id="inspector.split" textKey="inspector.split_slider">Split Slider (Equal Time)</UiText>
             </Btn></UiControl>
             {/* v236: 对称滑条 (轴/中心对称, 旋转/平移 n 次, 可拼头尾) */}
-            <UiControl id="inspector.symmetric"><Btn data-conv-open="symSlider" onClick={() => store.openConversion('symSlider')}>
+            <UiControl id="inspector.symmetric"><Btn data-conv-open="symSlider" onClick={() => executeEditorCommand('sym-slider')}>
               <UiText id="inspector.symmetric" textKey="inspector.symmetric_slider">Symmetric Slider</UiText>
             </Btn></UiControl>
             {/* v486: 批量插入锚点 (弹簧滑条 — 沿主滑条按节拍间隔盖章子滑条模板) */}
-            <UiControl id="inspector.anchor-stamp"><Btn data-conv-open="anchorStamp" onClick={() => store.openConversion('anchorStamp')}>
+            <UiControl id="inspector.anchor-stamp"><Btn data-conv-open="anchorStamp" onClick={() => executeEditorCommand('anchor-stamp')}>
               <UiText id="inspector.anchor-stamp" textKey="inspector.anchor_stamp">Insert Anchors (Spring)</UiText>
             </Btn></UiControl>
             {/* v409: 在选中锚点处分割 (节点选区存在时显示; 缝点双侧各一份, 时间顺序衔接) */}
@@ -380,10 +377,10 @@ export function Inspector() {
       <div className="space-y-1.5 border-t border-white/10 pt-2">
         <div className="font-bold text-white/60">{t('inspector.generate_title', 'Generate')}</div>
         <div className="flex flex-col gap-1">
-          <UiControl id="inspector.polygon"><Btn data-conv-open="polygon" onClick={() => store.openConversion('polygon')} title={t('inspector.polygon_tip', 'Generate a polygon of circles ({key})', { key: hotkeyLabel('polygon') })}>
+          <UiControl id="inspector.polygon"><Btn data-conv-open="polygon" onClick={() => executeEditorCommand('polygon')} title={t('inspector.polygon_tip', 'Generate a polygon of circles ({key})', { key: hotkeyLabel('polygon') })}>
             <UiText id="inspector.polygon" textKey="inspector.polygon_generate">Polygon Generator</UiText>
           </Btn></UiControl>
-          <UiControl id="inspector.duplicate"><Btn data-conv-open="duplicate" onClick={() => store.openConversion('duplicate')}>
+          <UiControl id="inspector.duplicate"><Btn data-conv-open="duplicate" onClick={() => executeEditorCommand('duplicate')}>
             <UiText id="inspector.duplicate" textKey="inspector.duplicate_count" vars={{ n: 1 }}>Duplicate ({'{n}'})</UiText>
           </Btn></UiControl>
         </div>

@@ -6,7 +6,7 @@
 // IndexedDB 持久化在 library.ts (DB_VERSION 3, store 'libraryIndex', key=rootName)
 import { parseOsu } from './parser';
 import { computeStarRating } from './starRating';
-import type { FsDirLike, FsFileLike } from './library'; // type-only: 避免拉入 renderer 依赖链
+import type { FsDirLike, FsFileLike } from './fsTypes'; // v644: 索引层不依赖曲库或 renderer
 import { tNow } from '@/i18n'; // v346: 多语言
 
 export interface LibraryIndexEntry {

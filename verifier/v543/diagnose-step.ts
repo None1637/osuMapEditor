@@ -1,6 +1,6 @@
 // v543: 诊断带 offbeat 的 128→173 阶跃，检查候选与独立 RMS 分数。
-import { detectBpmHypothesis, variableTempoEvidence } from '../../src/osu/bpmResearch';
-import { verifyVariableEvidence } from '../../src/osu/bpmVariableVerifier';
+import { detectBpmHypothesis, variableTempoEvidence } from '../research/bpmResearch';
+import { verifyVariableEvidence } from '../research/bpmVariableVerifier';
 import type { AudioBufferLike } from '../../src/osu/waveformData';
 
 function synth(beats: number[]): AudioBufferLike {

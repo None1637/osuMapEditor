@@ -2,7 +2,7 @@
 // v380 适配: 取整规则统一回 round (与所有放置入口一致, 修复「粘贴物件偏差 1ms」) — 本验证器的 floor
 //   断言改为 round 断言; 行为语义以 v380 为准 (粘贴落点 = 点击放置落点)。
 // 运行: node verifier/v196/check.mjs
-import { buildSync } from 'esbuild';
+import { build } from 'esbuild';
 import { fileURLToPath } from 'url';
 import path from 'path';
 import fs from 'fs';
@@ -10,10 +10,17 @@ import fs from 'fs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const out = path.join(root, 'verifier/v196/_bundle.mjs');
 
-buildSync({
+await build({
   entryPoints: [path.join(root, 'verifier/v196/tests.ts')],
   bundle: true, format: 'esm', platform: 'node', outfile: out,
   alias: { '@': path.join(root, 'src') },
+  plugins: [{
+    name: 'raw-text',
+    setup(build) {
+      build.onResolve({ filter: /\?raw$/ }, args => ({ path: path.resolve(args.resolveDir, args.path), namespace: 'raw-text' }));
+      build.onLoad({ filter: /.*/, namespace: 'raw-text' }, args => ({ contents: fs.readFileSync(args.path.replace(/\?raw$/, ''), 'utf8'), loader: 'text' }));
+    },
+  }],
 });
 
 let failures = 0;

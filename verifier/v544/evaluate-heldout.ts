@@ -1,7 +1,7 @@
 // v544: 第二组只验收，不按其结果回调阈值；复用 v543 冻结音频与谱面副本。
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { detectBpmHypothesis } from '../../src/osu/bpmResearch';
+import { detectBpmHypothesis } from '../research/bpmResearch';
 import { extractConstantTempo } from '../../src/osu/bpmDetect';
 import type { AudioBufferLike } from '../../src/osu/waveformData';
 

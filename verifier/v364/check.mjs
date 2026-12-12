@@ -222,13 +222,13 @@ section('CDP: 吸附网格扫描 / 交互预览=落盘 / freehand / distanceLock
       const sub = snap.placementLength(store.beatmap.timingPoints, T, sm, 272, true, 1, 4);
       // spacing=1.0: 2400px ≈ 17.1 tick → 17 tick = 2380 (≠ 整拍 2240)
       const over = snap.placementLength(store.beatmap.timingPoints, T, sm, 2400, true, 1, 4);
-      // spacing=1.5: 2400px / (140×1.5=210) ≈ 11.4 步 → 11 步 = 2310
+      // v610: spacing 不乘进步长，spacing=1.5 与 1.0 完全同网格 → 17 tick = 2380
       const over15 = snap.placementLength(store.beatmap.timingPoints, T, sm, 2400, true, 1.5, 4);
       return { sub, over, over15, tickPx };
     })()`);
     assert(rD.sub === 140, `D: distanceLock spacing=1.0 亚拍几何 → 1 细分 tick (${rD.sub} = 140, v365: 不再钳几何/吸整拍)`);
     assert(rD.over === 2380, `D: distanceLock spacing=1.0 超拍几何 → 17 tick (${rD.over} = 2380, ≠ 整拍 2240)`);
-    assert(rD.over15 === 2310, `D: distanceLock spacing=1.5 → 步长 1.5 tick (${rD.over15} = 11×210 = 2310)`);
+    assert(rD.over15 === 2380, `D: distanceLock spacing=1.5 → v610 同细分网格 (${rD.over15} = 2380)`);
 
     ws.close();
   } catch (e) {

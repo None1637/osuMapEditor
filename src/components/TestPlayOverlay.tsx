@@ -21,6 +21,7 @@
 //   (原锚游玩区四角, 游玩区居中时 HUD 悬在半空)。
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { store } from '@/osu/store';
+import { diagnostics } from '@/osu/diagnostics'; // v658
 import { displaySettings } from '@/osu/displaySettings'; // v467: 测试游玩期间强制开 note 打击动画
 import { getSkin, getSkinContentSeq, skinScaleAdjust, type SkinImage } from '@/osu/skin';
 import { computeCombos, renderPlayfield } from '@/osu/renderer';
@@ -91,6 +92,7 @@ export function TestPlayOverlay({ onClose }: { onClose: () => void }) {
   const [showSkip, setShowSkip] = useState(false); // v419: 跳过按钮可见性 (rAF 内按时间更新)
   const skipRef = useRef(false); // v419: 上一份可见性 (避免每帧 setState)
   const firstTimeRef = useRef(0); // v419: 会话首物件时间 (跳过按钮 onClick 用)
+  const skipDismissedRef = useRef(false); // v660: 本次测试游玩内已跳过，避免旧播放位置让按钮复活
 
   useEffect(() => {
     const bm0 = store.beatmap;
@@ -178,7 +180,7 @@ export function TestPlayOverlay({ onClose }: { onClose: () => void }) {
     let raf = 0;
     // v445: profile 钩子 — window.__tpPerf (分段耗时采样: clear/bg/scene/popup/trail/hud/frame)
     //   / window.__tpSkip (分阶段跳过, 定位瓶颈用); 缺省不采样, 每帧仅几次布尔判断
-    const __tpw = window as unknown as { __tpPerf?: Record<string, number[]>; __tpSkip?: Record<string, boolean> };
+    const __tpw = diagnostics();
     const __mark = (k: string, s: number) => {
       const p = __tpw.__tpPerf;
       if (!p) return;
@@ -199,7 +201,7 @@ export function TestPlayOverlay({ onClose }: { onClose: () => void }) {
       session.update(time, cursorRef.current, held, relax);
       if (time > session.lastEnd + 1500) { exit(); return; } // lazer: 完成后延迟退出, 直接返回编辑器
       // v419: 首物件前 >3s 显示跳过按钮 (可见性变化才 setState)
-      const sk = canSkip(time, session.firstTime);
+      const sk = !skipDismissedRef.current && canSkip(time, session.firstTime);
       if (sk !== skipRef.current) { skipRef.current = sk; setShowSkip(sk); }
 
       const r = zoomRect(c);
@@ -496,7 +498,13 @@ export function TestPlayOverlay({ onClose }: { onClose: () => void }) {
           className="absolute bottom-16 left-1/2 -translate-x-1/2 px-5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white/80 text-sm font-mono cursor-pointer"
           data-testid="testplay-skip"
           data-skip-btn
-          onClick={() => store.seek(skipTarget(firstTimeRef.current))}
+          onClick={() => {
+            // v660: 点击后立即隐藏；避免音频 seek 重建期间旧播放位置让按钮再次显示。
+            skipDismissedRef.current = true;
+            skipRef.current = false;
+            setShowSkip(false);
+            store.seek(skipTarget(firstTimeRef.current));
+          }}
         >
           <UiText id="testplay.skip" textKey="testplay.skip">Skip</UiText>
         </button></UiControl>

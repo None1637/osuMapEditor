@@ -43,14 +43,12 @@ section('renderer.ts: 幻影尾点画手柄 + 接入连线');
 
 section('EditorCanvas.tsx: 节点拖拽物件吸附 + 网格吸附');
 {
-  const src = readSrc('src/components/EditorCanvas.tsx');
-  const ndStart = src.indexOf('const nd = nodeDragRef.current;');
-  const ndEnd = src.indexOf('const d = dragRef.current;', ndStart);
-  const body = ndStart >= 0 && ndEnd > ndStart ? src.slice(ndStart, ndEnd) : '';
+  const src = readSrc('src/components/EditorCanvas.tsx') + '\n' + readSrc('src/osu/nodeDragApply.ts');
+  const body = src; // v653: 节点应用独立模块，保持同一行为断言
   assert(/snapToNearby\(p, objectSnapPoints/.test(body), '节点拖拽物件吸附');
-  assert(/x\.id !== nd\.objId/.test(body), '吸附目标排除被编辑滑条自身');
-  assert(/gridSnapAt\(bm, near \?\? p\)/.test(body), '网格吸附最后应用并覆盖 (与放置同款)');
-  assert(/const sp = gridSnapAt/.test(body) && /Math\.round\(sp\.x\), ny = Math\.round\(sp\.y\)/.test(body), '拖拽写入吸附后坐标');
+  assert(/new Set\(\[nd\.objId\]\)/.test(body), '吸附目标排除被编辑滑条自身');
+  assert(/env\.gridSnapAt\(bm, near \?\? p\)/.test(body), '网格吸附最后应用并覆盖 (与放置同款)');
+  assert(/const sp = env.gridSnapAt/.test(body) && /Math\.round\(sp\.x\), ny = Math\.round\(sp\.y\)/.test(body), '拖拽写入吸附后坐标');
 }
 
 if (failures) { console.error(`\nVERIFIER_V76_FAILED: ${failures} 处失败`); process.exit(1); }

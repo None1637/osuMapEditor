@@ -28,19 +28,20 @@ function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 await import('file://' + out); // 数值断言 (内部自报 V283_TESTS_*)
 fs.unlinkSync(out);
 
-section('sliderPath.ts: 差异3 截断精确落点 + 差异2 catmull 50 + 差异7 length 兜底');
+section('sliderGeometry.ts + sliderPath.ts: 差异3 截断精确落点 + 差异2 catmull 50 + 差异7 length 兜底');
 {
+  const geo = readSrc('src/osu/sliderGeometry.ts'); // v645: 纯几何实现独立
   const src = readSrc('src/osu/sliderPath.ts');
-  assert(/\(expectedLength - acc\) \/ d/.test(src), 'v283: 跨界按 (expected-prev)/d 插值精确切点 (lazer calculateLength)');
-  assert(src.includes('this.cumulative.push(expectedLength)'), 'v283: 切点 cumulative = expectedLength (表不矛盾)');
-  assert(/const n = 50;/.test(src) && src.includes('catmull_detail = 50'), 'v283: catmull 采样密度 50 (lazer catmull_detail)');
-  assert(!src.includes('const n = 15;'), 'v283: 旧 15 步采样移除');
+  assert(/\(expectedLength - acc\) \/ d/.test(geo), 'v283: 跨界按 (expected-prev)/d 插值精确切点 (lazer calculateLength)');
+  assert(geo.includes('this.cumulative.push(expectedLength)'), 'v283: 切点 cumulative = expectedLength (表不矛盾)');
+  assert(/const n = 50;/.test(geo) && geo.includes('catmull_detail = 50'), 'v283: catmull 采样密度 50 (lazer catmull_detail)');
+  assert(!geo.includes('const n = 15;'), 'v283: 旧 15 步采样移除');
   assert(src.includes('o.length ?? sliderGeometryLength(curveType, pts)'), 'v283: getSliderPath 缺失 length 用几何全长');
 }
 
-section('sliderPath.ts: 差异1/6 圆弧 (回退贝塞尔 / 采样密度 / 超大回退 / 退化判定)');
+section('sliderGeometry.ts: 差异1/6 圆弧 (回退贝塞尔 / 采样密度 / 超大回退 / 退化判定)');
 {
-  const src = readSrc('src/osu/sliderPath.ts');
+  const src = readSrc('src/osu/sliderGeometry.ts');
   assert(/if \(pts\.length !== 3\) return bezierPath\(pts\);/.test(src), 'v283: P ≠3 兜底转贝塞尔 (解析层已转换)');
   assert(/if \(!arc\) return bezierPath\(pts\);/.test(src), 'v283: 退化三点回退贝塞尔 (lazer CircularArcProperties 无效)');
   assert(!src.includes('if (!arc) return linearPath(pts);'), 'v283: 退化回退折线移除');
@@ -50,9 +51,9 @@ section('sliderPath.ts: 差异1/6 圆弧 (回退贝塞尔 / 采样密度 / 超�
   assert(!src.includes('i + 2 < pts.length; i += 2'), 'v283: 多段三点弧拼接移除');
 }
 
-section('sliderPath.ts: 差异4 末尾重复控制点 + 差异5 flattenBezier lazer 剖分');
+section('sliderGeometry.ts: 差异4 末尾重复控制点 + 差异5 flattenBezier lazer 剖分');
 {
-  const src = readSrc('src/osu/sliderPath.ts');
+  const src = readSrc('src/osu/sliderGeometry.ts');
   assert(/if \(i < pts\.length - 1 && segment\.length > 0/.test(src), 'v283: 末控制点不开启新隐式段 (末尾重复对保留在同段)');
   assert(src.includes('function bezierFlatEnough') && src.includes('0.25 * 0.25 * 4'), 'v283: lazer 二阶差平坦度容差');
   assert(src.includes('function bezierSubdivideBuf') && src.includes('function bezierApproximateBuf'), 'v283: lazer bezierSubdivide/bezierApproximate');
@@ -63,7 +64,7 @@ section('sliderPath.ts: 差异4 末尾重复控制点 + 差异5 flattenBezier la
 section('parser.ts: 差异1 P 型规范化 + 差异7 length 兜底');
 {
   const src = readSrc('src/osu/parser.ts');
-  assert(src.includes("import { sliderGeometryLength } from './sliderPath';"), 'v283: 引入 sliderGeometryLength');
+  assert(src.includes("import { sliderGeometryLength } from './sliderGeometry';"), 'v283/v645: 从纯几何模块引入 sliderGeometryLength');
   assert(/if \(base\.curveType === 'P'\)[\s\S]*?all\.length !== 3\) base\.curveType = 'B'/.test(src), 'v283: P 点数 ≠3 整条转 BEZIER');
   assert(/Math\.abs\(cross\) <= 1e-7\) base\.curveType = 'L'/.test(src), 'v283: P 3 点共线转 LINEAR');
   assert(/pl > 0 \? pl : sliderGeometryLength\(base\.curveType/.test(src), 'v283: length 缺失/<=0 → 几何全长 (lazer ExpectedDistance=null)');

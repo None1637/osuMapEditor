@@ -1,8 +1,17 @@
 // v25 单元断言: 已建滑条节点编辑纯函数 (插入/删除/白红切换/curveType 解析)
 import {
-  nearestOnSegment, insertSliderPoint, deleteSliderPoint, toggleSliderPointRed,
+  nearestOnSegment, deleteSliderPoint, toggleSliderPointRed,
   resolveSliderCurveType, isRedPairPoint, hasRedPair,
 } from '../../src/osu/sliderPath';
+import type { Vec2 } from '../../src/osu/model';
+
+// v656: 旧投影插点算法已退出生产代码，保留原实现仅用于记录 v25 的历史行为。
+function insertSliderPoint(pts: Vec2[], segIndex: number, t: number): Vec2[] {
+  const a = pts[segIndex], b = pts[segIndex + 1];
+  const tc = Math.max(0, Math.min(1, t));
+  const np = { x: Math.round(a.x + (b.x - a.x) * tc), y: Math.round(a.y + (b.y - a.y) * tc) };
+  return [...pts.slice(0, segIndex + 1), np, ...pts.slice(segIndex + 1)];
+}
 
 let failures = 0;
 function assert(cond: boolean, msg: string) {

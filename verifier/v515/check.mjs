@@ -13,10 +13,10 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 
 console.log('== A: 源码契约');
 {
-  const src = read('src/components/EditorCanvas.tsx');
+  const src = read('src/components/EditorCanvas.tsx') + '\n' + read('src/osu/objectDragApply.ts');
   assert((src.match(/v515:/g) ?? []).length >= 2, 'snapPlacement 与控制点均标记 v515');
   assert((src.match(/objectSnapPoints\(bm0, bm0\.hitObjects\.filter\(o => isVisibleAt/g) ?? []).length === 1, '控制点不再排除选中参考滑条');
-  assert(/snapDragDelta\(dragPts, objectSnapPoints\(bm, bm\.hitObjects\.filter\(o => !store\.selected\.has\(o\.id\)/.test(src), '拖拽仍排除选中物件防自锁');
+  assert(/snapDragDelta\(dragPts, objectSnapPoints\(bm, bm\.hitObjects\.filter\(o => !env\.selected\.has\(o\.id\)/.test(src), '拖拽仍排除选中物件防自锁');
 }
 
 console.log('== B: CDP 选中参考滑条尾吸附');

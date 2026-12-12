@@ -17,11 +17,11 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 const src = fs.readFileSync(path.join(root, 'src/osu/store.ts'), 'utf8');
 assert(/resumeFloorMs: number \| null = null;/.test(src), 'resumeFloorMs 字段声明');
 assert(/this\.resumeFloorMs = this\.currentTime; \/\/ v261/.test(src), 'play() 记录暂停点为下限');
-const pos = src.match(/positionMs\(\): number \{[\s\S]{0,900}?\n  \}/)?.[0] ?? '';
+const pos = src.match(/positionMs\(\): number \{[\s\S]{0,1800}?\n  \}/)?.[0] ?? '';
 assert(/v261: 恢复播放防闪回/.test(pos), 'positionMs 内 v261 注释');
 assert(/if \(h < this\.resumeFloorMs\) return this\.resumeFloorMs;/.test(pos), '渲染位置钳制不低于暂停点');
 assert(/this\.resumeFloorMs = null;/.test(pos), '时钟超过后自清');
-const pause = src.match(/pause\(\) \{[\s\S]{0,400}?this\.playing = false;/)?.[0] ?? '';
+const pause = src.match(/pause\(\) \{[\s\S]{0,800}?this\.playing = false;/)?.[0] ?? '';
 assert(/this\.resumeFloorMs = null; \/\/ v261: 暂停即失效/.test(pause), 'pause() 清除下限');
 
 if (failures) { console.error(`\nV261_FAILED: ${failures} 处失败`); process.exit(1); }

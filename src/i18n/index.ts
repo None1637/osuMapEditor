@@ -12,6 +12,7 @@ import { s2t, applyTwPhrases } from './s2t';
 import { ZH_CN } from './zhCN';
 import { ZH_TW } from './zhTW';
 import { UI_CONTROLS, getUiOverride } from '../osu/uiLayout'; // v524: 控件文本覆盖
+import { diagnostics } from '../osu/diagnostics'; // v658
 
 export type Lang = 'zh-CN' | 'zh-TW' | 'en' | 'debug';
 
@@ -108,4 +109,4 @@ export function useT() {
 
 // 测试挂钩 (verifier CDP 用)
 if (typeof window !== 'undefined')
-  (window as unknown as { __osuSetLang?: (l: Lang) => void }).__osuSetLang = setLang;
+  diagnostics().__osuSetLang = setLang;

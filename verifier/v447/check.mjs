@@ -24,12 +24,13 @@ const st = read('src/osu/store.ts');
 assert(/v447: 不再预热变速引擎/.test(st), '解码/缓存路径不再预热变速引擎 (v447 注释)');
 assert(!/预热当前模式的变速引擎/.test(st), 'v382 预热调用已移除');
 assert(/private destroyTempoNode\(\)/.test(st) && /private destroyRateNode\(\)/.test(st), '引擎销毁助手');
-assert(/this\.tempoGen\+\+/.test(st) && /this\.rateGen\+\+/.test(st), '销毁令牌自增 (防在途加载复活)');
-assert(/gen !== this\.tempoGen/.test(st) && /gen !== this\.rateGen/.test(st), '在途加载 gen 守卫');
+const nodes = read('src/osu/clock/TempoRateNodes.ts'); // v650: 节点与代际实现下移
+assert(/this\.tempoGen\+\+/.test(nodes) && /this\.rateGen\+\+/.test(nodes), '销毁令牌自增 (防在途加载复活)');
+assert(/gen !== this\.tempoGen/.test(nodes) && /gen !== this\.rateGen/.test(nodes), '在途加载 gen 守卫');
 assert(/this\.tempoActive = true;\s*\n\s*this\.destroyRateNode\(\)/.test(st), 'play() tempo 支路起用即销毁 rate 引擎');
 assert(/this\.rateActive = true;\s*\n\s*this\.destroyTempoNode\(\)/.test(st), 'play() rate 支路起用即销毁 tempo 引擎');
 assert(/if \(v\) \{ this\.destroyTempoNode\(\); this\.ensureRateNode\(\); \}/.test(st), 'setRateAdjustPitch 模式互斥销毁');
-assert((st.match(/undoStack\.length > 50/g) ?? []).length === 2, '撤销栈上限 200→50 (pushSnapshot + 拖拽预览收口两处)');
+assert((st.match(/undoStack\.length > 50/g) ?? []).length === 1 && /HISTORY_LIMIT = 50/.test(read('src/osu/beatmapDocument.ts')), '撤销栈上限 200→50 (文档 pushSnapshot + 拖拽预览收口)');
 assert(!/undoStack\.length > 200/.test(st), '旧 200 上限无残留');
 assert(/dropSpectroCols\(this\.audioBuffer\)/.test(st), 'setWaveMode 离开频谱释放列缓存');
 
@@ -77,7 +78,7 @@ try {
   assert(d1.tempoReady === false && d1.rateReady === false, `解码后引擎零常驻 (tempoReady=${d1.tempoReady} rateReady=${d1.rateReady})`);
 
   // 2) 首次 0.5x 播放: 兜底懒建 tempo 引擎并接管 (音质路径不变)
-  await evalJs(`(() => { const s = window.__osuStore; s.setRate(0.5); s.seek(2000); s.play(); })()`);
+  await evalJs(`(() => { const s = window.__osuStore; s.bassUnavailable = true; s.setRate(0.5); s.seek(2000); s.play(); })()`); // v599/v650: 本用例专测 signalsmith 回退，禁用原生 BASS
   assert(await waitFor(`(() => { const d = window.__osuStore.debugState(); return d.tempoReady && d.tempoActive; })()`), '首次变速播放后 tempo 引擎接管 (tempoActive=true)');
   assert(await evalJs(`window.__osuStore.debugState().rateReady`) === false, 'tempo 支路起用时 rate 引擎不存在');
 

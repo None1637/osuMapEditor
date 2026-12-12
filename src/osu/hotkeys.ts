@@ -206,7 +206,7 @@ export function effectiveBindings(id: string): string[] {
   return o ? o : a.defaults;
 }
 
-export function getOverride(id: string): string[] | null { return overrides[id] ?? null; }
+// v656: 删除无引用 getOverride；覆盖状态经 isHotkeyOverridden/effectiveBindings 查询。
 
 /** 该动作是否被用户改过键 (面板显示重置按钮用) */
 export function isHotkeyOverridden(id: string): boolean { return overrides[id] != null; }

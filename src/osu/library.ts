@@ -1,9 +1,11 @@
 // osu! Songs 目录访问: File System Access API 选目录 + IndexedDB 持久化句柄
 // 扫描歌曲文件夹 -> 懒解析各难度元数据 -> 加载选中难度 (.osu + 音频 + 背景)
 import { parseOsu, type Beatmap } from './parser';
-import { invalidatePath } from './renderer';
+import type { FsDirLike, FsFileLike } from './fsTypes'; // v644: 独立文件系统类型，不依赖渲染层
 import { SAMPLE_FILE_RE } from './clock/hitSounds';
 import { tNow } from '@/i18n'; // v346: 多语言
+
+export type { FsDirLike, FsFileLike } from './fsTypes'; // 保留既有 library 类型导出，调用方无需迁移
 
 // ---------- 浏览器能力检测 ----------
 export function isFileSystemAccessSupported(): boolean {
@@ -230,16 +232,7 @@ export async function idbLibraryIndexPut<T>(rootName: string, entries: T[]): Pro
   });
 }
 
-/** v290: 删除某 Songs 根的索引缓存 (更换目录时由 UI 视情况调用) */
-export async function idbLibraryIndexDel(rootName: string): Promise<void> {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(DB_STORE_LIBRARY_INDEX, 'readwrite');
-    tx.objectStore(DB_STORE_LIBRARY_INDEX).delete(rootName);
-    tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
-  });
-}
+// v656: 删除无调用的 idbLibraryIndexDel；索引更新统一走 idbLibraryIndexPut 覆盖。
 
 /** 清除已记住的皮肤目录 (恢复默认皮肤时调用, 含会话内记忆) */
 export async function forgetSkinDir(): Promise<void> {
@@ -258,26 +251,7 @@ export async function requestReadPermission(handle: FileSystemDirectoryHandle): 
 }
 
 // ---------- 扫描与解析 ----------
-/** 结构化目录接口: FileSystemDirectoryHandle 与拖拽来的 FileSystemDirectoryEntry 都适配到它 */
-export interface FsFileLike {
-  kind: string;
-  name: string;
-  getFile(): Promise<File>;
-}
-
-export interface FsDirLike {
-  kind: string;
-  name: string;
-  entries(): AsyncIterableIterator<[string, FsDirLike | FsFileLike]>;
-  getFileHandle(name: string): Promise<FsFileLike>;
-  /** 可选写回能力 (目前仅服务器直读目录实现, 供 Ctrl+S 保存谱面); 原生句柄走 File System Access 另判 */
-  writeFile?(name: string, content: string): Promise<void>;
-  /** v77: 服务器直读目录在 songs/skin 根内的相对路径 (Electron 菜单 "打开歌曲文件夹/最近难度" 用) */
-  serverRel?: string;
-  /** v611: 服务器根类型与 Songs 外目录绝对路径 (用于重载、最近打开和原生菜单) */
-  serverRoot?: 'songs' | 'skin' | 'external';
-  serverAbs?: string;
-}
+// v644: FsDirLike/FsFileLike 移至 fsTypes.ts；上方保留类型 re-export 兼容既有调用方。
 
 /** 拖拽导入: DataTransferItem.webkitGetAsEntry() -> FsDirLike (不依赖 showDirectoryPicker) */
 export function dirHandleFromDrop(item: DataTransferItem): FsDirLike | null {
@@ -427,14 +401,7 @@ export async function findFileInDir(dir: FsDirLike, name: string, re: RegExp): P
   return null;
 }
 
-/** 难度总数 (只数 .osu 文件, 不解析, 供列表徽标懒加载) */
-export async function countDifficulties(dir: FsDirLike): Promise<number> {
-  let n = 0;
-  for await (const [name, child] of dir.entries()) {
-    if (child.kind === 'file' && name.toLowerCase().endsWith('.osu')) n++;
-  }
-  return n;
-}
+// v656: 删除已无消费者的 countDifficulties；曲库计数由索引 entries 提供。
 
 /** 取歌曲背景图 objectURL (解析第一个含背景声明的 .osu; 无则 null) */
 export async function getDirBackgroundUrl(dir: FsDirLike): Promise<string | null> {
@@ -462,7 +429,7 @@ export async function loadDifficulty(dir: FsDirLike, fileName: string): Promise<
     ? await findFileInDir(dir, bm.general.background, /\.(jpe?g|png|bmp|webp)$/i)
     : null;
   const samples = await collectSampleFiles(dir).catch(() => new Map<string, File>());
-  invalidatePath();
+  // v644: 渲染缓存由 store.load 的换谱边界统一失效；文件读取层不再依赖 renderer。
   return {
     bm,
     audioUrl: audio ? URL.createObjectURL(audio) : null,

@@ -12,6 +12,7 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 
 const store = read('src/osu/store.ts');
 const menu = read('src/osu/electronMenu.ts');
+const menuState = read('src/osu/electronMenuState.ts'); // v644: 脏标记上报适配器独立
 const bridge = read('src/osu/electronBridge.ts');
 const preload = read('electron/preload.cjs');
 const main = read('electron/main.cjs');
@@ -21,7 +22,7 @@ const dlg = read('src/components/UnsavedDialog.tsx');
 
 // store: 脏标记与拦截
 assert(/dirty = false;/.test(store) && /pendingAction: \(\(\) => void\) \| null = null;/.test(store), 'store: dirty + pendingAction 字段');
-assert(/pushSnapshot\(\) \{[\s\S]{0,700}v140: 不再在此置脏/.test(store), 'pushSnapshot: v140 起不再盲置脏 (改 emit() 指纹对比, 无实际改动不脏; v379: 入栈抽至 pushSnapshot, 注释随行)');
+assert(store.includes('this.beatmapDocument.pushSnapshot(this.beatmap!)') && !/pushSnapshot\(\) \{[\s\S]{0,300}setDirty\(true\)/.test(store), 'pushSnapshot: 文档层入栈，store 不盲置脏 (v647)');
 assert(/this\.setDirty\(false\); \/\/ v120/.test(store), 'save 成功: 清脏标记');
 assert(/async save\(\): Promise<boolean>/.test(store), 'save: 返回是否成功 (保存并继续依赖)');
 assert(/this\.pendingAction = null; \/\/ v120/.test(store) && /load\([\s\S]{0,260}initialDirty = false/.test(store) && /this\.setDirty\(initialDirty\)/.test(store), 'load: 默认清脏 + 丢弃待执行动作 (v521 initialDirty 可选; v600 preservePlayback 扩展签名)');
@@ -37,7 +38,7 @@ assert(/win\.on\("close", \(e\) => \{[\s\S]{0,120}e\.preventDefault\(\)[\s\S]{0,
 assert(/ipcMain\.on\("dirty-state"/.test(main) && /ipcMain\.on\("close-confirmed", \(\) => \{ isDirty = false; win\?\.close\(\) \}\)/.test(main), 'main: dirty-state 上报 + close-confirmed 真正关窗');
 assert(/dirtyState: \(b\) => ipcRenderer\.send\("dirty-state", b\)/.test(preload) && /confirmClose: \(\) => ipcRenderer\.send\("close-confirmed"\)/.test(preload) && /ipcRenderer\.on\("close-request"/.test(preload), 'preload: 三通道暴露');
 assert(/dirtyState\(b: boolean\): void;/.test(bridge) && /onCloseRequest\(cb: \(\) => void\): \(\) => void;/.test(bridge) && /confirmClose\(\): void;/.test(bridge), 'electronBridge: 类型声明');
-assert(/reportDirtyState/.test(menu) && /getElectronAPI\(\)\?\.dirtyState\(b\)/.test(menu), 'electronMenu: reportDirtyState (非 Electron 无操作)');
+assert(/reportDirtyState/.test(menuState) && /getElectronAPI\(\)\?\.dirtyState\(b\)/.test(menuState), 'electronMenuState: reportDirtyState (非 Electron 无操作)');
 assert(/ed\.onCloseRequest\(\(\) => \{ store\.guardUnsaved\(\(\) => ed\.confirmClose\(\)\); \}\)/.test(app), 'App: 关窗请求 -> 弹保存/废弃提示');
 assert(/beforeunload/.test(app) && /if \(store\.dirty\) \{ e\.preventDefault\(\);/.test(app), 'App: 浏览器 beforeunload 原生提示 (仅非 Electron)');
 

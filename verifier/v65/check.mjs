@@ -43,7 +43,7 @@ section('DuplicateDialog.tsx: 参数窗口 + 实时预览 + 一次 undo');
   assert(/data-conv=\{`origin-\$\{m\}`\}/.test(src) && /store\.setDupOriginMode\(m\)/.test(src), '锚点三模式用独立 store.dupOriginMode (v166)');
   assert(/testid="originX"/.test(src) && /store\.setDupCustomOrigin/.test(src), '自定义锚点输入 (v166: 独立 dupCustomOrigin, 画布可拖拽)');
   // v116: 预览/应用绿线参数 timing -> allTiming (复制绿线 + 缩放补偿绿线合并)
-  assert(/setConversionPreview\(result\.length \? \{ hideIds: \[\], objects: result(, timingPoints: allTiming)? \}/.test(src), '实时预览 (原物件保留)');
+  assert(/useConversionPreview\(result\.length \? \{ hideIds: \[\], objects: result(, timingPoints: allTiming)? \}/.test(src), '实时预览 (原物件保留)');
   assert(/saveParams\('duplicate', params\); store\.applyConversion\(\[\], result(, allTiming)?\)/.test(src), '应用 = 参数记忆 + applyConversion (一次 undo)');
 }
 

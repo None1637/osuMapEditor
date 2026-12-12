@@ -1,7 +1,7 @@
 // v542: 对 v541 恒速标签误报 cohort 做独立时域瞬态/对象网格复核，不修改检测阈值。
 import fs from 'node:fs';
 import path from 'node:path';
-import { detectBpmHypothesis } from '../../src/osu/bpmResearch';
+import { detectBpmHypothesis } from '../research/bpmResearch';
 import type { AudioBufferLike } from '../../src/osu/waveformData';
 
 interface Evidence { startMs: number; endMs: number; bpm: number; points: number; maxSupport: number }

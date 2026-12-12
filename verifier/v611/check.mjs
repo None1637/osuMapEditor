@@ -11,7 +11,7 @@ const bridge = read('src/osu/electronBridge.ts');
 const lib = read('src/components/SongLibrary.tsx');
 const menu = read('src/osu/electronMenu.ts');
 const app = read('src/App.tsx');
-const store = read('src/osu/store.ts');
+const store = read('src/osu/store.ts') + '\n' + read('src/osu/clock/BassPlaybackDriver.ts');
 const serverFs = read('src/osu/serverFs.ts');
 let failures = 0;
 const ok = (cond, msg) => { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); };
@@ -24,7 +24,7 @@ ok(lib.includes('openServerDifficulty(r.folderRel, r.file, r.root, r.folderAbs)'
 ok(menu.includes('await getElectronAPI()?.useExternalBeatmapDir(folderAbs)') && menu.includes('serverDir(root, folderRel, folderAbs || folderRel)'), '统一加载管线支持外部目录');
 ok(menu.includes("if (r.audioMissing) alert(tNow('library.audio_missing'"), '仅缺少歌曲文件时弹出现有音频提示');
 ok(app.includes('openServerDifficulty(r.folderRel, r.file, r.root, r.folderAbs)') && main.includes('folderAbs: r.folderAbs'), '最近打开保留外部谱面来源');
-ok(store.includes("rel == null || serverRoot === 'external'"), '外部谱面慢放按音频字节走 BASS, 不误拼 Songs 路径');
+ok(store.includes("o.folderRel == null || o.serverRoot === 'external'"), '外部谱面慢放按音频字节走 BASS, 不误拼 Songs 路径');
 ok(serverFs.includes("export type ServerRoot = 'songs' | 'skin' | 'external'") && serverFs.includes('serverRoot: root'), '读写目录保留外部根类型');
 
 // 功能验证: external 根可读写实际文件, 同时维持目录越界防护

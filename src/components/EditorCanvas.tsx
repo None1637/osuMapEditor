@@ -4,24 +4,26 @@ import { getSkin, type Skin } from '@/osu/skin'; // v318: hitcircleSpriteWidth �
 import { renderPlayfield, computeCombos, getSliderPath, invalidatePath, mergedWithPreview, drawDistanceGuideRing, drawPendingSpinner, drawSliderControlPoints } from '@/osu/renderer'; // v259: hover 预览滑条点复用控制点绘制; v308: hover 选中环移除
 import { computePendingPath, deleteSliderPoint, toggleSliderPointRed, resolveSliderCurveType, nearestOnSegment, sliderGeometryLength, snapSliderLength, resnapSliderLength, redPairPartner, isRedPairPoint, altNodeToggleGroup, preserveArcsForBezier, placementLength, snapPlacementTime, spinnerPlacementEnd, BEAT_SNAP_OPTIONS } from '@/osu/sliderPath'; // v319: 插点改 lazer 原位置插入 (旧投影插点函数弃用); v321: BEAT_SNAP_OPTIONS (Ctrl+滚轮循环细分)
 // v387: bsplineToStableBezier 移出本文件 — 手绘落盘/预览均保留 'B4'; 全图转贝塞尔见 convert/convertB4.ts
-import { objectSnapPoints, snapToNearby, snapDragDelta, sliderTailPoint, type Pt } from '@/osu/objectSnap';
-import { snapshotObjectDragGeometry, rebaseObjectDragAfterTransform } from '@/osu/objectDrag'; // v613
-import { sliderHelperCircle, sliderHelperLines, clipLineToBox, geoHelperSnap, geoHelperSources, geoDistSources, distGuideSnap, geoDragCorrection, GEO_CLIP_BOX, type GeoLine, type GeoCircle } from '@/osu/geometryHelpers';
+import { objectSnapPoints, snapToNearby, sliderTailPoint, type Pt } from '@/osu/objectSnap';
+import { snapshotObjectDragGeometry } from '@/osu/objectDrag'; // v613
+import { applyObjectDrag as applyObjectDragState, type ObjectDragState } from '@/osu/objectDragApply'; // v652: 物件拖拽应用状态机
+import { sliderHelperCircle, sliderHelperLines, clipLineToBox, geoHelperSnap, geoHelperSources, geoDistSources, distGuideSnap, GEO_CLIP_BOX, type GeoLine, type GeoCircle } from '@/osu/geometryHelpers';
 import { instantiatePattern } from '@/osu/patternLibrary';
 import { snapToGrid, squareNormals, triangleGrid, type Pt as GridPt } from '@/osu/gridSnap';
 import { computeStackOffsets } from '@/osu/stacking';
-import { objectsInRect } from '@/osu/transform';
 import { pickTimeNearestHit } from '@/osu/hitPick'; // v154: 重叠命中挑离当前时间最近者
 import { selectionScaleQuad, scaleHandleAnchors, anchorPoint, hitScaleHandle, anchorAxis, dragToScale, anchorOpposite, minimumEnclosingCircleCenter, movablePoints, snapshotScaleStates, applyScaleDrag, selectionBoxVisible, selectionDisplayQuad, hitRotationHandle, rotationHandlePoints, ROT_HANDLE_OUT, angleDeltaDeg, snapRotation, rotationOrigin, applyRotateDrag, scaledPosition, type ScaleAnchor, type RotateCorner, type ScaleObjectState, type Quad } from '@/osu/selectionBox';
-import { ctrlPoints, nodeEntries, nearestNode, nodesInRect, nodeBounds, withRedPartners, snapshotNodes, transformNodesFromSnapshot, firstFramedSliderId, anchorHitRadius } from '@/osu/nodeSelection'; // v452: anchorHitRadius — 锚点命中半径与显示尺寸一致
+import { ctrlPoints, nodeEntries, nearestNode, nodeBounds, withRedPartners, snapshotNodes, transformNodesFromSnapshot, anchorHitRadius } from '@/osu/nodeSelection'; // v452: anchorHitRadius — 锚点命中半径与显示尺寸一致
+import { applyNodesMoveDrag as applyNodesMoveDragState, applyNodeDrag as applyNodeDragState, type NodesMoveDragState, type NodeDragState } from '@/osu/nodeDragApply'; // v653: 节点拖拽应用状态机
 import { isVisibleAt, hitObjectEndTime, sliderAnchorInteractiveAt, HIT_FADE } from '@/osu/lifecycle';
-import { uiZoom, zoomRect, zoomClientX, zoomClientY, fitCanvas } from '@/osu/uiZoom'; // v217; v246: fitCanvas
+import { syncMarqueeMode as syncMarqueeModeState, recomputeMarqueeSelection as recomputeMarqueeSelectionState, type MarqueeState, type NodeMarqueeState } from '@/osu/marqueeSelection'; // v654: 物件/节点框选状态转换
+import { uiZoom, zoomRect, fitCanvas } from '@/osu/uiZoom'; // v217; v246: fitCanvas
 import { displaySettings } from '@/osu/displaySettings'; // v168: 背景图亮度
 import { editorPrefs } from '@/osu/editorPrefs'; // v381: 物件移动死区开关
 import { distanceLockRef, distanceLockDistance } from '@/osu/spacing'; // v145
 import { genId, timingAt, csToRadius, arToPreempt, snapAcrossRedLine, type Beatmap, type HitObject } from '@/osu/parser';
-import { getUiOverride } from '@/osu/uiLayout'; // v527: 时间轴尺寸 → 游玩区预留
 import { UiControl } from './uiLayout/UiControl';
+import { diagnostics, recordDiagnosticSample } from '@/osu/diagnostics'; // v658
 
 /** v467: 物件可选中时间窗 (单击/框选共用) — 滑条恒按滑条身窗口 [time-preempt, end+HIT_FADE]
  *  (sliderAnchorInteractiveAt 同款): 暂留模式 (点击特效开+打击动画关) 下 isVisibleAt 放到
@@ -32,67 +34,25 @@ const objectSelectableAt = (bm: Beatmap, o: HitObject, time: number): boolean =>
 import { IncrementalBSplineBuilder } from '@/osu/freehand/bsplineBuilder';
 import { fitSegmentsToPoints, collinearLinePoints } from '@/osu/freehand/freehandFit'; // v412: 共线折叠 (直线手绘落 'L')
 import { matchesHotkeyMouse, matchesHotkeyWheel } from '@/osu/hotkeys'; // v330: 游玩区平移/缩放/锁定间距可改键
-import { pfRotFwd, pfRotInv } from '@/osu/pfRotate'; // v391: 游玩区旋转正/逆变换
+import { pfRotFwd } from '@/osu/pfRotate'; // v391: 游玩区旋转正变换
+import { viewTransform, playfieldTransform, clientToOsu, osuToClientPoint, osuToCanvasPoint, devicePxPerOsu as devicePxPerOsuImpl, PW, PH } from '@/osu/playfieldView'; // v651: 视图与坐标换算统一
+export { viewTransform } from '@/osu/playfieldView'; // v651: 测试游玩继续复用原公开入口
 import { getElectronAPI } from '@/osu/electronBridge'; // v336: exe 下 Alt 态由主进程转发 (DOM 事件被拦)
 import { coverRect } from '@/osu/gameplay/hud'; // v446: 背景全屏 cover 适配 (与测试游玩同一纯函数)
 
-const PW = 512, PH = 384; // osu 游玩区坐标系
-
-// v446: 谱面背景图铺满整个画布 (原只铺 512×384 游玩区) — 全屏 cover 离屏层, 固定不随游玩区
-//   平移/缩放/旋转 (v223/v391); 键 = 图引用 + 画布 backing 尺寸 + bgBrightness, 命中时每帧 1 次 blit。
-//   游玩区内的额外 0.45 压暗仍由静态层叠加 (物件可读性与旧版一致); 无背景图维持 #111116 底。
+// v446: 谱面背景图铺满整个画布 — 全屏 cover 离屏层，固定不随游玩区平移/缩放/旋转。
 let bgFullLayer: { key: string; c: HTMLCanvasElement } | null = null;
 const bgFullImgIds = new WeakMap<HTMLImageElement, number>();
 let bgFullImgSeq = 0;
-const PAD_Y = 40; // 上下留白 (osu px): 摆放在上下边缘的物件 (半径~37px) 不超出屏幕, 对齐 stable 游玩区留边
-
-// 游玩区视图变换 (渲染与鼠标换算共用, 两处必须一致)
-// v45: 高度方向放大 1.1 倍 (吃一部分 PAD_Y 留白, 游玩区视觉扩大 ~10%, 宽度适配兜底防溢出)
-// v130: 系数 1.1 → 1.2 (几乎吃满 PAD_Y 留白) — 1.1 时垂直 slack 居中分摊, 实测下间隔达 ~64px;
-//       1.2 后 slack ≈ 0.7% 可用高, 实测间隔 ≈ 10+3 ≈ 13px (用户规格: 原实测 64px 的 1/5), 游玩区同步再放大 ~9%
-// v129: 画布铺满整个主区 (面板改半透明浮层), 游玩区与上时间轴留 18px 间隔, 与下时间轴留 10px 间隔
-//       — 预留 = 面板实际行高 + 间隔; v527 自定义布局高度也进入同一计算
-const GAP_TOP = 18, GAP_BOTTOM = 10; // 用户规格: 上 18px / 下 10px 间隔
-const reservedTop = () => (getUiOverride('timeline.top.canvas').layout?.height ?? 92) + 1 + GAP_TOP;
-const reservedBottom = () => (getUiOverride('timeline.bottom.panel').layout?.height ?? 80) + 2 + GAP_BOTTOM;
-// v270 二轮: 用户反馈铺满方向错误, 还原 v129 固定预留 (纯黑底色另有根因, 见 v271)
-// v300: export — 测试游玩复用同一适配变换 (游玩区大小与编辑器一致)
-export function viewTransform(r: { width: number; height: number }) {
-  const rt = reservedTop(), rb = reservedBottom();
-  const availH = Math.max(80, r.height - rt - rb);
-  const scale = Math.min(r.width / PW, (availH / (PH + PAD_Y * 2)) * 1.2); // v130: 1.1 → 1.2
-  return { scale, ox: (r.width - PW * scale) / 2, oy: rt + (availH - PH * scale) / 2 };
-}
-
-// v223: 游玩区平移/缩放 — 启用时在适配变换上叠加用户偏移 (osu px) 与缩放倍率
-// (等价于 translate(ox,oy) scale(base) translate(panX,panY) scale(s); 渲染/命中/坐标换算共用同一变换)
-// v391: 叠加旋转 rot (度, 绕游玩区中心 PW/2,PH/2, 最内层): screen = ox + scale·F(x), F(x) = c + R(θ)(x−c)
-function playfieldTransform(r: { width: number; height: number }) {
-  const base = viewTransform(r);
-  const s = store.playfieldScale;
-  if (!store.playfieldPanEnabled || !(s > 0)) return { ...base, rot: 0 };
-  return {
-    scale: base.scale * s,
-    ox: base.ox + base.scale * store.playfieldPanX,
-    oy: base.oy + base.scale * store.playfieldPanY,
-    rot: store.playfieldRotation, // v391
-  };
-}
 
 export function EditorCanvas() {
   useEditor();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const skinRef = useRef<Skin | null>(null);
-  const dragRef = useRef<{ ids: number[]; startX: number; startY: number; orig: Map<number, { x: number; y: number; curve?: { x: number; y: number }[] }>; moved: boolean;
-    // v341: deltaX/deltaY/uniform = 本帧实际位移与是否全体一致 (非一致 = 界外钳制分歧, 回退实时补画);
-    //   tails: 快照几何预算的滑条尾点 (吸附试探/界内钳制共用, 原每 mousemove 新建 SliderPath 是全选拖动热点)
-    //   pending: rAF 节流 (同 v264 节点拖拽) — mousemove 只记落点, 帧循环每帧最多 apply+emit 一次;
-    //   objs: id→物件 预算 (原 apply 循环逐 id find 是 O(n²))
-    deltaX: number; deltaY: number; uniform: boolean; tails: Map<number, Pt>; pending: Pt | null;
-    transformSeq: number; lastP: Pt; objs: Map<number, HitObject> } | null>(null); // v613: transformSeq 不一致时重建 orig/tails
-  const nodeDragRef = useRef<{ objId: number; pointIndex: number; pairWith: number | null; startX: number; startY: number; moved: boolean; toggleRed: boolean; pending: Pt | null } | null>(null);
+  const dragRef = useRef<ObjectDragState | null>(null);
+  const nodeDragRef = useRef<NodeDragState | null>(null);
   // 框选: 选择工具下空白处按下拖动 (base = 按下时已有选区, Shift 追加)
-  const marqueeRef = useRef<{ x0: number; y0: number; x1: number; y1: number; base: number[] } | null>(null);
+  const marqueeRef = useRef<MarqueeState | null>(null);
   const altHeldRef = useRef(false); // v304: F10 — 框选配色随 Alt 实时切换 (蓝=普通 / 橙黄=Alt), 渲染循环每帧读
   // v34: 自定义变换原点标记拖拽 (UI 状态, 不进 undo)
   const originDragRef = useRef<boolean>(false);
@@ -125,9 +85,9 @@ export function EditorCanvas() {
   const hoverNodeRef = useRef<{ objId: number; idx: number } | null>(null);
   // v117: 节点多选拖拽 (Alt 层) — 整体移动 (anchor = 按下节点, orig = Begin 快照)
   // v264: pending = rAF 节流 (mousemove 只记最新光标, 帧循环每次最多应用一次)
-  const nodesMoveDragRef = useRef<{ anchor: { objId: number; idx: number }; startX: number; startY: number; orig: Map<number, Map<number, Pt>>; moved: boolean; pending: Pt | null } | null>(null);
+  const nodesMoveDragRef = useRef<NodesMoveDragState | null>(null);
   // v117: 节点框选 (Alt+空白拖动; base = 修饰键追加的已有节点); v317: subtract = Alt+Shift 减选 (F19)
-  const nodeMarqueeRef = useRef<{ x0: number; y0: number; x1: number; y1: number; base: [number, number][]; subtract?: boolean } | null>(null);
+  const nodeMarqueeRef = useRef<NodeMarqueeState | null>(null);
   // v462: 框选期间冻结 renderPlayfield 的 cacheKey (选中装饰层/followPoint 帧级缓存键) —
   //   框选每次 mousemove 改选区 bump version, 而装饰层内容 (物件级) 与框选无关,
   //   不冻结会在框选期间逐帧重建装饰层 (滑条路径采样, 选中滑条后 Alt 框选掉帧根因之二)
@@ -439,10 +399,7 @@ export function EditorCanvas() {
 
   const toOsu = useCallback((e: { clientX: number; clientY: number }) => {
     const c = canvasRef.current!;
-    const r = zoomRect(c); // v217: 布局空间 (渲染同系)
-    const { scale, ox, oy, rot } = playfieldTransform(r);
-    const q = { x: (zoomClientX(e.clientX) - r.left - ox) / scale, y: (zoomClientY(e.clientY) - r.top - oy) / scale };
-    const out = rot ? pfRotInv(q, rot) : q; // v391: 撤销旋转 — 命中/放置仍在未旋转的 osu 坐标系
+    const out = clientToOsu(e, zoomRect(c)); // v651: 与渲染共用同一坐标管线
     store.cursorOsu = out; // v408: 最后已知光标 osu 坐标 (Ctrl+V 锚点粘贴位置用; toOsu 调用点全是真实光标事件)
     return out;
   }, []);
@@ -452,34 +409,21 @@ export function EditorCanvas() {
   //   按显示尺寸判定时的换算系数; 渲染端 drawControlPointHandle 从 getTransform 反算的是同一个值
   const devicePxPerOsu = () => {
     const c = canvasRef.current!;
-    const r = zoomRect(c);
-    return (c.width / r.width) * playfieldTransform(r).scale;
+    return devicePxPerOsuImpl(c, zoomRect(c)); // v651: 与渲染主变换同公式
   };
 
   // 暴露给 CDP 测试: osu 坐标 -> client 坐标 / canvas 设备像素 (与渲染/命中共用同一变换, 含 PAD_Y 留白)
   useEffect(() => {
-    const w = window as unknown as {
-      __osuToClient?: (x: number, y: number) => { x: number; y: number } | null;
-      __osuToCanvas?: (x: number, y: number) => { x: number; y: number } | null;
-      __osuComboAt?: (id: number) => { combo: number; index: number } | null;
-      __invalidatePath?: (id?: number) => void; // v99: 冷帧测量 (失效路径/body 缓存)
-    };
+    const w = diagnostics();
     w.__osuToClient = (x, y) => {
       const c = canvasRef.current;
       if (!c) return null;
-      const r = zoomRect(c); // v217: 布局空间 → 乘 zoom 回视觉 client 坐标
-      const { scale, ox, oy, rot } = playfieldTransform(r);
-      const p = pfRotFwd({ x, y }, rot); // v391: 先按旋转正变换再仿射 (与渲染同一管线)
-      const z = uiZoom();
-      return { x: (r.left + ox + p.x * scale) * z, y: (r.top + oy + p.y * scale) * z };
+      return osuToClientPoint({ x, y }, zoomRect(c)); // v651: 与命中同一坐标管线
     };
     w.__osuToCanvas = (x, y) => {
       const c = canvasRef.current;
       if (!c) return null;
-      const r = zoomRect(c);
-      const { scale, ox, oy, rot } = playfieldTransform(r);
-      const p = pfRotFwd({ x, y }, rot); // v391
-      return { x: (ox + p.x * scale) * (c.width / r.width), y: (oy + p.y * scale) * (c.height / r.height) };
+      return osuToCanvasPoint({ x, y }, c, zoomRect(c)); // v651: 与渲染 backing 像素同管线
     };
     w.__invalidatePath = (id) => invalidatePath(id);
     // v44: 与渲染同一 mergedWithPreview + computeCombos 管线, 供 CDP 断言预览 combo 数字/颜色
@@ -953,7 +897,7 @@ export function EditorCanvas() {
         const placingDrag = !!(drawCandRef.current || freehandRef.current);
         let bmRender = bmView;
         let pendingSkeleton = false;
-        (window as unknown as { __placeGhost?: HitObject[] | null }).__placeGhost = null; // v483: 验证/调试钩子 (与 __dragState 同款)
+        diagnostics().__placeGhost = null; // v483: 验证/调试钩子 (与 __dragState 同款)
         if (!store.playing && (!store.canvasDragging || placingDrag) && !store.patternDrag && store.tool !== 'select'
           && (cur.over || !store.limitToPlayfield || placingDrag)) { // v163: 关「限制物件在游玩区域内」后区外同样预览; v483: 主门控改 over (光标在 canvas 上) — 开平移/缩小后 osu 界外仍是大片画布区, inside 门控会冻结预览
           const ghosts: HitObject[] = [];
@@ -990,7 +934,7 @@ export function EditorCanvas() {
             }
             bmRender = ghostViewRef.current.bmV;
           }
-          (window as unknown as { __placeGhost?: HitObject[] | null }).__placeGhost = ghosts; // v483
+          diagnostics().__placeGhost = ghosts; // v483
         }
         const __pt0 = performance.now(); // v99: 渲染性能采样 (CDP 读 window.__perfRender)
         // v340: 暂停时启用物件场景静态层 (密集谱面框选/拖曳瓶颈); 播放/中键平移 (时间/变换逐帧变) 走原路径。
@@ -998,7 +942,7 @@ export function EditorCanvas() {
         let staticExclude: Set<number> | undefined;
         let staticTranslate: { ids: Set<number>; dx: number; dy: number } | undefined;
         let selTranslate: { dx: number; dy: number; key: string } | undefined;
-        (window as unknown as { __dragState?: unknown }).__dragState = dragRef.current
+        diagnostics().__dragState = dragRef.current
           ? { moved: dragRef.current.moved, uniform: dragRef.current.uniform, dx: dragRef.current.deltaX, dy: dragRef.current.deltaY, n: dragRef.current.ids.length }
           : null; // v341 调试
         if (dragRef.current?.moved && dragRef.current.uniform) {
@@ -1053,12 +997,7 @@ export function EditorCanvas() {
             store.pendingSpinner,
             spinnerPlacementEnd(bm.timingPoints, store.pendingSpinner, store.currentTime, store.beatSnap), arToPreempt(bm.difficulty.ar));
         }
-        {
-          const w = window as unknown as { __perfRender?: number[] };
-          const pf = (w.__perfRender ??= []);
-          pf.push(performance.now() - __pt0);
-          if (pf.length > 900) pf.splice(0, pf.length - 900);
-        }
+        recordDiagnosticSample('__perfRender', performance.now() - __pt0);
         // v259: hover 滑条点预览 (stable 同款) — 悬停未选中滑条时叠加其控制点连线/手柄,
         // alpha 稍淡以区别于选中态; 含堆叠偏移 (与 drawSelectionDecor 同源)
         {
@@ -2104,154 +2043,58 @@ export function EditorCanvas() {
   // 提交走 commitDragFrame 轻量通道 (原 commitDrag 每 mousemove 全量 emit: dirtyFingerprint 全表指纹 +
   // dataVersion 失效 (堆叠/combo/静态层/hitsound 事件表) 是 CDP 实测热点), 拖拽结束 mouseup 由完整 commitDrag() 补齐
   const applyNodesMoveDrag = (cp: Pt) => {
-    const nmd = nodesMoveDragRef.current;
-    const bm = store.beatmap;
+    const nmd = nodesMoveDragRef.current, bm = store.beatmap;
     if (!nmd || !bm) return;
-    // v233: 移动阈值 4px→1 格, 与 hitcircle 拖拽一致, 超过即视为拖动; 锚节点吃吸附, delta 取整后同步全部选中节点
-    // v414: 「物件移动死区 2px」关闭时同步移除节点整组拖死区 (与 applyNodeDrag 同款接线)
-    if (!nmd.moved) {
-      if (Math.abs(cp.x - nmd.startX) + Math.abs(cp.y - nmd.startY) <= (editorPrefs.moveDeadzone2px ? 1 : 0)) return;
-      nmd.moved = true;
-    }
-    const offs = getStackOffsets(bm);
-    const aOff = offs.get(nmd.anchor.objId);
-    const a0 = nmd.orig.get(nmd.anchor.objId)?.get(nmd.anchor.idx);
-    if (a0) {
-      const a0d = { x: a0.x + (aOff?.dx ?? 0), y: a0.y + (aOff?.dy ?? 0) }; // 锚节点显示位置 (含堆叠偏移)
-      const exclude = new Set(nmd.orig.keys()); // v96 同款: 辅助吸附排除被拖滑条自身, 防自锁
-      const near = snapWithGeo(bm, cp, snapToNearby(cp, objectSnapPoints(bm, bm.hitObjects.filter(x => !exclude.has(x.id) && isVisibleAt(bm, x, store.currentTime)))), exclude);
-      const sp = gridSnapAt(bm, near ?? cp);
-      const dx = Math.round(sp.x - a0d.x), dy = Math.round(sp.y - a0d.y);
-      const ids = transformNodesFromSnapshot(bm, nmd.orig, pt => ({ x: pt.x + dx, y: pt.y + dy }));
-      for (const id of ids) {
-        const o = bm.hitObjects.find(x => x.id === id);
-        if (o) resnapSliderLength(bm, o, store.beatSnap); // 拖拽中实时 SnapTo (与单节点拖拽同款)
-        invalidatePath(id);
-      }
-      store.commitDragFrame(); // v264: 轻量逐帧提交
-    }
+    applyNodesMoveDragState(nmd, bm, cp, {
+      moveDeadzone2px: editorPrefs.moveDeadzone2px,
+      currentTime: store.currentTime,
+      beatSnap: store.beatSnap,
+      getStackOffsets,
+      snapWithGeo,
+      snapToNearby: (bm, p, exclude) => snapToNearby(p, objectSnapPoints(bm, bm.hitObjects.filter(x => !exclude?.has(x.id) && isVisibleAt(bm, x, store.currentTime)))),
+      gridSnapAt,
+      resnapSliderLength,
+      invalidatePath,
+      commitDragFrame: () => store.commitDragFrame(),
+    });
   };
   const applyNodeDrag = (p: Pt) => {
-    const nd = nodeDragRef.current;
-    const bm = store.beatmap;
+    const nd = nodeDragRef.current, bm = store.beatmap;
     if (!nd || !bm) return;
-    // v233: 移动阈值 4px→1 格, 与 hitcircle 一致; 未移动时 mouseup 视为点击, 白点切红
-    // v414: 「物件移动死区 2px」开关关闭时同步移除滑条点死区 (soulten: 滑条点其实有死区, 关掉一并移除) —
-    //   开 = |dx|+|dy| ≤1 忽略 (2px 起效), 关 = 任何移动立即生效
-    if (!nd.moved) {
-      if (Math.abs(p.x - nd.startX) + Math.abs(p.y - nd.startY) <= (editorPrefs.moveDeadzone2px ? 1 : 0)) return;
-      nd.moved = true;
-    }
-    const o = bm.hitObjects.find(x => x.id === nd.objId);
-    if (o) {
-      // v29: 控制点允许超出游玩区域 (不钳制到 0..512/0..384)
-      // v76: 节点拖拽吃物件吸附 + 网格吸附 (与放置同款规则: 物件吸附优先, 网格最后应用并覆盖;
-      // 目标 = 除本滑条外的可见物件; 红锚点成对移动取同一吸附点, 重复对不拆散)
-      // v96: 辅助吸附排除被拖滑条自身 (直线延伸线/三点圆由被拖点决定, 点必在辅助线上, 只能辅助线跟点动)
-      const near = snapWithGeo(bm, p, snapToNearby(p, objectSnapPoints(bm, bm.hitObjects.filter(x => x.id !== nd.objId && isVisibleAt(bm, x, store.currentTime)))), new Set([nd.objId]));
-      const sp = gridSnapAt(bm, near ?? p);
-      const nx = Math.round(sp.x), ny = Math.round(sp.y);
-      const setPt = (idx: number) => {
-        if (idx === 0) { o.x = nx; o.y = ny; }
-        else if (o.curvePoints && o.curvePoints[idx - 1]) {
-          o.curvePoints[idx - 1].x = nx;
-          o.curvePoints[idx - 1].y = ny;
-        }
-      };
-      setPt(nd.pointIndex);
-      if (nd.pairWith !== null) setPt(nd.pairWith); // 红锚点成对移动, 保持重复对不拆散
-      // lazer DragInProgress: 拖拽中实时 SnapTo (长度按新几何全长吸附节拍, 预览即最终值)
-      resnapSliderLength(bm, o, store.beatSnap);
-      invalidatePath(o.id);
-      store.commitDragFrame(); // v264: 轻量逐帧提交
-    }
+    applyNodeDragState(nd, bm, p, {
+      moveDeadzone2px: editorPrefs.moveDeadzone2px,
+      currentTime: store.currentTime,
+      beatSnap: store.beatSnap,
+      getStackOffsets,
+      snapWithGeo,
+      snapToNearby: (bm, p, exclude) => snapToNearby(p, objectSnapPoints(bm, bm.hitObjects.filter(x => !exclude?.has(x.id) && isVisibleAt(bm, x, store.currentTime)))),
+      gridSnapAt,
+      resnapSliderLength,
+      invalidatePath,
+      commitDragFrame: () => store.commitDragFrame(),
+    });
   };
-
-  // v309: 框选模式随 Alt 实时切换 — v304 让配色实时跟 Alt, 但逻辑死在起手模式:
-  // 按住 Alt 开始框选 (橙黄=节点框选) 后松开 Alt, 框已变蓝却仍按节点框选 (选中滑条锚点)。
-  // 这里在 mousemove/mouseup 入口同步: 模式跟着当前 Alt 态走, 迁移时按目标层语义清理另一层选区
+  // v309/v654: 模式状态转换由独立模块负责，这里只提交节点选区清理。
   const syncMarqueeMode = () => {
-    if (nodeMarqueeRef.current && !altHeldRef.current) {
-      const nmq = nodeMarqueeRef.current;
-      nodeMarqueeRef.current = null;
-      marqueeRef.current = { x0: nmq.x0, y0: nmq.y0, x1: nmq.x1, y1: nmq.y1, base: [] };
-      store.setSelectedNodes([]); // 蓝框 = 物件框选: 清节点选区 (物件选区由后续 mousemove 按框重算)
-    } else if (marqueeRef.current && altHeldRef.current && !store.lockNotes) {
-      const mq = marqueeRef.current;
-      marqueeRef.current = null;
-      nodeMarqueeRef.current = { x0: mq.x0, y0: mq.y0, x1: mq.x1, y1: mq.y1, base: [] };
-      // v441: 迁移到 Alt 节点框选不再清物件选区 (与 nodeAltPress 同款; v265 清选区语义废除)
-    }
+    const next = syncMarqueeModeState(nodeMarqueeRef.current, marqueeRef.current, altHeldRef.current, store.lockNotes);
+    nodeMarqueeRef.current = next.node;
+    marqueeRef.current = next.obj;
+    if (next.clearNodes) store.setSelectedNodes([]);
   };
 
-  // v333: 框选选区重算 (光标取 cursorRef — onMouseMove 与 Alt keydown/keyup/blur 共用;
-  // 原只在 mousemove 内联, Alt 松开/按下后无鼠标移动时选区类型不刷新 = 用户反馈
-  // "Alt+拖动后松开 Alt 仍选中滑条锚点, 要移动一下鼠标才刷新为选中单点")
+  // v333/v654: 框选选区由独立状态转换计算，store 只接收最终选区。
   const recomputeMarqueeSelection = () => {
     const bm = store.beatmap;
     if (!bm) return;
-    const cp = cursorRef.current;
-    // v117: 节点框选: 实时更新节点选区 (只框当前可见滑条, 与物件框选同一可见窗口)
-    const nmq = nodeMarqueeRef.current;
-    if (nmq) {
-      nmq.x1 = cp.x; nmq.y1 = cp.y;
-      const r = {
-        minX: Math.min(nmq.x0, nmq.x1), minY: Math.min(nmq.y0, nmq.y1),
-        maxX: Math.max(nmq.x0, nmq.x1), maxY: Math.max(nmq.y0, nmq.y1),
-      };
-      const sliders = bm.hitObjects.filter(o => o.type === 'slider' && sliderAnchorInteractiveAt(bm, o, store.currentTime)); // v402: 锚点框选按滑条身窗口 (暂留残留期不可框)
-      // v277: 已选节点所在滑条当前时间不可交互时保留 (框选进行中时间改变/播放, 不掉出选区); v402: 同锚点窗口口径
-      const keepNodes = nodeEntries(store.selectedNodes).filter(([objId]) => {
-        const o = bm.hitObjects.find(x => x.id === objId);
-        return !!o && !sliderAnchorInteractiveAt(bm, o, store.currentTime);
-      });
-      const inRect0 = nodesInRect(sliders, getStackOffsets(bm), r);
-      // v371: 框选范围收窄 — 框到多条滑条时只保留「第一个框到的」(距框选起点最近的框内节点所在滑条)
-      // v440: 物件选区里有滑条时最优先 — 只框这些已选滑条的锚点
-      //   (soulten: 點選slider(可複選) 後只能框選被點選的slider的點; v441 起 Alt 不再清物件选区, 此收窄才生效)
-      // v459: v371a 的 Alt 点选收窄分支已随 Alt 点选机制整体移除 (判定也不用留 — soulten/None1637)
-      let inRect = inRect0;
-      const selSliderIds = new Set(bm.hitObjects.filter(o => o.type === 'slider' && store.selected.has(o.id)).map(o => o.id));
-      if (selSliderIds.size) {
-        inRect = inRect0.filter(([objId]) => selSliderIds.has(objId));
-      } else if (inRect0.length && inRect0.some(([a]) => a !== inRect0[0][0])) {
-        const offs3 = getStackOffsets(bm);
-        const first = firstFramedSliderId(inRect0, (oid, i) => {
-          const o = bm.hitObjects.find(x => x.id === oid);
-          return o?.type === 'slider' ? ctrlPoints(o, offs3.get(oid))[i] ?? null : null;
-        }, nmq.x0, nmq.y0);
-        if (first !== null) inRect = inRect0.filter(([objId]) => objId === first);
-      }
-      if (nmq.subtract) { // v343: Alt+Shift 减选改对称差 (toggle) — 框内已选的剔除、未选的加入
-        //   (v317 原纯减选 = 只能减不能加, soulten 反馈「变成橡皮擦了」; stable 同款 toggle 语义)
-        const baseArr = [...nmq.base, ...keepNodes];
-        const inKeys = new Set(inRect.map(([a, b]) => a + ':' + b));
-        const baseKeys = new Set(baseArr.map(([a, b]) => a + ':' + b));
-        const kept = baseArr.filter(([a, b]) => !inKeys.has(a + ':' + b)); // 框内已选 → 剔除
-        const added = inRect.filter(([a, b]) => !baseKeys.has(a + ':' + b)); // 框内未选 → 加入
-        store.setSelectedNodes([...kept, ...added]);
-      } else {
-        store.setSelectedNodes([...nmq.base, ...keepNodes, ...inRect]);
-      }
-      return;
-    }
-    // 物件框选: 实时更新选区
-    const mq = marqueeRef.current;
-    if (mq) {
-      mq.x1 = cp.x; mq.y1 = cp.y;
-      const r = {
-        minX: Math.min(mq.x0, mq.x1), minY: Math.min(mq.y0, mq.y1),
-        maxX: Math.max(mq.x0, mq.x1), maxY: Math.max(mq.y0, mq.y1),
-      };
-      // v277: 已选中但当前时间不可见的物件保留在选区 — 框选进行中时间改变 (播放/滚轮/边缘滚动)
-      // 时, 每帧重算的「当前可见 ∩ 框」会把它们掉出 (用户需求: 不要取消选中这些物件)
-      // v467: 可见判定走 objectSelectableAt (滑条按滑条身窗口, 打击动画关时结束 240ms 后不可框选)
-      const keepHidden = bm.hitObjects.filter(o => !objectSelectableAt(bm, o, store.currentTime) && store.selected.has(o.id)).map(o => o.id);
-      store.select([...mq.base, ...keepHidden, ...objectsInRect(
-        // v45: 只框选当前可见物件 (与单击命中同一可见窗口, 不再把全时间物件都框进来)
-        bm.hitObjects.filter(o => objectSelectableAt(bm, o, store.currentTime)),
-        r, getStackOffsets(bm))]);
-    }
+    recomputeMarqueeSelectionState(bm, nodeMarqueeRef.current, marqueeRef.current, cursorRef.current, {
+      currentTime: store.currentTime,
+      selected: store.selected,
+      selectedNodes: store.selectedNodes,
+      getStackOffsets,
+      objectSelectableAt,
+      setSelectedNodes: entries => store.setSelectedNodes(entries),
+      select: ids => store.select(ids),
+    });
   };
 
   // v316: F18a — hover 目标集中重算: onMouseMove 与 Alt keydown/keyup/blur 共用。
@@ -2428,6 +2271,7 @@ export function EditorCanvas() {
     }
     // v50: 无拖拽时更新手柄悬停与光标形状
     updateHandleHover(bm && store.tool === 'select' ? cp : null);
+// v654: 框选状态转换由独立模块负责。
     // v117: 节点框选拖拽: 实时更新节点选区 (只框当前可见滑条, 与物件框选同一可见窗口)
     syncMarqueeMode(); // v309: Alt 中途松开/按下 — 框选逻辑随当前 Alt 态切换
     // v333: 节点/物件框选选区重算抽出共用 (recomputeMarqueeSelection) — Alt keydown/keyup/blur 也调
@@ -2451,141 +2295,29 @@ export function EditorCanvas() {
     d.pending = toOsu(e);
   };
 
-  // v341: 物件拖拽应用 (帧循环/onMouseUp 收尾调用; 原在 onMouseMove 内每事件全量执行)
+  // v341/v652: 物件拖拽应用由独立状态机执行；这里只注入当前 store 环境与调试探针。
   const applyObjectDrag = (p: Pt) => {
-    const bm = store.beatmap;
-    const d = dragRef.current;
+    const bm = store.beatmap, d = dragRef.current;
     if (!d || !bm) return;
-    // v613/v614: 拖拽中反转/旋转/镜像/微调已改变真实物件 — 以变换后几何和最后已应用指针重建基准,
-    //   再从最后指针应用当前增量; 不用变换前 orig+delta 覆盖新形状, 也无需额外移动一次才继续拖动
-    if (d.transformSeq !== store.transformSeq) {
-      rebaseObjectDragAfterTransform(d, d.lastP, store.transformSeq, d.objs);
-      if (p.x === d.startX && p.y === d.startY) return;
-    }
-    const __mt0 = performance.now(); // v341 调试分段
-    let dx = Math.round(p.x - d.startX), dy = Math.round(p.y - d.startY);
-    // v381: 起始移动死区可选 — 开 = 2px (v233 起现状); 关 = 1px (v386: 菜单栏「设置」菜单; 仅物件/note 拖拽,
-    //   包围框缩放/旋转手柄与滑条锚点拖拽不走此死区, 各自逻辑不动)
-    if (Math.abs(dx) + Math.abs(dy) > (editorPrefs.moveDeadzone2px ? 1 : 0)) d.moved = true;
-    // v381: 死区内直接不应用位移 — 原实现死区内仍实时改写坐标 (只是 moved=false 不 emit/不入 undo),
-    //   松手 cancelDragNoop 弹空快照不还原, 1px 微拖会静默移位且无撤销记录
-    if (!d.moved) return;
-    // v55: 拖拽吸附到附近物件 (lazer checkSnappingBlueprintToNearbyObjects):
-    // 被拖物件的头 + 滑条尾 (快照几何, 活物件 slides/length) 逐点试探可见非选中物件, 命中最近一对则修正位移
-    {
-      const dragPts: { x: number; y: number }[] = [];
-      for (const id of d.ids) {
-        const orig = d.orig.get(id);
-        if (!orig) continue;
-        dragPts.push({ x: orig.x, y: orig.y });
-        const tail = d.tails.get(id); // v341: 拖拽起点预算, 不再逐 mousemove new SliderPath
-        if (tail) dragPts.push(tail);
-      }
-      const corr = store.objectSnapEnabled // v235: 吸附到物件总开关; v341: 目标点预算也收进开关内 (关时不白算)
-        ? snapDragDelta(dragPts, objectSnapPoints(bm, bm.hitObjects.filter(o => !store.selected.has(o.id) && isVisibleAt(bm, o, store.currentTime))), dx, dy) : null;
-      let corrDist: number | null = null;
-      if (corr) { corrDist = Math.hypot(corr.dx - dx, corr.dy - dy); dx = corr.dx; dy = corr.dy; }
-      // v91: 拖拽吸附辅助线/点 (lazer 蓝图吸附同款语义: 与物件修正取更近者; 排除被拖物件自身辅助, 防自锁)
-      const gc = geoDragCorrection(dragPts, dx, dy, p => geoSnap(bm, p, store.selected), corrDist);
-      if (gc) { corrDist = Math.hypot(gc.dx - dx, gc.dy - dy); dx = gc.dx; dy = gc.dy; } // v134: 修正量传递, 供间距辅助线比较
-      // v134: 拖拽吸附间距辅助线 (被拖头/尾边缘贴金色环带; 与物件/几何辅助修正取更近者; 排除被拖物件自身, 防自锁)
-      const gdc = geoDragCorrection(dragPts, dx, dy, q => geoDistSnap(bm, q, store.selected), corrDist);
-      if (gdc) { dx = gdc.dx; dy = gdc.dy; }
-    }
-    // v145: 拖拽锁定间距 (lazer CircularDistanceSnapGrid.GetSnappedPosition: 被拖首件头投影到
-    // 以前件结束位置为圆心、期望距离为半径的圆上; 多选整体同 delta; 网格吸附仍在最后应用并覆盖)
-    if (store.distanceLock && bm.editor.distanceSpacing > 0 && d.ids.length) {
-      const anchor = bm.hitObjects.find(x => x.id === d.ids[0]);
-      const aOrig = d.orig.get(d.ids[0]);
-      if (anchor && aOrig) {
-        const ref = distanceLockRef(bm, anchor.time, new Set(d.ids));
-        if (ref) {
-          const dist = distanceLockDistance(bm, ref.endTime, anchor.time);
-          const rx = aOrig.x + dx - ref.endX, ry = aOrig.y + dy - ref.endY;
-          const rl = Math.hypot(rx, ry);
-          if (rl > 1e-6) {
-            dx = Math.round(ref.endX + rx / rl * dist - aOrig.x);
-            dy = Math.round(ref.endY + ry / rl * dist - aOrig.y);
-          }
-        }
-      }
-    }
-    // v56: 网格吸附 (lazer TryMoveBlueprints: 位置网格最后应用并覆盖; 锚 = 第一个被拖物件的头)
-    if (store.gridSnap && d.ids.length) {
-      const orig = d.orig.get(d.ids[0]);
-      if (orig) {
-        const snapped = snapToGrid({ x: orig.x + dx, y: orig.y + dy }, store.gridType, store.currentGridOrigin(), store.gridSpacing ?? bm.editor.gridSize, store.gridRotation);
-        dx = Math.round(snapped.x - orig.x); dy = Math.round(snapped.y - orig.y);
-      }
-    }
-    // v369: 限界钳制改按当前帧实时位置计算 (修复: 原按拖拽起始 orig 判定「界内才纳入钳制」,
-    //   起始在界外的头/尾整段拖拽被排除在钳制点集外 — 拖回界内后再出界也不钳, 必须停拖
-    //   下次才正常; 且下方逐件头部钳会把起始界外的头强制拉回界内)。
-    //   规则: 当前在界内的点保持界内; 当前在界外的点不许比起始 orig 更往外 (不压回),
-    //   可向界内移动, 一旦进入界内即按界内点钳制 — 全程与拖拽起始状态无关。
-    // v302: F04 — 滑条尾也受约束: 共享 delta 按被拖物件的头/尾中心钳到界内 (原只钳头部)
-    // v352: 钳制点集收窄为「头/尾中心」— 控制点出界成形合法, 不参与钳制
-    if (store.limitToPlayfield && d.ids.length) {
-      let xLo = -Infinity, xHi = Infinity, yLo = -Infinity, yHi = Infinity;
-      for (const id of d.ids) {
-        const orig = d.orig.get(id);
-        if (!orig) continue;
-        const pts = [{ x: orig.x, y: orig.y }]; // v352: 只钳头 (+尾), 控制点不参与
-        const tail = d.tails.get(id); // v341: 预算尾点 (同上)
-        if (tail) pts.push(tail);
-        for (const p of pts) {
-          const cx = p.x + d.deltaX, cy = p.y + d.deltaY; // v369: 上一帧应用后的当前位置
-          // 每点给出本帧允许的 dx 区间 (各区间恒含 0 → 交集非空):
-          //   界内 [-p.x, PW-p.x] (保持界内); 界外左 [0, PW-p.x] / 界外右 [-p.x, 0]
-          //   (不许比起始更往外, 可向界内移动直到穿入界内; 不压回)
-          let x0: number, x1: number;
-          if (cx < 0) { x0 = 0; x1 = PW - p.x; }
-          else if (cx > PW) { x0 = -p.x; x1 = 0; }
-          else { x0 = -p.x; x1 = PW - p.x; }
-          xLo = Math.max(xLo, x0); xHi = Math.min(xHi, x1);
-          let y0: number, y1: number;
-          if (cy < 0) { y0 = 0; y1 = PH - p.y; }
-          else if (cy > PH) { y0 = -p.y; y1 = 0; }
-          else { y0 = -p.y; y1 = PH - p.y; }
-          yLo = Math.max(yLo, y0); yHi = Math.min(yHi, y1);
-        }
-      }
-      if (xLo <= xHi) dx = Math.max(xLo, Math.min(xHi, dx));
-      if (yLo <= yHi) dy = Math.max(yLo, Math.min(yHi, dy));
-    }
-    // v341: 记录本帧实际位移与全体一致性; v369: 逐件不再各自钳制 (位移恒一致,
-    //   uniform 恒 true, 字段保留供渲染路径判断)
-    d.deltaX = dx; d.deltaY = dy; d.uniform = true;
-    let firstAx: number | null = null, firstAy: number | null = null;
-    for (const id of d.ids) {
-      const o = d.objs.get(id); // v341: 预算映射, 原逐 id find 是 O(n²)
-      const orig = d.orig.get(id);
-      if (o && orig) {
-        // 共享 delta 已按全部头/尾实时位置钳好 (v369), 逐件直接应用;
-        // 滑条控制点整体同步平移 (否则只动头会把滑条拉变形)
-        // v163: 关闭"限制物件在游玩区域内"时上方钳制块跳过, dx/dy 原样 → 物件可拖出游玩区
-        const ax = dx, ay = dy;
-        if (firstAx === null) { firstAx = ax; firstAy = ay; }
-        else if (ax !== firstAx || ay !== firstAy) d.uniform = false;
-        const changed = o.x !== orig.x + ax || o.y !== orig.y + ay;
-        o.x = orig.x + ax;
-        o.y = orig.y + ay;
-        if (o.type === 'slider') {
-          o.curvePoints?.forEach((pt, i) => {
-            const c = orig.curve?.[i];
-            if (c) { pt.x = c.x + ax; pt.y = c.y + ay; }
-          });
-          if (changed || ax || ay) invalidatePath(o.id);
-        }
-      }
-    }
-    // v145: 拖动中原地改坐标不经任何 emit, React 面板不刷新 — 通知选区订阅者 (间距面板实时更新)
-    if (d.moved) store.emitSelection();
-    d.lastP = p; // v613: 只记录已应用帧指针; mousemove 的 pending 不能提前覆盖反转重定位基准
-    { // v341 调试分段
-      const w = window as unknown as { __perfMove?: number[] };
-      const a = (w.__perfMove ??= []); a.push(performance.now() - __mt0); if (a.length > 900) a.splice(0, a.length - 900);
-    }
+    applyObjectDragState(d, bm, p, {
+      transformSeq: store.transformSeq,
+      moveDeadzone2px: editorPrefs.moveDeadzone2px,
+      objectSnapEnabled: store.objectSnapEnabled,
+      geoSnap: (bm, p, exclude) => geoSnap(bm, p, exclude),
+      geoDistSnap: (bm, q, exclude) => geoDistSnap(bm, q, exclude),
+      distanceLock: store.distanceLock,
+      gridSnap: store.gridSnap,
+      gridType: store.gridType,
+      currentGridOrigin: () => store.currentGridOrigin(),
+      gridSpacing: store.gridSpacing,
+      gridRotation: store.gridRotation,
+      limitToPlayfield: store.limitToPlayfield,
+      selected: store.selected,
+      currentTime: store.currentTime,
+      emitSelection: () => store.emitSelection(),
+      invalidatePath,
+      onAfter: startedAt => recordDiagnosticSample('__perfMove', performance.now() - startedAt),
+    });
   };
 
   const onMouseUp = () => {

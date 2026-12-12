@@ -1,6 +1,6 @@
 // 验证器 v408: 复制选中滑条锚点 (相对首锚点偏移的锚点剪贴板) + 粘贴优先分支
 //   v490 适配: 粘贴语义从「插进选中滑条」改为「在光标处创建使用这些锚点的新滑条」(pasteNodesAsNewSlider);
-//   insertAnchorGroup 纯函数保留 (tests.ts 单测不受影响)
+//   v656: insertAnchorGroup 仅保留在 tests.ts，作为旧插入算法的历史行为样本
 // 运行: cd app && node verifier/v408/check.mjs
 import { buildSync } from 'esbuild';
 import { fileURLToPath } from 'url';
@@ -24,11 +24,10 @@ function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 await import('file://' + out);
 fs.unlinkSync(out);
 
-section('sliderPath.ts: insertAnchorGroup');
+section('sliderPath.ts: 旧锚点插入实现清理');
 {
   const src = readSrc('src/osu/sliderPath.ts');
-  assert(/v408: 锚点粘贴/.test(src), 'v408 版本注释');
-  assert(/export function insertAnchorGroup\(points: Vec2\[\], segIdx: number, group: Vec2\[\]\)/.test(src), '函数签名');
+  assert(!/export function insertAnchorGroup/.test(src), 'v656: 生产代码不再导出旧插入函数');
 }
 
 section('store.ts: 锚点剪贴板 + copy/paste 分支');

@@ -4,7 +4,7 @@
 //   native   — 浏览器 File System Access 授权目录, 请求 readwrite 权限写回原文件
 //   download — 其他来源 (.osz/拖拽/演示谱面), 兜底下载 .osu (stable 命名规则)
 import { serializeOsu, type Beatmap } from './parser';
-import type { FsDirLike } from './library';
+import type { FsDirLike } from './fsTypes'; // v644: 保存层不依赖曲库模块
 import { tNow } from '@/i18n'; // v346: 多语言
 
 export interface MapSource {

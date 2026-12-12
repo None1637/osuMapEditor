@@ -16,12 +16,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 let failures = 0;
 function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); }
 
-const src = fs.readFileSync(path.join(root, 'src/components/EditorCanvas.tsx'), 'utf8');
+const src = fs.readFileSync(path.join(root, 'src/components/EditorCanvas.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/osu/marqueeSelection.ts'), 'utf8');
 assert(/v273: 已选中物件例外/.test(src), 'v273 注释在');
 assert(/objectSelectableAt\(bm, o, store\.currentTime\) \|\| store\.selected\.has\(o\.id\)\);/.test(src), 'hitTest 候选含已选中不可见物件 (v467: 可见判定走 objectSelectableAt)');
 assert(/sliderAnchorInteractiveAt\(bm, o, store\.currentTime\) \|\| store\.selected\.has\(o\.id\) \|\| store\.selectedNodes\.has\(o\.id\)\)/.test(src), '整组节点拖候选含已选节点所在滑条 (v402: 可见项改锚点窗口)');
 // 回归保护: 框选仍只框可见物件 (v45)
-assert(/v45: 只框选当前可见物件/.test(src), '物件框选可见窗口不变 (v45)');
+assert(/bm\.hitObjects\.filter\(o => env\.objectSelectableAt\(bm, o, env\.currentTime\)\)/.test(src), '物件框选可见窗口不变 (v45/v654)');
 assert(/v117: 节点框选拖拽: 实时更新节点选区 \(只框当前可见滑条/.test(src), '节点框选可见窗口不变 (v117)');
 
 const rd = fs.readFileSync(path.join(root, 'src/osu/renderer.ts'), 'utf8');

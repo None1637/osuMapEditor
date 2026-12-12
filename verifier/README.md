@@ -6071,7 +6071,7 @@
   v538/v537/v524 回归通过, 构建与静态检查通过。
 
 ## v540 — BPM 检测研究: 单一主 BPM 与独立局部变速证据
-- 新增研究模块 `src/osu/bpmResearch.ts` (未接 UI): 旧全局周期结果 → 显式 60–240 BPM 倍程归一
+- 新增研究模块 `verifier/research/bpmResearch.ts` (未接 UI): 旧全局周期结果 → 显式 60–240 BPM 倍程归一
   → 受限 offset 相位重选 → 4s/1s 局部 ACF → 连续 3 窗且相邻 BPM 差 ≤10% 的变速证据。
 - 严格验收不再把倍速网格相容当 BPM 数值正确; 20 个合成场景 (非整数/offbeat/噪声/持续音/
   抖动/缺拍/breakdown/相位重置/阶跃/渐变) + 4 首 Web Audio 真实 fixture 全绿。
@@ -6427,3 +6427,141 @@
 - 根因是 `play()` / `pause()` 使用完整 `emit()`，递增 `dataVersion`；App 因而在 200ms 防抖后同步执行 `computeStarRating()`。音乐已在独立音频时间线上播放，主线程星数计算只卡住画面，正好符合反馈。
 - 普通播放、HTML 慢放起播与暂停统一改为 `emitPlayback()`：传输状态仍通知 UI，但不再重算全谱星数、脏标记或失效谱面派生缓存。
 - 修复后同一用例 `dataVersion` 增量与长任务均为 0，`>34ms` 帧数为 0，最大帧间隔 33.4ms；`profile.mjs` 可用 `MAP_FILE` 复测指定谱面。
+
+## v644 — 行为保持重构：解除菜单与曲库依赖环
+- 完整计划见根目录 `REFACTORING.md`。本批只移动依赖边界，不修改谱面、菜单、播放或渲染算法。
+- 新增 `electronMenuState.ts` 承接 `reportMenuState` / `reportDirtyState`；store 不再 import 会反向依赖它的 `electronMenu.ts`，命令处理和菜单语言/布局订阅保持原位。
+- 新增 `fsTypes.ts` 承接 `FsDirLike` / `FsFileLike`；library 保留类型 re-export，既有 UI 调用方无需迁移。皮肤、保存、服务器目录和索引模块改为直接依赖结构类型。
+- 移除 `loadDifficulty()` 对 renderer 的直接依赖。三条加载链路（曲库、菜单、刷新）原本就都继续进入 `store.load()`，由该换谱边界在替换 `beatmap` 前统一 `invalidatePath()`；缓存失效时机保持在加载完成、应用新谱时。
+- 行为测试覆盖菜单 IPC 字段、难度标签、目录读取失败回退、脏标记和非 Electron 静默路径。同步把 v77/v120/v121/v67 的接线断言指向新模块，其他断言语义不变。
+- 重构前基线：`npm run build` 通过；v77/v120/v121 通过；v449 的 20 次真实 Electron 刷新、音频缓存和内存平顶测试通过。同时发现 v444 四条、v350 一条、v290 两条既存源码形状断言已被后续 v449/v575/v600 和 UiText 改造淘汰；对应真实行为测试均通过。
+- 本批按当前语义修正上述旧断言：音频缓存命中按完整代码块提取而非 400 字符窗口；刷新允许 v600 尾部参数；曲库承认 v575 进度缓存和 UiText 授权文案接线。只调整测试定位方式，没有放宽或修改生产行为。
+- 重构后验证：`npm run build`、v644、v77/v120/v121、v67/v290、v350/v444、v642/v643 均通过；再次运行 v449 的 20 次真实 EXE 刷新也全部通过，内存增量为主进程 RSS -17.8MB、进程树总 RSS -15.7MB、JS 堆 0.5MB。新增模块和 v644 行为测试 ESLint 通过；被触碰旧文件仍有原来的 6 条 lint 错误，没有新增错误。依赖复扫只剩 parser/sliderPath 与 BPM 研究模块两组环。
+
+## v645 — 行为保持重构：解除 parser/sliderPath 依赖环
+- 新增 `model.ts` 承接 `Vec2`、`TimingPoint`、`HitObject`、`Beatmap` 等纯数据契约；parser 保留全部类型 re-export，53 个既有类型消费方无需修改。空接口 `SliderPoint` 等价改为类型别名，避免把原 lint 错误搬入新模块。
+- 新增 `sliderGeometry.ts`，将 `SliderPath`、L/P/B/C/B<n> 原始路径求值、贝塞尔/B 样条展开和 `sliderGeometryLength` 从 `sliderPath.ts` 原样迁入。该模块只依赖 model 与纯数学近似器，不依赖 parser、editorPrefs 或编辑状态。
+- parser 改为直接依赖纯几何；sliderPath 保留缓存、节点编辑、放置和节拍吸附，并 re-export `SliderPath`、`flattenBezier`、`bsplineRawPath`、`parseBSplineType`、`sliderGeometryLength`，公开 API 与调用路径不变。
+- 新增 v645 行为测试，在迁移前先对旧实现通过：缺失/零/显式 pixelLength、截短与末端延长、圆弧采样和端点、B4、贝塞尔端点、无 length 缓存物件、解析/序列化往返。迁移后同一测试继续通过。
+- 将 v26/v39/v74/v99/v148/v283/v306/v377/v387 的几何源码断言定位到 sliderGeometry；同时按已存在后续语义更新 v15/v362/v364/v366/v406 的过时断言（v362 幻影控制点、v483 over、v496 时间轴 Ctrl 空白、v610 间距网格、UiText）。不修改对应生产行为。
+- `npm run build` 通过；40 个 parser/sliderPath 相关验证器全部通过（含 v362/v364/v365/v366 的真实 Electron CDP 交互），v642/v643 也通过。新 model/sliderGeometry/v645 测试 ESLint 通过，`git diff --check` 通过。
+- 依赖复扫确认生产代码中的 parser/sliderPath 环已消失；全 src 只剩 bpmResearch/bpmVariableVerifier 这组研究验证器专用循环，按计划留待研究代码迁移阶段处理。
+
+## v646 — 行为保持重构：统一共享编辑命令层
+- 新增 `editorCommands.ts`，集中 29 个编辑、书签、Timing 和转换命令的 ID、选区门控、参数及 store 委派。合并仍调用既有 `computeMerge`，转换算法和 store 公开 API 不变。
+- App 快捷键在注册表匹配后直接委派共享命令；单独保留 `preventDefault` 白名单，copy/paste/nudge/timing 等原有拦截口径不变。播放、工具、导航、节点删除和上下文专属逻辑仍留 App。
+- Electron 菜单改为 `ElectronMenuCommand.type → EditorCommandId` 映射，不再重复复制选区判断、合并算法调用和当前时间参数。
+- Inspector 的转连打、多边形、批量复制、合并、拆分、对称滑条和批量插锚点接入同一命令层。
+- 为严格保持行为，本批不统一 flip/rotate 的单锚点菜单/快捷键差异，也不统一 delete 的节点优先差异；两项在代码和 `REFACTORING.md` 明示，待单独确认契约后处理。
+- v646 单元测试使用最小 store 表面验证所有共享命令的门控、参数和副作用。真实 Electron CDP 另验证转连打与批量复制的菜单/快捷键/侧栏三入口，以及菜单/侧栏合并结果除新 ID 外逐字段一致。
+- 同步 v156/v209/v210/v212/v236/v387/v396/v464/v597 接线断言到共享命令层；v209 改用 ESM+?raw 插件并承认 v379 无选区先开旋转窗及 sx/sy 后续命名，v396 承认 v429 tooltip 文案。只更新测试定位与既有后续语义，不修改生产行为。
+- `npm run build` 通过；18 个命令相关验证器全部通过；v464 与 v646 的真实 Electron CDP 通过；v642/v643 性能回归通过。
+
+## v647 — 行为保持重构：抽出 BeatmapDocument 数据边界
+- 新增 `beatmapDocument.ts` 承接 `BeatmapSnapshot`、`deepCopy`、六段谱面快照/恢复、50 步 undo/redo 历史存储和保存指纹基准。文档层不处理选区、缓存、预览或通知。
+- store 的 `snapshot()`、`pushSnapshot()`、`restore()` 改为纯委派；`undo()` / `redo()` 仍保留原代码顺序：预览回滚 → 当前态入另一栈 → 恢复快照 → 预览基准重建 → historySeq → emit。
+- 通过私有兼容访问器保留 `undoStack`、`redoStack`、`savedFingerprint` 的既有内部和验证器入口；剪贴板及变换预览继续复用同一 `deepCopy`，NaN/Infinity 行为不变。
+- v647 纯数据测试覆盖 undefined/非有限数深拷贝、rawSections、Beatmap 引用稳定、快照双向隔离、50 步上限、最旧快照淘汰及新编辑清 redo。
+- 同步 v120/v140/v209/v517 到文档层；v140 同时移除会被后续 load 注释挤出的 800 字符窗口限制。v517 的真实 Electron NaN 应用/撤销/重做/渲染回归通过。
+- `npm run build` 通过；16 个文档、历史、命令和性能相关验证器全部通过；新模块 ESLint 与 `git diff --check` 通过。
+- 基线说明：v476 的「拖拽中幽灵跟随」和「redo 后幽灵一致」两条 CDP 在 v647 修改前已连续复现失败，修改后结果相同；其余 undo/historySeq/节点选择断言通过。本批未改该行为，留作独立问题复核，不将其计入本次重构回归。
+
+## v648 — 行为保持重构：抽出 EditorNotifier
+- 新增 `editorNotifier.ts` 承接主订阅者集合、播放逐帧独立订阅者集合、version/dataVersion/playbackFrameVersion 和五类通知操作。
+- 本批不拆分新的订阅类型：emitPlayback/emitSelection/commitDragFrame 仍通知同一主通道，React `useSyncExternalStore` 调用点与所有缓存键不变。
+- store 的 subscribe/getVersion/getDataVersion、subscribePlaybackFrame/getPlaybackFrameVersion 直接绑定 notifier；hitsound 事件表继续通过兼容访问器读取 dataVersion。
+- 完整 `emit()` 顺序由 v648 单元测试固定为 version/dataVersion 递增 → refreshDirty → 主订阅者；播放、选区和拖拽只递增 version；逐帧播放只通知独立通道。
+- 同步 v140/v245/v264/v642 源码接线断言到 notifier，实际行为断言不变。
+- `npm run build` 通过；v140/v245/v264/v462/v642/v643/v648 全部通过，其中 v462 真实 Electron 框选通知次数回归通过。新模块 ESLint 与 `git diff --check` 通过。
+
+## v649 — 行为保持重构：抽出 BassPlaybackDriver
+- 新增 `clock/BassPlaybackDriver.ts` 承接 BASS play/resume/pause/stop IPC、bassGen、原生暂停流、50ms 位置轮询、自然播完计时器、位置样本和诊断计数。
+- store 通过 hooks 保留 AudioContext/AudioClock 可用性判断、AudioClock 锚定、起播/恢复后的 hitsound 与滑条循环重排、失败 pause/play 回退和自然播完通知。
+- `startBass()`、`stopBass()` 和 BASS `positionMs()` 改为委派；bassActive/bassSync/nativeBassPosition/debugBassCalls 等 CDP 状态通过兼容 getter 保留。bassUnavailable 仍由换谱和引擎选择逻辑读写。
+- 不引入 Available、EMA、高水位或固定补偿；位置仍为最新原生 seconds + performance 实际经过时间 × rate。Web Audio、signalsmith、sinc 和 HTMLAudio 支路未改。
+- v649 单元测试覆盖起播与轮询锚定、原生暂停恢复、暂停流销毁、失败回退、音频读取阶段代际取消和自然播完。
+- 同步 v599/v618/v619/v620/v623/v625/v637 的源码断言到驱动；store 时钟与暂停位置断言保持。
+- `npm run build` 通过；13 个 BASS/性能相关验证器全部通过。真实用例包括 v599 起播/seek/字节通道、v623 25% 快速暂停恢复、v631 播放/暂停跳转及倍率切换、v637 大偏移真实声卡回环录音（4 个瞬态视觉 offset 约 12.8–16.4ms，均低于 25ms 阈值）。新模块 ESLint 与 `git diff --check` 通过。
+
+## v650 — 行为保持重构：抽出 TempoRateNodes
+- 新增 `clock/TempoRateNodes.ts` 承接 signalsmith tempo 与 sinc rate 节点创建、PCM 装载、独立增益、analyser、加载 Promise、播完定时器及 tempoGen/rateGen。
+- store 只传入当前 AudioBuffer 与音乐总线；ensure/destroy 为纯委派。tempoNode/tempoLoading/tempoActive/tempoAnalyser/tempoGain/tempoEndTimer 和 rate 对应字段通过兼容访问器保留，播放 schedule 仍在原 store 路径执行。
+- 在途加载同时受 gen 和“当前音频是否已更换”双重守卫，销毁或换歌后旧节点 disconnect，不复活、不接管输出。
+- v650 单元测试覆盖加载幂等、节点/analyser/gain 登记、双引擎销毁、在途加载取消与换歌取消。
+- 同步 v216/v382/v385/v447 的节点源码断言；v385 同时承认 v639 transitionTime 无缝重锚定，v447/v509 明确禁用 BASS 以专测 Web Audio 回退，避免把引擎选择差异误报为回归。
+- `npm run build` 通过。真实测试全部通过：v385 signalsmith 频谱与 hitsound、v382 sinc 频谱与暂停恢复、v447 懒建/互斥销毁、v509 HTML preservesPitch 回退及自动接管，以及 v216/v226/v251/v295/v599/v623/v631/v642/v643/v649/v650。新模块 ESLint 与 `git diff --check` 通过。
+
+## v651 — 行为保持重构：统一 playfieldView 视图与坐标管线
+- 新增 `playfieldView.ts` 承接 512×384 适配、上下时间轴预留、垂直/水平居中、游玩区平移/缩放/旋转，以及 client→osu、osu→client、osu→canvas backing、devicePxPerOsu 换算。
+- `EditorCanvas` 保留鼠标事件、渲染循环和 `cursorOsu` 副作用，命中与 CDP 坐标入口改为调用同一模块；测试游玩继续通过原 `viewTransform` re-export 使用完全相同的适配公式。
+- 生产默认读取同一 store；验证器可注入视图状态，避免依赖音频、Electron 或 React。
+- v651 数值测试覆盖 2K 高度利用系数、slack 居中、时间轴预留、x/y/scale/rot 叠加、非法倍率回退、旋转+平移+缩放后的 client/osu 往返、canvas backing 和设备像素系数。
+- 同步 v130/v217/v223/v224/v300/v391 到共享模块，并修正 PanNumInput 含 id 属性的历史 JSX 断言及 playfieldAnchorPress 原生 client 桥例外。
+- `npm run build` 通过；v130/v217/v223/v224/v300/v391/v651 全部通过。新模块 ESLint 与 `git diff --check` 通过。
+
+## v652 — 行为保持重构：普通物件拖拽状态机
+- 新增 `objectDragApply.ts` 承接拖拽状态类型、离散变换重定位、移动死区、物件/几何/间距吸附、距离锁定、位置网格、游玩区头尾限界和共享 delta 坐标更新。
+- 所有 store/画布能力改为 `ObjectDragEnv` 注入，控制器不再反向读取 React 或全局 store。EditorCanvas 只保留事件、rAF 节流、末帧 flush 和调试探针。
+- `dragRef` 改用独立 `ObjectDragState`；commitDrag/cancelDragNoop、selected emit、滑条路径失效和 __perfMove 行为保持。
+- v652 数值测试覆盖死区、共享 delta、右边界钳制、界外回移、滑条控制点同步、离散变换后几何重建和位置网格覆盖。
+- v613 的真实 Ctrl+G 反转基准及继续拖动、v635 连续复制/镜像/反转/旋转锁定间距、v462 Alt 框选通知、v264 节点拖拽节流全部通过；v613 源码断言同步到新状态机。
+- `npm run build` 与新模块 ESLint 通过，`git diff --check` 通过。v341 全选拖动仍走 translate 合批层，实测 renderAvg 约 4.25ms、sel 约 1.85ms，略高于旧 <4ms 阈值但处于近期基线同一水平，未出现旧版 20ms+/40ms+ 卡顿。
+
+## v653 — 行为保持重构：节点拖拽应用
+- 新增 `nodeDragApply.ts` 拆出单点与整组节点状态、死区、锚节点堆叠偏移、物件/几何吸附、位置网格、红锚点成对更新、实时 SnapTo 和 commitDragFrame。
+- EditorCanvas 只注入环境，两个 ref 改用独立状态类型；末帧 flush、点击切红、穿透和撤销收尾不变。
+- 数值测试覆盖整组 delta、红锚点重复对不拆散、死区、pairWith、轻量提交及吸附优先级。
+- v362 穿透拖拽、v264 节流、v401 同坐标组切换、v410 点选/Shift/拖拽、v424 节点删除全部通过。
+
+## v654 — 行为保持重构：物件/节点框选
+- 新增 `marqueeSelection.ts` 拆出 Alt 模式迁移、已选滑条优先、首滑条收窄、隐藏已选节点/物件保留、Alt+Shift 对称差和最终选区提交。
+- EditorCanvas 仅负责调用状态转换并提交 store，两个框选 ref 使用独立类型。
+- 数值测试覆盖 Alt 迁移、已选滑条过滤、隐藏节点保留、对称差和物件 base/隐藏项保留。
+- v462 Alt 框选通知、v117 节点层、v118 Ctrl 插点/切红全部通过；v653/v654 新模块 ESLint 与 `git diff --check` 通过。
+
+## v655 — 行为保持重构：渲染缓存按物件弱引用管理
+- 新增 `objectCache.ts` 以 `Map<number, WeakRef<HitObject>` 兼容数字 ID 失效入口，但不强持有谱面对象。
+- `pathCache` 改为 `WeakMap<HitObject, SliderPath>`，同一物件继续复用实例，同 ID 不同物件不再复用旧几何；换谱/撤销/预览可按身份回收。
+- renderer 的滑条身和描边贴图缓存同步改为物件 WeakMap；全量失效通过替换 WeakMap 立即释放旧缓存，单个失效仍走 `invalidatePath(id)`。
+- v655 测试覆盖同 ID 几何隔离、实例复用、数字失效重建、索引重登记和全量失效。
+- v399/v23 接线断言同步；20 次真实 Electron 换谱内存平顶通过，v283/v306 几何与边界、v642/v643 性能回归通过。
+
+## v656 — 行为保持重构：低风险死代码与依赖清理
+- BPM 研究实现移至 `verifier/research/`，研究脚本引用同步迁移；生产目录不再包含研究专用循环依赖。
+- 删除无消费者的 53 个 `src/components/ui` 模板组件、Vite 示例 `Home.tsx` 及其辅助文件；运行时依赖收敛为 `lucide-react`、React、`react-router`、`signalsmith-stretch` 和 `zod`，锁文件同步减少 142 个包。
+- 清理九组无引用生产导出。v25/v408 已退出生产管线的旧纯函数移入各自测试作为历史行为样本，v56 的网格间距范围改由现有输入框接线断言验证。
+- `npm run build` 通过；v12/v25/v56/v408/v540/v575/v576/v656 通过，v540 合成与真实音频研究验收均通过。
+
+## v657 — 行为保持重构：转换窗口共享控件与预览生命周期
+- 新增 `ConversionControls.tsx`，统一六个转换窗口的行布局及应用/取消按钮；批量复制的换行规则、拆分窗口标签宽度、Create/Apply 文案与 DOM 测试钩子保持。
+- 新增 `useConversionPreview.ts`，保留每个窗口原有的 memo 依赖和设置/清理顺序；参数保存、预览 hideIds、绿线和 `applyConversion` 参数均留在各窗口。
+- v64/v65/v68/v116/v236/v239/v242/v486/v519/v582/v595/v657 通过；v486/v519 的真实 Electron 捕获、模板编辑、预览、应用和撤销全链路通过。
+
+## v658 — 行为保持重构：集中 diagnostics 暴露
+- 新增 `diagnostics.ts`，集中声明和访问 `window.__osu*`、`__perf*`、拖拽与测试游玩探针；所有全局键名和 CDP 调用方式不变。
+- 性能采样统一走 `recordDiagnosticSample`，保留按需建数组、900 条上限和淘汰最旧样本的顺序。
+- v658 单元测试覆盖全局对象同一性、旧键直读和样本环形窗口；v340/v445/v462/v642/v643 通过，真实 Electron 游玩渲染与性能采样正常。
+
+## v659 — 小窗口数值框与最终验证器迁移
+- `PanNumInput` 的 grow 输入框增加 64px 最小宽度，修复 1280×720 下 `Zoom=1.000` 被裁切；时间轴缩放图标按钮纳入既有紧凑控件白名单。v432 双语双尺寸 UI audit 与 v659 通过。
+- 历史验证器的源码形状断言迁移到 v644–v658 新模块边界：`editorCommands`、`beatmapDocument`、`editorNotifier`、BASS 驱动、共享视图、物件/节点拖拽、框选、弱引用缓存、共享转换控件和 `data-ui-tree-select`。保留原行为断言，不以删除检查代替回归。
+- v369 按 v438 头部节点语义改为拖滑条身，真实 Electron 界外拖拽通过；v440 使用真实 CDP Alt+鼠标并避开选区手柄，复选两条滑节点验证通过。
+- v476 明确 v594 截尾语义：断言改为拖拽后转换结果按新几何重算、redo 与拖拽后的转换结果一致，而非错误要求幽灵与未截尾真身逐点相同；真实 Electron 通过。
+- v541–v544 的研究清单改指 `verifier/research/`，并同步当前冻结文件哈希；合成、真实音频和两组百首评估通过。
+
+## 最终验收环境说明 — v559/v560 原生库缺失
+- v559 的 `onnxruntime` 冒烟无法启动：项目内缺少 `onnxruntime_pybind11_state` 对应的 `.pyd`。
+- v560 的 PyTorch 冒烟无法启动：项目内缺少 `torch_python.dll` 及其原生依赖，报 `WinError 126`。
+- 两项均为独立研究验证器的本机原生依赖问题，与重构生产代码无关；不通过联网下载、替换系统 DLL 或修改全局环境绕过。
+- 其余历史验证器单独运行，并区分真实功能失败、旧源码形状断言和本机测量波动。
+
+## v660 — 测试游玩跳过按钮的会话级 dismiss
+- 点击 Skip 后记录本次测试游玩会话已跳过，立即隐藏按钮；后续 rAF 不再因旧播放位置在音频 seek 重建期间让按钮复活。
+- 保持原有 seek 目标和 `canSkip` 逻辑，重新进入测试游玩时重置状态。
+- v419 真实 Electron 全流程与 v660 源码契约通过。最终全量回归中 v419 曾出现一次按钮隐藏断言失败；随后使用同一真实 Electron 流程连续复测四轮均通过，未修改生产逻辑。
+
+## 重构最终验收 — v644–v660
+- `npm run build` 通过；新增共享模块 ESLint 与 `git diff --check` 通过。
+- 按项目规则跳过 v60，并排除缺少本机原生库的 v559/v560 后，共执行 610 项历史验证器。首轮 608 项通过；v419 连续四轮复测通过，v619 修正测试等待与采样断言后连续三轮复测通过，最终逐项验收为 610/610。
+- v619 现在先等待音频及 BASS 起播就绪，不把大谱面解码耗时误报为播放失败。位置断言与 v637 对齐：允许 IPC 重锚定产生小于 5ms 的瞬时回退，同时要求 120 帧净前进超过 50ms；不恢复已删除的视觉高水位，生产播放算法未改。
+- v559/v560 仍因上述外部原生依赖缺失而未执行，因此完整历史套件的本机验收保留该环境限制。

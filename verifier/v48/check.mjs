@@ -40,7 +40,7 @@ section('renderer.ts: drawFollowPoints 用裁剪矩形绘制, 移除等比缩放
   assert(/w = c\.dw \* k, h = c\.dh \* k/.test(rn) && /k = \(radius \/ 64\) \* p\.scale/.test(rn), '绘制尺寸 = 显示尺寸 * end.Scale * 动画缩放');
   assert(!/Math\.min\(1, 128 \/ tw, 64 \/ th\)/.test(rn), '旧的等比缩放 box 已移除');
   // v173 适配: box 检查限定在 drawFollowPoints 函数体内 (v173 起 drawNumber 参数名也叫 box)
-  const fpIdx = rn.indexOf('drawFollowPoints');
+  const fpIdx = rn.indexOf('function drawFollowPoints');
   const fpBody = rn.slice(fpIdx, rn.indexOf('\nfunction ', fpIdx + 1) > 0 ? rn.indexOf('\nfunction ', fpIdx + 1) : rn.length);
   assert(!/box\b/.test(fpBody), 'drawFollowPoints 内无残留 box 变量');
 }

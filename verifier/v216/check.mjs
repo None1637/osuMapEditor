@@ -22,7 +22,7 @@ const stopBody = src.slice(src.indexOf('private stopSource()'), src.indexOf('pri
 section('字段: sourceGain / tempoGain');
 {
   assert(/private sourceGain: GainNode \| null = null;/.test(src), 'sourceGain 字段声明');
-  assert(/private tempoGain: GainNode \| null = null;/.test(src), 'tempoGain 字段声明');
+  assert(/private get tempoGain\(\)/.test(src), 'v650: tempoGain 经兼容访问器保留');
 }
 
 section('seekWhilePlaying: 移除总线 dip (v226: 交叉淡变已被硬切换取代, 见 v226)');
@@ -49,10 +49,11 @@ section('play(): source 经 sourceGain');
 
 section('stopSource / ensureTempoNode / setAudio');
 {
-  assert(/this\.sourceGain\.disconnect\(\)/.test(stopBody) && /this\.sourceGain = null;/.test(stopBody), 'stopSource 释放 sourceGain');
-  assert(/an\.connect\(g\);\s*\n\s*g\.connect\(this\.ensureMusicBus\(\)\)/.test(src), 'tempoNode → analyser → tempoGain → 音乐总线');
-  assert(/this\.tempoGain = g;/.test(src), 'ensureTempoNode 登记 tempoGain');
-  assert(/this\.tempoNode = null; this\.tempoAnalyser = null; this\.tempoGain = null;/.test(src), 'setAudio 换歌时清空 tempoGain');
+  assert(/private stopSource\(pauseOnly = false\) \{[\s\S]*?sourceGain\.disconnect\(\)[\s\S]*?sourceGain = null;/.test(src), 'stopSource 释放 sourceGain');
+  const nodes = readSrc('src/osu/clock/TempoRateNodes.ts'); // v650: 节点生命周期实现
+  assert(/an\.connect\(g\);\s*\n\s*g\.connect\(this\.ensureMusicBus\(\)\)/.test(nodes), 'tempoNode → analyser → tempoGain → 音乐总线');
+  assert(/this\.tempoGain = g;/.test(nodes), 'ensureTempoNode 登记 tempoGain');
+  assert(/this\.tempoNode = null; this\.tempoAnalyser = null; this\.tempoGain = null;/.test(nodes), '换歌/销毁时清空 tempoGain');
 }
 
 section('回归: 既有语义保留');

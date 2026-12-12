@@ -1,0 +1,79 @@
+// v646: 共享编辑命令层 — 快捷键、Electron 菜单和右侧栏只负责入口适配，业务门控集中在此。
+// 尚未统一 flip/rotate 的单锚点入口差异，也不包含删除、UI 页签和播放等上下文专属命令。
+import { store } from './store';
+import { computeMerge } from './convert/merge';
+
+export const EDITOR_COMMAND_IDS = [
+  'undo', 'redo', 'cut', 'copy', 'paste', 'select-all',
+  'duplicate', 'reverse', 'open-rotate', 'open-scale', 'open-symmetry',
+  'clear-hs-selected', 'clear-hs-all', 'reset-combo', 'reset-breaks',
+  'nudge-time-prev', 'nudge-time-next', 'bookmark-add', 'bookmark-remove',
+  'timing-add-red', 'timing-add-green', 'timing-delete-current',
+  'polygon', 'stream', 'merge', 'sym-slider', 'split', 'anchor-stamp',
+  'convert-all-b4', 'convert-all-bezier-b4',
+] as const;
+export type EditorCommandId = typeof EDITOR_COMMAND_IDS[number];
+
+const COMMAND_SET = new Set<string>(EDITOR_COMMAND_IDS);
+export const isEditorCommandId = (id: string): id is EditorCommandId => COMMAND_SET.has(id);
+
+/** 测试可注入最小 store 表面；生产默认仍是同一个 EditorStore 实例。 */
+export type EditorCommandStore = Pick<typeof store,
+  'beatmap' | 'selected' | 'currentTime' | 'beatSnap'
+  | 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAllObjects'
+  | 'openConversion' | 'reverseSelected' | 'openTransformDialog'
+  | 'clearHitSounds' | 'resetComboFlags' | 'resetBreaks' | 'nudgeSelectedBySnap'
+  | 'addBookmark' | 'removeBookmarkNear' | 'timingAddPoint' | 'timingDeleteCurrent'
+  | 'applyConversion' | 'convertAllBSplineSliders' | 'convertAllBezierSlidersToB4'
+>;
+
+function selectedSingleSlider(s: EditorCommandStore) {
+  if (!s.beatmap || s.selected.size !== 1) return null;
+  const o = s.beatmap.hitObjects.find(o => s.selected.has(o.id));
+  return o?.type === 'slider' ? o : null;
+}
+
+export function executeEditorCommand(id: EditorCommandId, s: EditorCommandStore = store): void {
+  switch (id) {
+    case 'undo': s.undo(); return;
+    case 'redo': s.redo(); return;
+    case 'cut': s.cut(); return;
+    case 'copy': s.copy(); return;
+    case 'paste': s.paste(s.currentTime); return;
+    case 'select-all': s.selectAllObjects(); return;
+    case 'duplicate': if (s.selected.size) s.openConversion('duplicate'); return;
+    case 'reverse': s.reverseSelected(); return;
+    case 'open-rotate': s.openTransformDialog('rotate'); return;
+    case 'open-scale': s.openTransformDialog('scale'); return;
+    case 'open-symmetry': s.openTransformDialog('symmetry'); return;
+    case 'clear-hs-selected': s.clearHitSounds('selected'); return;
+    case 'clear-hs-all': s.clearHitSounds('all'); return;
+    case 'reset-combo': s.resetComboFlags(); return;
+    case 'reset-breaks': s.resetBreaks(); return;
+    case 'nudge-time-prev': s.nudgeSelectedBySnap(-1); return;
+    case 'nudge-time-next': s.nudgeSelectedBySnap(1); return;
+    case 'bookmark-add': s.addBookmark(s.currentTime); return;
+    case 'bookmark-remove': s.removeBookmarkNear(s.currentTime); return;
+    case 'timing-add-red': s.timingAddPoint(true); return;
+    case 'timing-add-green': s.timingAddPoint(false); return;
+    case 'timing-delete-current': s.timingDeleteCurrent(); return;
+    case 'polygon': s.openConversion('polygon'); return;
+    case 'stream':
+      if (s.beatmap?.hitObjects.some(o => s.selected.has(o.id) && o.type === 'slider')) s.openConversion('stream');
+      return;
+    case 'merge': {
+      const bm = s.beatmap;
+      if (!bm) return;
+      const sel = bm.hitObjects.filter(o => s.selected.has(o.id));
+      if (sel.length < 2) return;
+      const slider = computeMerge(bm, sel, s.beatSnap);
+      if (slider) s.applyConversion(sel.map(o => o.id), [slider]);
+      return;
+    }
+    case 'sym-slider': if (selectedSingleSlider(s)) s.openConversion('symSlider'); return;
+    case 'split': if (selectedSingleSlider(s)) s.openConversion('split'); return;
+    case 'anchor-stamp': if (selectedSingleSlider(s)) s.openConversion('anchorStamp'); return;
+    case 'convert-all-b4': s.convertAllBSplineSliders(); return;
+    case 'convert-all-bezier-b4': s.convertAllBezierSlidersToB4(); return;
+  }
+}

@@ -12,7 +12,7 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 
 const store = read('src/osu/store.ts');
 const tl = read('src/components/Timelines.tsx');
-const app = read('src/App.tsx');
+const app = read('src/App.tsx') + '\n' + read('src/osu/editorCommands.ts'); // v646: 命令路由统一
 
 // store: deleteSelected 支持绿线 (v115: 守卫重构为 delObjs/moveObjs 短路, 语义不变 — 仅绿线选区不再 early-return)
 assert(/deleteSelected\(\) \{\s*if \(!this\.beatmap\) return;\s*const delObjs = this\.selected\.size > 0 && !this\.lockNotes;[\s\S]{0,150}if \(!delObjs && !this\.selectedGreenLines\.size\) return;/.test(store),
@@ -45,9 +45,9 @@ assert(/const pill = hitTestTimingPill\(e\);\s*if \(pill\) \{\s*if \(pill\.tp\.u
 
 // App: 快捷键路由不变 (Del -> deleteSelected, J/K -> nudgeSelectedBySnap, 两者内部已支持绿线)
 // v286 适配: 注册表派发 (delete / nudge-time-prev|next 动作)
-assert(/case 'delete': store\.deleteSelected\(\); return;/.test(app), 'App: Del/Backspace 路由');
+assert(/case 'delete':[\s\S]{0,350}store\.deleteSelected\(\); return;/.test(app), 'App: Del/Backspace 路由 (v424 节点优先例外保留)');
 // v209: 吸附步长公式下沉 store.nudgeSelectedBySnap (编辑菜单共用), App 只做路由; 公式本身在 store 断言
-assert(/case 'nudge-time-prev': store\.nudgeSelectedBySnap\(-1\)/.test(app) && /case 'nudge-time-next': store\.nudgeSelectedBySnap\(1\)/.test(app), 'App: J/K 路由 (nudgeSelectedBySnap)');
+assert(/case 'nudge-time-prev': s\.nudgeSelectedBySnap\(-1\)/.test(app) && /case 'nudge-time-next': s\.nudgeSelectedBySnap\(1\)/.test(app), 'App: J/K 路由 (nudgeSelectedBySnap)');
 assert(/nudgeSelected\(Math\.round\(red\.beatLength \/ this\.beatSnap\) \* dir\)/.test(fs.readFileSync(path.join(root, 'src/osu/store.ts'), 'utf8')), 'store: 吸附步长公式不变');
 
 console.log(failures ? `\nV113_CHECK_FAILED: ${failures}` : '\nV113_CHECK_PASSED');

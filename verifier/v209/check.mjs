@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import fs from 'fs';
 import { execSync } from 'child_process';
+import { build } from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 let failures = 0;
@@ -14,9 +15,16 @@ function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 section('store 纯函数单测 (tests.ts)');
 {
   const out = path.join(root, 'verifier/v209/_bundle.mjs');
-  execSync(`npx esbuild "${path.join(root, 'verifier/v209/tests.ts')}" --bundle --platform=node --outfile="${out}"`, { cwd: root, stdio: 'pipe' });
-  const r = execSync(`node "${out}"`, { cwd: root, encoding: 'utf8' });
-  console.log(r.trim().split('\n').map(l => '    ' + l).join('\n'));
+  const rawText = { name: 'raw', setup(build) {
+    build.onResolve({ filter: /\?raw$/ }, args => ({ path: path.resolve(args.resolveDir, args.path), namespace: 'raw' }));
+    build.onLoad({ filter: /.*/, namespace: 'raw' }, args => ({ contents: fs.readFileSync(args.path.replace(/\?raw$/, ''), 'utf8'), loader: 'text' }));
+  } };
+  // v646: 与近期 store 验证器一致，使用 ESM + ?raw 文本插件，避免旧 CLI 配置无法打包音频 worklet。
+  await build({ entryPoints: [path.join(root, 'verifier/v209/tests.ts')], bundle: true, format: 'esm', platform: 'node', outfile: out, plugins: [rawText] });
+  try {
+    const r = execSync(`node "${out}"`, { cwd: root, encoding: 'utf8' });
+    console.log(r.trim().split('\n').map(l => '    ' + l).join('\n'));
+  } finally { if (fs.existsSync(out)) fs.unlinkSync(out); }
 }
 
 section('store.ts: 编辑菜单配套方法');
@@ -32,10 +40,11 @@ section('store.ts: 编辑菜单配套方法');
   assert(/resetComboFlags\(\)/.test(src) && /o\.newCombo = false; o\.comboSkip = 0;/.test(src), 'resetComboFlags 存在');
   assert(/resetBreaks\(\)/.test(src) && /!\/\^\\s\*\(2\|Break\)\\s\*,\/\.test\(l\)/.test(src), 'resetBreaks 过滤 break 行');
   assert(/transformDialog: 'rotate' \| 'scale' \| 'symmetry' \| null/.test(src), 'transformDialog 字段存在 (v210 扩 symmetry)');
-  assert(/if \(!this\.selected\.size && !\(m !== 'symmetry' && this\.nodeSelectionCount\)\) return;/.test(src), '无选区不开窗 (v360: 旋转/缩放允许仅锚点选区)');
+  assert(/if \(m === 'symmetry' && !this\.selected\.size\) return;/.test(src), '对称无选区不开窗；v379 起旋转/缩放允许先开窗后选物件');
   // 撤销支持: rawSections 入快照
-  assert(/rawSections\?: Record<string, string\[\]>/.test(src), 'Snapshot 含 rawSections');
-  assert(/bm\.rawSections = deepCopy\(s\.rawSections \?\? \{\}\)/.test(src), 'restore 恢复 rawSections');
+  const doc = readSrc('src/osu/beatmapDocument.ts'); // v647: 快照与恢复移至文档层
+  assert(/rawSections\?: Record<string, string\[\]>/.test(doc), 'BeatmapSnapshot 含 rawSections');
+  assert(/bm\.rawSections = deepCopy\(s\.rawSections \?\? \{\}\)/.test(doc), '文档层 restore 恢复 rawSections');
   // copy 后 emitSelection (编辑菜单「粘贴」置灰刷新)
   assert(/this\.clipboardGreens = deepCopy\(greens\)[\s\S]*?\n\s*this\.emitSelection\(\);/.test(src), 'copy 后 emitSelection');
 }
@@ -71,26 +80,25 @@ section('main.cjs: 编辑菜单 (快捷键仅显示不注册; 选中态置灰)')
   assert(/e\("edit-select-all", mT\("menu\.select_all"\), "CmdOrCtrl\+A", map\)/.test(src), '全选按谱面加载置灰');
 }
 
-section('electronMenu.ts: 编辑命令分发');
+section('electronMenu.ts + editorCommands.ts: 编辑命令分发');
 {
   const src = readSrc('src/osu/electronMenu.ts');
-  assert(/case 'edit-duplicate': if \(store\.selected\.size\) store\.openConversion\('duplicate'\)/.test(src), '仿制 → 批量复制窗口');
-  assert(/case 'edit-open-rotate': store\.openTransformDialog\('rotate'\)/.test(src), '旋转... → 旋转窗口');
-  assert(/case 'edit-open-scale': store\.openTransformDialog\('scale'\)/.test(src), '缩放... → 缩放窗口');
-  assert(/case 'edit-paste': store\.paste\(store\.currentTime\)/.test(src), '粘贴到当前时间');
-  assert(/case 'edit-rot-cw': store\.nodeSelectionCount \? store\.rotateSelectedNodes\(90\) : store\.rotateSelected\(90, 'playfield'\)/.test(src), '旋转90° 围绕游玩区中心 (与快捷键一致; v304 起节点选区优先)');
+  const commands = readSrc('src/osu/editorCommands.ts'); // v646: 菜单只做 ID 映射
+  assert(/'edit-duplicate': 'duplicate'/.test(src) && /case 'duplicate': if \(s\.selected\.size\) s\.openConversion\('duplicate'\)/.test(commands), '仿制 → 批量复制窗口');
+  assert(/'edit-open-rotate': 'open-rotate'/.test(src) && /case 'open-rotate': s\.openTransformDialog\('rotate'\)/.test(commands), '旋转... → 旋转窗口');
+  assert(/'edit-open-scale': 'open-scale'/.test(src) && /case 'open-scale': s\.openTransformDialog\('scale'\)/.test(commands), '缩放... → 缩放窗口');
+  assert(/'edit-paste': 'paste'/.test(src) && /case 'paste': s\.paste\(s\.currentTime\)/.test(commands), '粘贴到当前时间');
+  assert(/case 'edit-rot-cw': store\.nodeSelectionCount \? store\.rotateSelectedNodes\(90\) : store\.rotateSelected\(90, 'playfield'\)/.test(src), '旋转90° 围绕游玩区中心 (单锚点菜单差异按 v646 计划暂保留)');
 }
 
 section('App.tsx: 快捷键 + 状态上报 + 窗口挂载');
 {
   const src = readSrc('src/App.tsx');
-  // v286 适配: 注册表派发 (hotkeys.ts 默认键不变; 带修饰精确匹配 → Ctrl+Shift+S 天然先于 Ctrl+S, 不再依赖判定顺序)
-  assert(/case 'open-rotate': e\.preventDefault\(\); store\.openTransformDialog\('rotate'\)/.test(src), 'Ctrl+Shift+R 旋转窗口');
-  assert(/case 'open-scale': e\.preventDefault\(\); store\.openTransformDialog\('scale'\)/.test(src), 'Ctrl+Shift+S 缩放窗口');
-  assert(/case 'duplicate': e\.preventDefault\(\); if \(store\.selected\.size\) store\.openConversion\('duplicate'\)/.test(src), 'Ctrl+D 仿制 → 批量复制');
-  assert(/case 'cut': e\.preventDefault\(\); store\.cut\(\)/.test(src), 'Ctrl+X 剪切');
-  assert(/case 'select-all': e\.preventDefault\(\); store\.selectAllObjects\(\)/.test(src), 'Ctrl+A 全选');
-  assert(/case 'nudge-time-prev': store\.nudgeSelectedBySnap\(-1\)/.test(src) && /case 'nudge-time-next': store\.nudgeSelectedBySnap\(1\)/.test(src), 'J/K 走 store.nudgeSelectedBySnap');
+  assert(/if \(isEditorCommandId\(id\)\)/.test(src) && /executeEditorCommand\(id\)/.test(src), '共享编辑快捷键统一委派命令层');
+  const commands = readSrc('src/osu/editorCommands.ts');
+  assert(/case 'open-rotate': s\.openTransformDialog\('rotate'\)/.test(commands) && /case 'open-scale': s\.openTransformDialog\('scale'\)/.test(commands), 'Ctrl+Shift+R/S 窗口命令保持');
+  assert(/case 'duplicate': if \(s\.selected\.size\)/.test(commands) && /case 'cut': s\.cut\(\)/.test(commands) && /case 'select-all': s\.selectAllObjects\(\)/.test(commands), 'Ctrl+D/X/A 命令语义保持');
+  assert(/case 'nudge-time-prev': s\.nudgeSelectedBySnap\(-1\)/.test(commands) && /case 'nudge-time-next': s\.nudgeSelectedBySnap\(1\)/.test(commands), 'J/K 走 store.nudgeSelectedBySnap');
   assert(/api\.menuEditState\(s\)/.test(src), 'edit-menu-state 上报');
   assert(/store\.transformDialog && <TransformDialog mode=\{store\.transformDialog\} \/>/.test(src), 'TransformDialog 挂载');
   // v286: 带修饰组合精确相等匹配 — Ctrl+Shift+S 只命中 open-scale, 不可能误落 save (注册表语义保证)
@@ -105,7 +113,7 @@ section('TransformDialog.tsx: 旋转/缩放窗口 (复制左侧栏变换功能)'
   assert(/store\.setOriginMode\(m\)/.test(src) && /originMode === 'custom'/.test(src), '原点选择 (选区/中心/自定义) 复制');
   // v301: 按钮改走预览提交 (commitTransformPreview), 语义不变 (±|angle| / 双轴倍率)
   assert(/commit\(\(objs, c\) => rotateObjects\(objs, c, -Math\.abs\(angle\)\)\)/.test(src) && /commit\(\(objs, c\) => rotateObjects\(objs, c, Math\.abs\(angle\)\)\)/.test(src), '逆/顺时针旋转按钮 (v301 起预览提交)');
-  assert(/commit\(\(objs, c\) => scaleObjects\(objs, c, factor, factorY\)\)/.test(src), '缩放应用按钮 (v282 起双轴; v301 起预览提交)');
+  assert(/commit\(\(objs, c\) => scaleObjects\(objs, c, sx, sy\)\)/.test(src), '缩放应用按钮 (v282 起双轴; 后续变量改名 sx/sy)');
 }
 
 if (failures) { console.error(`V209 FAILED: ${failures}`); process.exit(1); }
