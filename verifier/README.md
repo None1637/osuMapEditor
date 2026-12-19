@@ -6565,3 +6565,42 @@
 - 按项目规则跳过 v60，并排除缺少本机原生库的 v559/v560 后，共执行 610 项历史验证器。首轮 608 项通过；v419 连续四轮复测通过，v619 修正测试等待与采样断言后连续三轮复测通过，最终逐项验收为 610/610。
 - v619 现在先等待音频及 BASS 起播就绪，不把大谱面解码耗时误报为播放失败。位置断言与 v637 对齐：允许 IPC 重锚定产生小于 5ms 的瞬时回退，同时要求 120 帧净前进超过 50ms；不恢复已删除的视觉高水位，生产播放算法未改。
 - v559/v560 仍因上述外部原生依赖缺失而未执行，因此完整历史套件的本机验收保留该环境限制。
+
+## v672 — Timing Lab：自动变速整数 BPM 测量接入 + 专业音频工作台界面
+- 旧测速对话框的浏览器内 DSP/Worker 路径已由 Timing Lab 取代：渲染端 `timingClient.ts` → `/api/timing/analyze` NDJSON 进度流 → `server/timingCore.mjs` → vendored `python_timing/osu_timing/worker.py`（HPSS onset + Beat This! final0 + 整数 BPM 动态规划）。Electron 主进程内嵌服务器与 Vite dev middleware 共用同一 bridge。
+- `BpmDetectDialog.tsx` 重做为工作台式界面：分析参数条（Refine seed / Auto scan、Density、Gap fill、Retune BPM）、DAW 风波形+速度阶梯总览 canvas（置信度着色红线、选中段高亮、播放头、缩放）、可筛选候选列表、逐条 inclusion/exclusion、红线检查器（offset/BPM/beatLength/RMS/p90/警告）与二次确认应用。应用后只替换红线；继承绿线逐字保留。
+- 新增 `TimingOverview.tsx`、`timingClient.ts`、`timingLab.ts`；Electron/Vite bridge `server/timingCore.mjs`、类型声明；vendored `python_timing/osu_timing` 与 `models/final0.ckpt`。未修改原歌曲音频/谱面文件。
+- `node verifier/v672/check.mjs`：纯函数（分级/汇总/范围替换/WAV fallback/NDJSON 分片）与源码接线、路径约束、health、模型和截图产物通过。真实 Electron `node verifier/v672/cdp.mjs`：当前歌曲 29 红线种子 → final0 + Balanced 产出 39 条候选；选中 #22 低置信红线显示 Review/警告；eye 排除/恢复使 39→38→39；第一次 Apply 只弹确认（29 old red lines → 39），第二次才应用到隔离内存谱面，确认 red=39、green=167 且 167 条绿线逐值不变；重新打开切 Auto scan 后无种子 DP 产出 42 条候选且标记 AUTO。截图：`verifier/runs/v672-timing-lab.png`（主界面）、`-review.png`（低置信复核）、`-confirm.png`（替换确认）、`-full.png`（真实应用全窗）。
+
+## v673 — Timing Lab 多语言
+- `BpmDetectDialog.tsx` 的标题、分析方式/密度/选项、进度流水线与阶段提示、主图标题、检查器指标、警告、候选筛选、空状态、tooltip、确认条、按钮及错误提示全部改用 `useT()` 的静态词条（111 个调用 key）；`TimingOverview.tsx` 的 canvas 轴标题/提示和 aria-label 也接入 `tNow`/`useT`，切换语言时重绘 canvas。
+- `src/i18n/dicts/zh-CN/timing.ts` 新增完整简体中文译文并移除被新界面取代的 18 个旧 `timing.bpmdetect_*` 闲置 key；`s2t.ts` 补齐新增用字与「复核→複核」术语。现有 zh-TW 自动转换链无需单独维护整份词条，英文仍以内联原文为默认。
+- `node verifier/v673/check.mjs`：111 个静态调用 key 均有译文、英文默认一致、占位符保留、无散落 CJK 字面量、canvas 订阅语言；esbuild 实跑三语 `translate()`/`s2t()`（含 `{n}` 插值与确认条）。`node verifier/v673/cdp.mjs` 在真实 Electron 中打开 Timing Lab 后即时切换 **English → 简体中文 → 繁體中文 → English**：DOM、tooltip、确认条、按钮和 canvas aria 同步更新，中文/繁体/英文与 39 条候选正常显示，取消后仍是 red=29、green=167、dirty=false。`verifier/v346/check.mjs`、`v672/check.mjs`、`v673/check.mjs`、ESLint 与 `npm run build` 均通过。
+- 截图：`verifier/runs/v673-timing-lab-zh-CN.png`（简体中文主界面）、`v673-timing-lab-full-zh-CN.png`（真实应用全窗）、`v673-timing-lab-zh-TW-confirm.png`（繁體中文确认态）。
+
+## v674 — Timing Lab 配色回归原编辑器
+- 移除 Timing Lab 的蓝色 `slate/sky` 表面：对话框根 `#1b1b24`（与 DraggableDialog 一致）、参数/检查器/汇总条 `#20202b`、主图与候选列表 `#16161d`、运行区/输入槽 `#101016`；边框与文字改用白色透明度层级，取消/次要按钮改为原对话框 `#2c2c38` / hover `#3c3c4c`。
+- 主要操作回归原编辑器主色：品牌标记、Re-analyze/应用按钮 `#e6437d`（hover `#f0558e`），选中方式/密度/候选红线/检查器编号用同色系粉色；警告仍琥珀、错误仍玫红、试听/播放头仍黄色。
+- Canvas 由深蓝渐变改为中性炭黑/紫灰渐变与白色透明网格；波形、整数 BPM 阶梯、BPM/RMS 遥测保留原编辑器青色 `#4dd8ff`，不改变任何数据语义。
+- `node verifier/v674/check.mjs`：确认无旧海军蓝硬编码/无 slate/sky/blue 表面、原色 token、数据青色与语义色保留、截图产物。真实 Electron `node verifier/v674/cdp.mjs` 读取 computed color：根 `rgb(27,27,36)`、选项条 `rgb(32,32,43)`、主图/列表 `rgb(22,22,29)`、运行/应用按钮 `rgb(230,67,125)`、选中行 `rgba(230,67,125,.15)`；canvas 像素 `[23,23,31]` 为中性炭黑。三语切换与 29 红线/167 绿线未变回归同时通过。
+- 截图：`verifier/runs/v674-timing-lab-zh-CN.png`（简体中文主界面）、`v674-timing-lab-review-zh-CN.png`（粉系选中 + 琥珀警告）、`v674-timing-lab-en.png`（English）、`v674-timing-lab-zh-TW-confirm.png`（繁體中文确认态）、`v674-timing-lab-full-zh-CN.png`（真实应用全窗）。
+
+## v675 — Timing Lab 文案改为 mapper 可理解的说法
+- 去掉界面上的 `RMS`、`P90`、`DP`、`seed`、`HPSS`、`flux`、`inference`、`residual`、`confidence`、`phase` 等实现术语。后端字段/权重与算法不变，只改面向用户的英文默认文案、zh-CN 译文与自动繁体转换用字。
+- 指标改为 **平均偏差**（原 RMS：这一段实际拍点与红线的平均距离）、**较大偏差**（原 P90：90% 的拍点偏差不超过它）、**整体偏差**（原加权 RMS：整首歌的综合贴合程度）；三个指标悬停都有纯中文解释。警告改为“建议在此补一条红线 / 拍点不够清晰 / 这一段很短 / 红线重叠 / 未能自动补线”，并提示“以试听为准：听起来更自然才保留，否则在应用前排除”。
+- 进度与选项也人话化：读取音频、追踪拍点、细化红线、检查对齐；去掉 FINAL0/model 就绪徽标文字，改“节拍分析已就绪”；`Refine seed` → `Refine current` / 细化现有谱面；`Density` → `Extra Lines` / 补线倾向（少补线 / 均衡 / 多补线）；`Gap fill` → `Add missing lines` / 自动补线；模式标签 `SEED REFINED` → `BASED ON CURRENT` / 基于现有红线；速度地图 → 速度变化图。
+- `node verifier/v675/check.mjs`：静态扫描全部 Timing Lab t()/tNow() 英文默认与 zh-CN 译文无禁止术语、旧模型代号不再渲染、三个指标 hover 释义存在、截图齐全。真实 Electron `node verifier/v675/cdp.mjs`：三语实时切换后中/繁/英可见文本均无实现术语，平均/较大/整体偏差与试听警告可见，tooltip 有解释；原配色、39 候选、取消后 red=29/green=167/dirty=false 保持。v672/v673/v674/v675 检查与截图回归、v346、ESLint、`npm run build` 通过。
+- 截图：`verifier/runs/v675-timing-lab-zh-CN.png`（新主界面）、`v675-timing-lab-review-zh-CN.png`（“建议在此补一条红线”警告）、`v675-timing-lab-en.png`（English）、`v675-timing-lab-full-zh-CN.png`（真实应用全窗）。
+
+## v676 — 修复打包 exe 的 Timing Lab（ENOTDIR）
+- 根因：`v672` 把 `appRoot` 当成 `__dirname/..`。开发时它是 app 目录；打包后它是 `resources/app.asar`（真实文件，不是目录），用它作 Python `cwd` / `timing_cache` 基目录会得到 `ENOTDIR`。同时原 `electron-builder.yml` 未携带 `python_timing` 与 `models/final0.ckpt`。
+- 新增 `resolveTimingEnginePaths`：开发模式保持 app 目录 + app 缓存；`app.isPackaged` 时用 `process.resourcesPath` 作为真实工作/资源根，引擎 `resources/python_timing`、模型 `resources/models/final0.ckpt`，缓存写 `app.getPath("userData")/timing_cache`。主进程在 `app.whenReady()` 后解析路径并传给 timing handler。
+- `electron-builder.yml` 的 `extraResources` 新增 `python_timing/osu_timing/*.py` 与 `models/final0.ckpt`。重新用 electron-builder 26.15.3 生成 portable exe，并覆盖 `release/osu! Map Editor 0.1.4.exe`（192,126,995 bytes，SHA-256 `3E62E4CA8263ECE9342E851257256D0B5422CA5BF1C9A550045FAC0B4F8BC6FE`）及 `release/win-unpacked`。
+- `node verifier/v676/check.mjs`：dev/packaged 路径解析、asar 隔离、builder extraResources、实际 release 资源文件、portable 大小与本次运行结果全部通过。真实打包验收 `node verifier/v676/cdp-packaged.mjs`：分别用 win-unpacked exe 与最终 release portable exe 启动，health 显示模型/Python 来自解包后的 `resources`（路径不含 app.asar）、缓存位于隔离 userData；同一首歌实际生成 `beat_this_final0.npy` + `features_sr22050_hop64.npz`，界面从 loading 到完成产出 **39 条候选**、显示“平均偏差/较大偏差/整体偏差”与新警告，截图正常。未修改原谱面。
+- 打包验收截图：`verifier/runs/v676-packaged-zh-CN.png`、`v676-packaged-review-zh-CN.png`；全窗 `v676-packaged-full-zh-CN.png`；运行证据 `verifier/v676/last-run.json`、`release-run.log`。
+- 注：打包 exe 仍调用本机 `python` 及已安装的 `torch / beat_this / librosa` 等 Python 依赖；此次修复的是打包路径/随包资源缺失，不是把 Python 运行时一起自包含。
+
+## v677 — 补全免费分发所需的第三方许可声明
+- 新增根目录 `THIRD_PARTY_NOTICES.md`：记录随 exe 的 Beat This! `final0` 权重来源/哈希、JKU Linz 版权、**MIT 全文**以及上游关于部分训练音频版权/限制 CC 的提醒；标注 `python_timing/osu_timing/*.py` 为本项目原创代码按根 MIT 发布；列明未随 exe 打包的 Python 运行时依赖（beat-this/torch/torchaudio/librosa/soundfile/numpy/scipy）与系统 ffmpeg 的许可。免费、≤10 人分发仍保留 MIT 版权与许可声明，本声明已随包提供。
+- `NOTICE` 增加 Timing Lab 归属段并指向完整声明；`electron-builder.yml` 将 `LICENSE`、`NOTICE`、`THIRD_PARTY_NOTICES.md` 以 extraResources 复制到 `resources/licenses/`。重新打包后的 portable exe 为 192,169,941 bytes，SHA-256 `ACBAB1A458893C9E5451ED11507198FA834A58B44E03937BE02CC07407FC093E`。
+- `node verifier/v677/check.mjs`：核对声明含 MIT 全文、版权行、final0 哈希、自有代码归属、运行时依赖清单和 exe 配置；`release/win-unpacked/resources/licenses/` 三份文件与根目录逐字一致。真实 `node verifier/v676/cdp-packaged.mjs` 重跑最终 portable exe：解包后的 resources/licenses 三份文件存在且可读，同时分析仍产出 39 条、缓存正常。该次打包运行证据在 `verifier/v676/last-run.json`（含 licenseRoot/licenseFiles）和 `verifier/v677/packaged-run.log`。

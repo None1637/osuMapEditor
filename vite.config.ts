@@ -3,6 +3,7 @@ import path from "path"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type Plugin } from "vite"
 import { createLocalFsHandler } from "./server/localFsCore.mjs"
+import { createTimingHandler } from "./server/timingCore.mjs"
 
 // ============================================================
 // 服务器直读本地目录 (免浏览器授权, 启动即恢复)
@@ -28,6 +29,11 @@ function readLocalDirs(): Record<RootKey, string | null> {
 }
 
 const handleLocalFs = createLocalFsHandler(() => readLocalDirs())
+// v672: Timing Lab 后端（仅 dev server；Electron 内嵌服务器在 main.cjs 接同一 handler）
+const handleTiming = createTimingHandler({
+  appRoot: __dirname,
+  getRoots: () => ({ ...readLocalDirs(), external: null }),
+})
 
 function localFsPlugin(): Plugin {
   return {
@@ -52,10 +58,25 @@ function localFsPlugin(): Plugin {
   }
 }
 
+function timingPlugin(): Plugin {
+  return {
+    name: "timing-lab",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = new URL(req.url ?? "", "http://localhost")
+        if (!url.pathname.startsWith("/api/timing/")) return next()
+        const chunks: Buffer[] = []
+        req.on("data", (c: Buffer) => chunks.push(c))
+        req.on("end", () => { void handleTiming(req, res, chunks.length ? Buffer.concat(chunks) : undefined, url) })
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
-  plugins: [react(), localFsPlugin()],
+  plugins: [react(), localFsPlugin(), timingPlugin()],
   server: {
     port: 3000,
   },

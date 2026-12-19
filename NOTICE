@@ -27,3 +27,20 @@ public/skin/ 与 public/samples/ 内的 osu! 经典皮肤贴图与 hitsound 采�
 请提 issue 联系。
 
 其余第三方依赖见 package.json，各自遵循其原始许可证。
+
+时序测量 / Timing Lab（v677 补充）
+----------------------------------
+Timing Lab 的变速 timing 测量使用 Beat This! 的 final0 模型权重：
+  - 项目: https://github.com/CPJKU/beat_this
+  - 文件: models/final0.ckpt（exe 内 resources/models/final0.ckpt）
+  - 版权: Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria
+  - 许可: MIT License（上游 README 明确代码和已发布模型权重均为 MIT）
+  - SHA-256: 8C328B45F59D8DD3DFF219253FF6A8D6482BE57D0133A29140E2FEBBF8EB8331
+  - 上游提醒: 部分训练音频为完整版权或限制较多的 CC 许可，使用者需自行评估使用场景。
+
+python_timing/osu_timing/*.py 为本项目原创的测量流程代码，按项目根 MIT 许可发布。
+运行时仍需本机安装的 Python、beat-this、torch、torchaudio、librosa、soundfile、
+numpy、scipy 和 ffmpeg，各自遵循其原始许可；它们没有随当前 exe 一起分发。
+
+完整的第三方声明、Beat This! MIT 许可全文和依赖许可清单见：
+  THIRD_PARTY_NOTICES.md（exe 内 resources/licenses/THIRD_PARTY_NOTICES.md）

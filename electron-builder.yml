@@ -14,3 +14,17 @@ asar: true
 extraResources:
   - from: native/BassAudioSidecar/publish
     to: native/BassAudioSidecar
+  # v676: Timing Lab 的 Python 源码与 final0 权重必须在 asar 外的真实资源目录
+  - from: python_timing/osu_timing
+    to: python_timing/osu_timing
+    filter:
+      - "*.py"
+  - from: models/final0.ckpt
+    to: models/final0.ckpt
+  # v677: 随 exe 携带 MIT 版权/许可声明，供免费分发的接收者查阅
+  - from: LICENSE
+    to: licenses/LICENSE
+  - from: NOTICE
+    to: licenses/NOTICE
+  - from: THIRD_PARTY_NOTICES.md
+    to: licenses/THIRD_PARTY_NOTICES.md

@@ -72,3 +72,10 @@ verifier/**/*predictions.json
 verifier/**/decode-summary.json
 verifier/**/selection.json
 verifier/**/labels-work.json
+
+# v672+v677: Timing Lab 运行缓存、Python 字节码与验证器生成的 esbuild bundle 不入库
+timing_cache/
+__pycache__/
+*.py[cod]
+verifier/**/.tests.mjs
+verifier/**/.i18n-tests.mjs

@@ -20,6 +20,7 @@ let pushRecent = null
 let backupCore = null
 // v493: GitHub Releases 更新检测核心 (ESM 纯函数, main() 动态 import)
 let updateCheckCore = null
+let timingHandler = null // v672: Timing Lab 分析接口 (与 vite dev 共用 server/timingCore.mjs)
 // v185: 备份根目录 = exe 同目录/backup_beatmaps (开发时 = app/backup_beatmaps)
 const BACKUP_ROOT = () => path.join(app.isPackaged ? path.dirname(app.getPath("exe")) : path.join(__dirname, ".."), "backup_beatmaps")
 
@@ -67,6 +68,19 @@ const MIME = {
 function createServer() {
   return http.createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost")
+    if (url.pathname.startsWith("/api/timing/")) { // v672: 自动变速 timing 后端 (NDJSON 进度流)
+      const chunks = []
+      req.on("data", (c) => chunks.push(c))
+      req.on("end", async () => {
+        try {
+          if (!timingHandler) { res.writeHead(503, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: "Timing engine is still starting" })); return }
+          await timingHandler(req, res, chunks.length ? Buffer.concat(chunks) : undefined, url)
+        } catch (e) {
+          if (!res.writableEnded) { res.writeHead(500, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: String(e?.message ?? e) })) }
+        }
+      })
+      return
+    }
     if (url.pathname.startsWith("/api/local-fs/")) {
       // 收集请求体 (write 端点需要; GET 立即 end)
       const chunks = []
@@ -763,7 +777,23 @@ async function main() {
   pushRecent = (await import("../server/recentsCore.mjs")).pushRecent
   backupCore = await import("../server/backupCore.mjs") // v185: 谱面备份
   updateCheckCore = await import("../server/updateCheckCore.mjs") // v493: 更新检测
+  const timingCore = await import("../server/timingCore.mjs") // v672: Timing Lab
   await app.whenReady()
+  // v676: packaged app 的 __dirname/.. 是 app.asar 文件，不能拿来做 Python cwd / 缓存目录。
+  // 引擎与模型放 extraResources（真实目录），缓存写到可写的 userData。
+  const timingPaths = timingCore.resolveTimingEnginePaths({
+    appRoot: path.join(__dirname, ".."),
+    packaged: app.isPackaged,
+    resourcesPath: process.resourcesPath,
+    userDataPath: app.getPath("userData"),
+  })
+  timingHandler = timingCore.createTimingHandler({
+    ...timingPaths,
+    getRoots: () => {
+      const s = readSettings()
+      return { songs: dirExists(s.songsDir) ? s.songsDir : null, skin: dirExists(s.skinDir) ? s.skinDir : null, external: dirExists(externalBeatmapDir) ? externalBeatmapDir : null }
+    },
+  })
   buildMenu()
   await createWindow()
 }
