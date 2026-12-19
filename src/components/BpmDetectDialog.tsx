@@ -6,6 +6,7 @@
 //   原对话框主色 #e6437d/#f0558e 用于运行/应用/选中；波形/BPM 数据保留编辑器青色，警告/错误保留语义色。
 // v675: 面向 mapper 的文案 — 去掉 RMS/P90/DP/seed/残差/相位/置信度等实现术语；界面显示
 //   平均偏差 / 较大偏差 / 整体偏差 / 建议补一条红线，并保留悬停释义；后端/字段名仍保持原技术标识。
+// v679: 顶部 BPM 范围由只读数字改为可编辑的最低/最高整数输入，带合法性校验并传入分析后端。
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, AudioWaveform, CheckCircle2, CircleAlert, Eye, EyeOff, Gauge, Maximize2, Pause, Play, RefreshCw, Settings2, SlidersHorizontal, Target, TriangleAlert, ZoomIn, ZoomOut } from 'lucide-react'
 import { DraggableDialog } from './DraggableDialog'
@@ -63,6 +64,7 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
   const [zoom, setZoom] = useState(1)
   const [confirmReplace, setConfirmReplace] = useState(false)
   const [runNonce, setRunNonce] = useState(0)
+  const [bpmDraft, setBpmDraft] = useState({ min: String(TIMING_DEFAULTS.minBpm), max: String(TIMING_DEFAULTS.maxBpm) })
   const listRef = useRef<HTMLDivElement>(null)
   const rows = useMemo<TimingRedLine[]>(() => result?.redlines ?? [], [result])
   const totalMs = Math.max((result?.analysis.duration || buf?.duration || 0) * 1000, rows.at(-1)?.offset_ms ?? 0, 1000)
@@ -74,6 +76,25 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
       lambda: options.mode === 'auto' ? (density === 'conservative' ? 30000 : density === 'sensitive' ? 6000 : 12800) : options.lambda,
     }
   }, [options, density])
+  const minBpmDraft = Number(bpmDraft.min), maxBpmDraft = Number(bpmDraft.max)
+  const minDraftOk = bpmDraft.min !== '' && Number.isInteger(minBpmDraft) && minBpmDraft >= 40 && minBpmDraft <= 300
+  const maxDraftOk = bpmDraft.max !== '' && Number.isInteger(maxBpmDraft) && maxBpmDraft >= 40 && maxBpmDraft <= 400
+  const boundsValid = minDraftOk && maxDraftOk && minBpmDraft <= maxBpmDraft
+  const changeBpmBound = (which: 'min' | 'max', raw: string) => {
+    const digits = raw.replace(/[^\d]/g, '').slice(0, 3)
+    const draft = { ...bpmDraft, [which]: digits }
+    setBpmDraft(draft)
+    const lo = Number(draft.min), hi = Number(draft.max)
+    if (draft.min !== '' && draft.max !== '' && Number.isInteger(lo) && Number.isInteger(hi) && lo >= 40 && lo <= 300 && hi >= 40 && hi <= 400 && lo <= hi) {
+      setOptions(o => ({ ...o, minBpm: lo, maxBpm: hi }))
+      setConfirmReplace(false)
+    }
+  }
+  const finishBpmEdit = () => {
+    // Invalid/empty drafts never reach options; restore the last valid pair on blur.
+    if (boundsValid) setBpmDraft({ min: String(minBpmDraft), max: String(maxBpmDraft) })
+    else setBpmDraft({ min: String(options.minBpm), max: String(options.maxBpm) })
+  }
   const gradeLabel: Record<TimingGrade, string> = {
     good: t('timing.lab_grade_stable', 'Stable'), watch: t('timing.lab_grade_watch', 'Watch'),
     review: t('timing.lab_grade_review', 'Review'), excluded: t('timing.lab_grade_excluded', 'Excluded'),
@@ -219,7 +240,7 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
         <div className="ml-auto flex items-center gap-2">
           <div data-testid="timing-scope" className="hidden items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2 py-1.5 font-mono text-[10px] text-white/70 xl:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#f472b6]" />{scopeLabel}</div>
           <div className="hidden items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2 py-1.5 text-[10px] text-white/70 md:flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{t('timing.lab_ready', 'Beat analysis ready')}</div>
-          <button data-testid="timing-run" type="button" onClick={() => { setConfirmReplace(false); setRunNonce(n => n + 1) }} disabled={phase === 'running'} title={t('timing.lab_run_title_attr', 'Run analysis again with the selected options')}
+          <button data-testid="timing-run" type="button" onClick={() => { setConfirmReplace(false); setRunNonce(n => n + 1) }} disabled={phase === 'running' || !boundsValid} title={boundsValid ? t('timing.lab_run_title_attr', 'Run analysis again with the selected options') : t('timing.lab_bpm_invalid', 'Lowest BPM must be 40–300, highest BPM 40–400, and lowest must not exceed highest.')}
             className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#e6437d] px-3 text-[11px] font-bold text-white shadow-[0_0_18px_rgba(230,67,125,.18)] transition hover:bg-[#f0558e] disabled:cursor-wait disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${phase === 'running' ? 'animate-spin' : ''}`} />{phase === 'done' ? t('timing.lab_reanalyze', 'Re-analyze') : t('timing.lab_analyze', 'Analyze')}</button>
         </div>
       </div>
@@ -244,7 +265,16 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
           className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-semibold ring-1 transition disabled:opacity-35 ${options.split && options.mode === 'refine' ? 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/25' : 'bg-black/20 text-white/40 ring-white/10'}`}><span className={`h-1.5 w-1.5 rounded-full ${options.split && options.mode === 'refine' ? 'bg-emerald-400' : 'bg-white/20'}`} />{t('timing.lab_gap_fill', 'Add missing lines')}</button>
         <button type="button" data-testid="timing-tune-bpm" onClick={() => setOptions(o => ({ ...o, tuneBpm: !o.tuneBpm }))} disabled={phase === 'running' || options.mode !== 'refine'} title={t('timing.lab_retune_title', 'Try nearby whole-number BPMs. When off, keep the current BPM unless an extra red line is suggested.')}
           className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-semibold ring-1 transition disabled:opacity-35 ${options.tuneBpm && options.mode === 'refine' ? 'bg-violet-400/10 text-violet-200 ring-violet-400/25' : 'bg-black/20 text-white/40 ring-white/10'}`}><span className={`h-1.5 w-1.5 rounded-full ${options.tuneBpm && options.mode === 'refine' ? 'bg-violet-400' : 'bg-white/20'}`} />{t('timing.lab_retune', 'Retune BPM')}</button>
-        <div className="ml-auto flex items-center gap-1.5 font-mono text-[9px] text-white/40"><span className="text-white/50">{t('timing.lab_integer_bpm', 'INTEGER BPM')}</span><span className="rounded bg-white/10 px-1.5 py-0.5">{effective.minBpm}–{effective.maxBpm}</span><Settings2 className="ml-1 h-3 w-3" /></div>
+        <div data-testid="timing-bpm-bounds" className="ml-auto flex items-center gap-1.5 font-mono text-[9px] text-white/40">
+          <span title={t('timing.lab_bpm_bounds_hint', 'Choose the BPM range used for automatic tempo search and new redline suggestions.')}><Settings2 className="h-3 w-3" /></span>
+          <span className="mr-0.5 text-white/50">{t('timing.lab_integer_bpm', 'INTEGER BPM')}</span>
+          <input data-testid="timing-min-bpm" type="number" inputMode="numeric" min={40} max={300} step={1} value={bpmDraft.min} disabled={phase === 'running'} aria-label={t('timing.lab_bpm_min_label', 'Lowest allowed BPM')} aria-invalid={!minDraftOk} title={t('timing.lab_bpm_min_label', 'Lowest allowed BPM')} onChange={e => changeBpmBound('min', e.target.value)} onBlur={finishBpmEdit}
+            className={`h-6 w-[58px] rounded bg-black/25 px-1.5 text-center font-mono text-[11px] font-bold text-white/90 outline-none ring-1 tabular-nums transition disabled:opacity-40 ${minDraftOk ? 'ring-white/15 focus:ring-[#e6437d]/70' : 'ring-rose-400/70'}`} />
+          <span className="text-white/35">–</span>
+          <input data-testid="timing-max-bpm" type="number" inputMode="numeric" min={40} max={400} step={1} value={bpmDraft.max} disabled={phase === 'running'} aria-label={t('timing.lab_bpm_max_label', 'Highest allowed BPM')} aria-invalid={!maxDraftOk || (minDraftOk && maxDraftOk && minBpmDraft > maxBpmDraft)} title={t('timing.lab_bpm_max_label', 'Highest allowed BPM')} onChange={e => changeBpmBound('max', e.target.value)} onBlur={finishBpmEdit}
+            className={`h-6 w-[58px] rounded bg-black/25 px-1.5 text-center font-mono text-[11px] font-bold text-white/90 outline-none ring-1 tabular-nums transition disabled:opacity-40 ${maxDraftOk && minDraftOk && minBpmDraft <= maxBpmDraft ? 'ring-white/15 focus:ring-[#e6437d]/70' : 'ring-rose-400/70'}`} />
+          {!boundsValid && <span role="alert" data-testid="timing-bpm-error" className="ml-1 whitespace-nowrap text-rose-300">{t('timing.lab_bpm_invalid', 'Lowest BPM must be 40–300, highest BPM 40–400, and lowest must not exceed highest.')}</span>}
+        </div>
       </div>
 
       {phase === 'running' && <div data-testid="bpm-detect-progress" className="px-4 py-4">
