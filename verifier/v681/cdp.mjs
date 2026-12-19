@@ -72,10 +72,15 @@ try {
     assert.equal(error, '', `auto analysis failed after detector fix: ${error}`);
     if (autoRows.length > 0 && autoRows.length !== 5) break;
   }
-  assert.ok(autoRows.length > 5, `Auto should not be collapsed to the old single constant line, got ${JSON.stringify(autoRows)}`);
+  assert.equal(autoRows.length, 3, `v682 Auto should consolidate to three main tempos, got ${JSON.stringify(autoRows)}`);
   const autoBpms = autoRows.map(bpmOf);
-  assert.ok(autoBpms.includes(194) && autoBpms.includes(210), `Auto must expose ending 194/210 BPM candidates, got ${JSON.stringify(autoBpms)}`);
-  const result = { file: opened.file, mapped: bpms, refineRows: rows, autoRows: autoRows.length, autoBpms, timestamp: new Date().toISOString() };
+  assert.deepEqual(autoBpms, [178,194,210], `Auto should keep only main 178/194/210 tempos, got ${JSON.stringify(autoBpms)}`);
+  await evalJs(`document.querySelector('[data-testid="timing-candidate-row-1"]').click()`);
+  await sleep(180);
+  const autoRect = await evalJs(`document.querySelector('[data-testid="bpm-detect-dialog"]').getBoundingClientRect().toJSON()`);
+  await capture('v682-crystal-auto-zh-CN.png', { x: Math.floor(autoRect.x), y: Math.floor(autoRect.y), width: Math.ceil(autoRect.width), height: Math.ceil(autoRect.height), scale: 1 });
+  await capture('v682-crystal-auto-full-zh-CN.png');
+  const result = { file: opened.file, mapped: bpms, refineRows: rows, autoRows: autoRows.length, autoRowsText: autoRows, autoBpms, timestamp: new Date().toISOString() };
   fs.writeFileSync(path.join(root, 'verifier/v681/last-run.json'), JSON.stringify(result, null, 2) + '\n');
   console.log('V681_CRYSTAL_ENDINGS_CDP_PASSED', JSON.stringify({ refineBpms:bpms, endingRows:rows.slice(3), autoRows:autoRows.length, autoBpms }));
 } finally {

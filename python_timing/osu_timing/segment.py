@@ -221,6 +221,10 @@ def auto_segments(obs: BeatObservations, *, min_bpm: int = 80, max_bpm: int = 22
 
     This is intentionally a *first pass*.  Dense/free-rhythm passages can
     produce tentative lines; use ``refine_seed`` or inspect ``--report``.
+    v682: consolidate the raw local-DP pieces before returning them.  Short
+    high-error fragments are transient beat-tracker outliers, not tempo
+    changes; low-error short excursions surrounded by the same tempo are
+    phase drift.  Nearby integer BPMs from adjacent pieces describe one tempo.
     """
     constant = detect_constant_tempo(obs, min_bpm=min_bpm, max_bpm=max_bpm)
     if constant is not None:
@@ -234,16 +238,70 @@ def auto_segments(obs: BeatObservations, *, min_bpm: int = 80, max_bpm: int = 22
             merged[-1][1] = j
         else:
             merged.append([i, j, b])
-    out: list[RedLine] = []
-    for i, j, b in merged:
+
+    def fitted(i: int, j: int, b: int) -> RedLine:
         t_ms = obs.unit_times * 1000.0
         P = 60000.0 / b
         w = obs.unit_weights[i:j]
         a = float(np.average(t_ms[i:j] - np.arange(i, j) * P, weights=w))
         off = a + i * P
         off += round((t_ms[i] - off) / P) * P
-        m = grid_metrics(obs.unit_times, obs.unit_weights, off, b)
-        out.append(RedLine(int(round(off)), int(b), "auto", m["rms_ms"], m["p90_ms"], m["beats"], m["confidence"]))
+        m = grid_metrics(obs.unit_times[i:j], obs.unit_weights[i:j], off, b)
+        return RedLine(int(round(off)), int(b), "auto", m["rms_ms"], m["p90_ms"], m["beats"], m["confidence"])
+
+    # Keep the raw piece geometry until the end.  Dropping an interior weak
+    # piece extends its neighbours across those observations on the refit.
+    pieces: list[list[int | float]] = []
+    all_pieces: list[list[int | float]] = []
+    for position, (i, j, b) in enumerate(merged):
+        m = fitted(i, j, b)
+        item = [i, j, b, float(m.rms_ms or 0.0)]
+        all_pieces.append(item)
+        # An interior piece shorter than 24 pulses and worse than 60 ms is an
+        # outlier collector forced by DP coverage, not a usable redline.
+        if (j - i) < 24 and item[3] > 60.0 and 0 < position < len(merged) - 1:
+            continue
+        pieces.append(item)
+    if not pieces:
+        pieces = [list(x) for x in all_pieces]
+
+    # A low-error short excursion bracketed by the same tempo on both sides
+    # is Beat This! octave/phase jitter.  A short change to a *different*
+    # surrounding tempo (or a genuine longer excursion) stays visible.
+    changed = True
+    while changed and len(pieces) >= 3:
+        changed = False
+        for k in range(1, len(pieces) - 1):
+            g, left, right = pieces[k], pieces[k - 1], pieces[k + 1]
+            bridge = abs(int(left[2]) - int(right[2])) / max(int(left[2]), int(right[2]))
+            if (int(g[1]) - int(g[0])) < 16 and bridge <= 0.02:
+                pieces.pop(k)
+                changed = True
+                break
+
+    # Merge adjacent near-identical integer BPMs transitively.  Weighting by
+    # pulse count makes the long stable part choose the representative BPM;
+    # the local ±3 refit avoids rounding a 199/194/190 family the wrong way.
+    clusters: list[dict] = []
+    for i, j, b, rms in pieces:
+        b = int(b)
+        if clusters and abs(b - clusters[-1]["bpm"]) / clusters[-1]["bpm"] <= 0.03:
+            c = clusters[-1]
+            c["members"].append((i, j, b))
+            c["end"] = int(j)
+            total = sum(int(q) - int(p) for p, q, _ in c["members"])
+            c["bpm"] = int(round(sum(tempo * (int(q) - int(p)) for p, q, tempo in c["members"]) / total))
+        else:
+            clusters.append({"start": int(i), "end": int(j), "bpm": b, "members": [(i, j, b)]})
+
+    out: list[RedLine] = []
+    for index, cluster in enumerate(clusters):
+        i = cluster["start"]
+        j = clusters[index + 1]["start"] if index + 1 < len(clusters) else len(obs.unit_times)
+        center = cluster["bpm"]
+        options = range(max(int(min_bpm), center - 3), min(int(max_bpm), center + 3) + 1)
+        b = min(options, key=lambda candidate: float(fitted(i, j, candidate).rms_ms or 1e9))
+        out.append(fitted(i, j, b))
     return out
 
 

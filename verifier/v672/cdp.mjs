@@ -127,10 +127,10 @@ try {
   for (let i = 0; i < 160; i++) {
     await sleep(300);
     autoState = await evalJs(`(() => { const d=document.querySelector('[data-testid="bpm-detect-dialog"]'); return {rows:document.querySelectorAll('[data-testid^="timing-candidate-row-"]').length, auto:d?.innerText.includes('AUTO'), error:document.querySelector('[data-testid="bpm-detect-error"]')?.innerText||'', tag:[...d?.querySelectorAll('span')||[]].some(x=>x.textContent==='AUTO')} })()`);
-    if (autoState.rows === 38 || autoState.error) break;
+    if (autoState.rows === 27 || autoState.error) break;
   }
   assert.equal(autoState?.error, '');
-  assert.ok(autoState && autoState.rows === 38, `Auto scan should produce the corrected 38 unseeded candidates, got ${JSON.stringify(autoState)}`);
+  assert.ok(autoState && autoState.rows === 27, `v682 consolidated Auto scan should produce 27 candidates, got ${JSON.stringify(autoState)}`);
   console.log('auto-mode', JSON.stringify(autoState));
   assert.equal(autoState.tag, true, 'auto mode tag should show AUTO');
   await evalJs(`window.__osuStore.closeBpmDetect()`);

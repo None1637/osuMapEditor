@@ -43,19 +43,19 @@ try {
   let state = null;
   for (let i = 0; i < 300; i++) {
     state = await evalJs(`(() => { const d=document.querySelector('[data-testid="bpm-detect-dialog"]'); return { rows:document.querySelectorAll('[data-testid^="timing-candidate-row-"]').length, error:document.querySelector('[data-testid="bpm-detect-error"]')?.innerText||'', progress:document.querySelector('[data-testid="timing-progress-bar"]')?.style.width||'' } })()`);
-    if (state.rows === 29 || state.error) break;
+    if (state.rows === 23 || state.error) break;
     await sleep(300);
   }
   assert.equal(state?.error, '', `auto analysis failed: ${state?.error}`);
-  assert.equal(state?.rows, 29, `Auto + Fewer lines should now produce 29 candidates, got ${JSON.stringify(state)}`);
+  assert.equal(state?.rows, 23, `v682 consolidated Auto + Fewer lines should produce 23 candidates, got ${JSON.stringify(state)}`);
   const text = await evalJs(`document.querySelector('[data-testid="bpm-detect-dialog"]').innerText`);
   const rowTexts = await evalJs(`[...document.querySelectorAll('[data-testid^="timing-candidate-row-"]')].map(r=>r.innerText)`);
-  assert.ok(text.includes('29\n条候选红线') || /29\s+条候选红线/.test(text), '29 candidates should be reported in the footer');
+  assert.ok(text.includes('23\n条候选红线') || /23\s+条候选红线/.test(text), '23 candidates should be reported in the footer');
   assert.ok(text.includes('自动') && text.includes('少补线'), 'Auto + Fewer lines selection should be visible');
   assert.ok(!rowTexts.some(t => t.includes('07:26.535')), 'bogus 07:26.535 candidate is still present');
   assert.ok(!rowTexts.some(t => /\b220\s*\n?BPM\b/.test(t) || /220\s*\nBPM\b/.test(t)), 'bogus 220 BPM candidate is still present');
-  assert.ok(rowTexts.length === 29 && rowTexts.at(-1).includes('05:47.893') && rowTexts.at(-1).includes('180'), `tail should continue at 180 BPM, got ${rowTexts.at(-1)}`);
-  await evalJs(`document.querySelector('[data-testid="timing-candidate-row-28"]').click()`);
+  assert.ok(rowTexts.length === 23 && rowTexts.at(-1).includes('05:47.893') && rowTexts.at(-1).includes('180'), `tail should continue at 180 BPM, got ${rowTexts.at(-1)}`);
+  await evalJs(`document.querySelector('[data-testid="timing-candidate-row-22"]').click()`);
   await sleep(150);
   const inspector = await evalJs(`document.querySelector('[data-testid="timing-inspector"]').innerText`);
   assert.ok(inspector.includes('05:47.893') && inspector.includes('180') && inspector.includes('稳定'), `final tail inspector unexpected: ${inspector}`);

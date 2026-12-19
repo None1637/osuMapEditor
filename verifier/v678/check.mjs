@@ -1,4 +1,4 @@
-// v678: 自动扫描假 220 BPM 红线回归 — 半速→逐拍切换时不插入不存在的子拍；真实 Electron 结果 29 条且尾部连续 180。
+// v678: 自动扫描假 220 BPM 红线回归 — 半速→逐拍切换时不插入不存在的子拍；v682整理后真实 Electron 结果 23 条且尾部连续 180。
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -31,10 +31,10 @@ assert.ok(got.synthetic.every(t => t < 3.30 || t > 3.63), `dense transition stil
 assert.ok(got.synthetic.some(t => Math.abs(t - 0.33) < 1e-9), 'normal half-time midpoint must still be inserted')
 assert.deepEqual(got.unit.filter(t => t >= 3.30 && t <= 3.96), [3.3, 3.63, 3.96], 'every-beat raw peaks should stay one observation per beat')
 
-// Real Electron run at the reporter's settings (Auto scan + Fewer lines): 29 candidates, no 07:26.535/220 line,
+// Real Electron run at the reporter's settings (Auto scan + Fewer lines): 23 candidates, no 07:26.535/220 line,
 // and the tail continues at 05:47.893 / 180 BPM through the end of the song.
 const last = JSON.parse(read('verifier/v678/last-run.json'))
-assert.equal(last.rows, 29)
+assert.equal(last.rows, 23)
 assert.equal(last.bogus220Present, false)
 assert.ok(last.tail.at(-1).includes('05:47.893') && last.tail.at(-1).includes('180'))
 assert.ok(last.tail.join(' ').includes('169') || last.tail.join(' ').includes('93'), 'preceding transition candidates should remain visible for review')
@@ -49,4 +49,4 @@ for (const [name, min] of [['v678-auto-conservative-zh-CN.png', 200000], ['v678-
   const size = fs.statSync(f).size; assert.ok(size > min, `${name} too small (${size})`)
   assert.equal(fs.readFileSync(f).toString('ascii', 1, 4), 'PNG')
 }
-console.log('V678_CHECK_PASSED dense-transition guard + 29 auto candidates + continuous 180 tail + 39 seeded')
+console.log('V678_CHECK_PASSED dense-transition guard + 23 auto candidates + continuous 180 tail + 39 seeded')
