@@ -18,7 +18,9 @@ assert.ok(fs.existsSync(exe), `missing packaged exe: ${exe}`);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9676;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'osu-verifier-v676-'));
-fs.writeFileSync(path.join(profile, 'settings.json'), fs.readFileSync(realSettingsPath(), 'utf8'));
+const isolatedSettings = JSON.parse(fs.readFileSync(realSettingsPath(), 'utf8'));
+isolatedSettings.recents = [{ folderRel: 'Various Artist - AI Generated Map Pack 1', file: 'Various Artist - AI Generated Map Pack 1 (None1637) [Chroma - Suite[Magic of Halloween] ~Suite Magic of Halloween].osu', label: 'Timing Lab packaged regression · Halloween' }];
+fs.writeFileSync(path.join(profile, 'settings.json'), JSON.stringify(isolatedSettings, null, 2) + '\n');
 const env = { ...process.env, OSU_VERIFIER: '1' };
 delete env.ELECTRON_RUN_AS_NODE;
 const proc = spawn(exe, [`--remote-debugging-port=${port}`, `--user-data-dir=${profile}`], {

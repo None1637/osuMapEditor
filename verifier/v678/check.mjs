@@ -11,7 +11,7 @@ const read = rel => fs.readFileSync(path.join(root, rel), 'utf8')
 const py = read('python_timing/osu_timing/beats.py')
 assert.match(py, /dense_interval_ratio: float = 0\.6/)
 assert.match(py, /sparse_gap = d\[i\] >= dense_interval_ratio \* local/)
-assert.match(py, /ms\[i\] = 2 if local >= sparse_ratio and sparse_gap else 1/)
+assert.match(py, /ms\[i\] = 2 if local >= configured_sparse and sparse_gap else 1/)
 assert.ok(py.includes('v678: At a half-time'))
 
 // A synthetic transition: five sparse gaps, three already-every-beat raw gaps, then sparse again.

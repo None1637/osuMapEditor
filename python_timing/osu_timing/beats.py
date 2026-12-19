@@ -111,6 +111,21 @@ def expand_unit_beats(
     if len(raw_times) < 2:
         raise ValueError("Beat This 检出的拍点不足，无法测量。")
     d = np.diff(raw_times)
+    # v680: Fast songs often make Beat This! switch between half-time and
+    # every-beat. A fixed 0.575 s threshold then misses a 0.516 s half-time
+    # stream entirely (e.g. a constant 232 BPM song). Detect the safe case:
+    # most raw gaps sit tightly around M and a meaningful cluster sits around
+    # M/2. In that case use M*0.6 as the sparse threshold. Variable-tempo
+    # tracks have broad gap distributions and keep the configured threshold.
+    configured_sparse = float(sparse_ratio)
+    if len(d) >= 12:
+        m = float(np.median(d))
+        if m > 0:
+            mad_ratio = float(np.median(np.abs(d - m)) / m)
+            main_share = float(np.mean(np.abs(d - m) <= 0.12 * m))
+            half_share = float(np.mean(np.abs(d - m / 2.0) <= 0.12 * m / 2.0))
+            if mad_ratio <= 0.08 and main_share >= 0.65 and half_share >= max(0.05, 8.0 / len(d)):
+                configured_sparse = min(configured_sparse, m * 0.6)
     ms = np.ones(len(d), dtype=int)
     for i in range(len(d)):
         local = np.median(d[max(0, i - 3):min(len(d), i + 4)])
@@ -121,7 +136,7 @@ def expand_unit_beats(
         # that cluster into a fake 220 BPM red line. Only fill gaps that are
         # themselves sparse, not merely short relative to a half-time median.
         sparse_gap = d[i] >= dense_interval_ratio * local
-        ms[i] = 2 if local >= sparse_ratio and sparse_gap else 1
+        ms[i] = 2 if local >= configured_sparse and sparse_gap else 1
 
     def w_of(p: float) -> float:
         return float(np.clip((p - 0.15) / 0.85, min_weight, 1.0))

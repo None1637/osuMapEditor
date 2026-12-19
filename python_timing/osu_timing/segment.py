@@ -95,6 +95,40 @@ def grid_metrics(times: np.ndarray, weights: np.ndarray, offset_ms: float, bpm: 
             "max_ms": float(np.max(np.abs(r)))}
 
 
+def detect_constant_tempo(obs: BeatObservations, *, min_bpm: int = 80, max_bpm: int = 260) -> RedLine | None:
+    """Return one red line when a single whole-number BPM explains the whole pulse train.
+
+    v680: The unconstrained DP can overfit local Beat This! timing jitter by
+    splitting a genuinely constant song into slightly different integer BPMs.
+    A real constant tempo fits every normalized pulse with a small residual
+    relative to its beat period. Octave harmonics fit equally well, so prefer
+    the lowest BPM among near-equal best fits (e.g. 116 over 232 if every raw
+    beat is already present; 232 still wins after half-time expansion because
+    116 no longer fits the interpolated pulses).
+    """
+    if len(obs.unit_times) < 8:
+        return None
+    origin_ms = float(obs.unit_times[0]) * 1000.0
+    passing: list[dict] = []
+    for bpm in range(int(min_bpm), int(max_bpm) + 1):
+        m = grid_metrics(obs.unit_times, obs.unit_weights, origin_ms, bpm)
+        if m["rms_ms"] is None or m["beats"] < 8 or m["p90_ms"] is None:
+            continue
+        period = 60000.0 / bpm
+        if m["rms_ms"] <= min(45.0, 0.12 * period) and m["p90_ms"] <= min(80.0, 0.25 * period):
+            m["bpm"] = bpm
+            passing.append(m)
+    if not passing:
+        return None
+    best = min(passing, key=lambda x: x["rms_ms"])
+    # Octave-equivalent hypotheses have identical residuals; prefer the slower
+    # written BPM rather than gratuitously doubling a genuinely slow song.
+    near = [x for x in passing if x["rms_ms"] <= best["rms_ms"] * 1.02 + 0.05]
+    chosen = min(near, key=lambda x: x["bpm"])
+    return RedLine(int(round(chosen["offset_ms"])), int(chosen["bpm"]), "auto",
+                   chosen["rms_ms"], chosen["p90_ms"], chosen["beats"], chosen["confidence"])
+
+
 def _solve_dp(times: np.ndarray, weights: np.ndarray, *, min_bpm: int, max_bpm: int,
               penalty: float, min_len: int, max_len: int,
               candidate_bpms: Iterable[int] | None = None) -> list[tuple[int, int, int, float]]:
@@ -170,6 +204,9 @@ def auto_segments(obs: BeatObservations, *, min_bpm: int = 80, max_bpm: int = 22
     This is intentionally a *first pass*.  Dense/free-rhythm passages can
     produce tentative lines; use ``refine_seed`` or inspect ``--report``.
     """
+    constant = detect_constant_tempo(obs, min_bpm=min_bpm, max_bpm=max_bpm)
+    if constant is not None:
+        return [constant]
     raw = _solve_dp(obs.unit_times, obs.unit_weights, min_bpm=min_bpm, max_bpm=max_bpm,
                     penalty=penalty, min_len=min_len, max_len=max_len)
     # Join adjacent pieces with the same integer BPM and a compatible lattice.
@@ -237,6 +274,12 @@ def refine_seed(obs: BeatObservations, seed: list[RedLine], *, min_bpm: int = 80
             initial[k].offset_ms = initial[k - 1].offset_ms + 1
             initial[k].warning = "offset collision after refinement"
     if not split_bad:
+        return initial
+
+    # v680: do not let local DP overfit jitter when one whole-number tempo
+    # already explains the complete pulse train and all seeds use that BPM.
+    constant = detect_constant_tempo(obs, min_bpm=min_bpm, max_bpm=max_bpm)
+    if constant is not None and all(r.bpm == constant.bpm for r in initial):
         return initial
 
     out: list[RedLine] = []

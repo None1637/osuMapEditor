@@ -10,7 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const runs = path.join(root, 'verifier', 'runs'); fs.mkdirSync(runs, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9679;
-const { proc, profile } = launchIsolatedElectron(root, port);
+const halloweenRecent = { folderRel: 'Various Artist - AI Generated Map Pack 1', file: 'Various Artist - AI Generated Map Pack 1 (None1637) [Chroma - Suite[Magic of Halloween] ~Suite Magic of Halloween].osu', label: 'Timing Lab regression · Halloween' };
+const { proc, profile } = launchIsolatedElectron(root, port, { settingsPatch: { recents: [halloweenRecent] } });
 let ws;
 try {
   let target;
@@ -36,7 +37,7 @@ try {
   for (let i = 0; i < 300; i++) { if (await evalJs(`document.querySelectorAll('[data-testid^="timing-candidate-row-"]').length === 39`)) break; await sleep(250); }
   assert.equal(await evalJs(`document.querySelectorAll('[data-testid^="timing-candidate-row-"]').length`), 39, 'initial seeded run missing');
   const initial = await readControls();
-  assert.equal(initial.min, '80'); assert.equal(initial.max, '220'); assert.equal(initial.runDisabled, false);
+  assert.equal(initial.min, '40'); assert.equal(initial.max, '300'); assert.equal(initial.runDisabled, false);
   await evalJs(`document.querySelector('[data-testid="timing-mode-auto"]').click()`);
   await sleep(120);
   assert.equal(await setInput('timing-max-bpm', '200'), '200');

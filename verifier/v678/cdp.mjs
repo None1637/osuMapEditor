@@ -10,7 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const runs = path.join(root, 'verifier', 'runs'); fs.mkdirSync(runs, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9678;
-const { proc, profile } = launchIsolatedElectron(root, port);
+const halloweenRecent = { folderRel: 'Various Artist - AI Generated Map Pack 1', file: 'Various Artist - AI Generated Map Pack 1 (None1637) [Chroma - Suite[Magic of Halloween] ~Suite Magic of Halloween].osu', label: 'Timing Lab regression · Halloween' };
+const { proc, profile } = launchIsolatedElectron(root, port, { settingsPatch: { recents: [halloweenRecent] } });
 proc.stderr?.on('data', d => process.stderr.write(`[v678-electron] ${d}`));
 proc.stdout?.on('data', d => process.stdout.write(`[v678-electron-out] ${d}`));
 let ws;

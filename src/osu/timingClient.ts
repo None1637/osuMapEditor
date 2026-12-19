@@ -71,7 +71,7 @@ export interface TimingAnalyzeRequest {
 export const TIMING_DEFAULTS: TimingAnalysisOptions = {
   mode: 'refine', split: true, tuneBpm: false,
   splitPenalty: 30000, splitP90: 45, bpmSearch: 3,
-  lambda: 12800, minBpm: 80, maxBpm: 220, minSegmentBeats: 4, maxSegmentBeats: 96,
+  lambda: 12800, minBpm: 40, maxBpm: 300, minSegmentBeats: 4, maxSegmentBeats: 96,
 }
 
 /** Server-directory handles carry root + relative folder; native handles need the WAV fallback. */
