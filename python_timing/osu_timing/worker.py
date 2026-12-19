@@ -42,7 +42,7 @@ def main() -> int:
             peak_height=float(opts.get("peak_height", 0.25)),
             peak_distance=float(opts.get("peak_distance", 0.24)),
             peak_prominence=float(opts.get("peak_prominence", 0.08)),
-            sparse_ratio=float(opts.get("sparse_ratio", 0.575)),
+        sparse_ratio=float(opts.get("sparse_ratio", 0.56)),
         )
         stage("features", 8, "提取打击乐 onset", "HPSS 分离 + 1.45 ms 高分辨率包络")
         obs, info = _load_observations(args)

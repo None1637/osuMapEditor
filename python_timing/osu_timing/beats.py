@@ -101,7 +101,7 @@ def expand_unit_beats(
     raw_times: np.ndarray,
     raw_confidence: np.ndarray,
     *,
-    sparse_ratio: float = 0.575,
+    sparse_ratio: float = 0.56,
     dense_interval_ratio: float = 0.6,
     synthetic_weight: float = 0.25,
     min_weight: float = 0.05,

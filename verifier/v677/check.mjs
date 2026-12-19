@@ -48,6 +48,5 @@ assert.deepEqual(last.licenseFiles?.sort(), ['LICENSE', 'NOTICE', 'THIRD_PARTY_N
 assert.ok(path.basename(last.licenseRoot) === 'licenses' && !last.licenseRoot.toLowerCase().includes('app.asar'))
 assert.equal(last.rows, 39)
 assert.ok(last.exeSize > 180_000_000)
-const exe = path.join(root, 'release', 'osu! Map Editor 0.1.4.exe')
-assert.equal(fs.statSync(exe).size, last.exeSize, 'last-run should be the current repackaged portable exe')
+assert.equal(fs.statSync(last.exe).size, last.exeSize, 'last-run should be the current repackaged portable exe')
 console.log('V677_CHECK_PASSED attribution text + packaged licenses/ + repacked portable evidence')

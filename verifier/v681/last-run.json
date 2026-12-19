@@ -1,0 +1,45 @@
+{
+  "file": "Tanchiky vs. siromaru - Crystal Gravity [Ultimate Extended Version] (Arushii) [Gravisphere Crisis].osu",
+  "mapped": [
+    178,
+    89,
+    178,
+    194,
+    210
+  ],
+  "refineRows": [
+    "01\n00:00.111\n178\nBPM\n10.8 ms",
+    "02\n03:26.383\n89\nBPM\n13.0 ms",
+    "03\n03:27.750\n178\nBPM\n6.9 ms",
+    "04\n09:38.541\n194\nBPM\n20.3 ms",
+    "05\n10:37.928\n210\nBPM\n47.3 ms"
+  ],
+  "autoRows": 24,
+  "autoBpms": [
+    178,
+    94,
+    178,
+    177,
+    178,
+    89,
+    178,
+    94,
+    178,
+    89,
+    178,
+    139,
+    178,
+    142,
+    177,
+    143,
+    178,
+    190,
+    100,
+    194,
+    199,
+    210,
+    206,
+    210
+  ],
+  "timestamp": "2026-12-19T12:16:58.158Z"
+}

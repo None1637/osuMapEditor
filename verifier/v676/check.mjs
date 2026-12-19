@@ -52,11 +52,14 @@ const core = read('server/timingCore.mjs')
 assert.ok(core.includes('export function resolveTimingEnginePaths'))
 
 // D. Actual portable exe produced by electron-builder, and the last real run from it.
-const exe = path.join(root, 'release', 'osu! Map Editor 0.1.4.exe')
-assert.ok(fs.existsSync(exe)); const exeSize = fs.statSync(exe).size
-assert.ok(exeSize > 180_000_000, `release portable exe too small (${exeSize}); missing extraResources?`)
 const last = JSON.parse(read('verifier/v676/last-run.json'))
-assert.equal(path.resolve(last.exe), path.resolve(exe))
+// v681: the running editor locks release/*.exe, so the tested repackaged
+// portable may live in release-vNNN. Trust the actual path recorded by the
+// packaged CDP run, but require it to be this project's portable deliverable.
+const exe = path.resolve(last.exe); assert.ok(fs.existsSync(exe)); const exeSize = fs.statSync(exe).size
+assert.ok(exeSize > 180_000_000, `portable exe too small (${exeSize}); missing extraResources?`)
+assert.equal(path.basename(exe), 'osu! Map Editor 0.1.4.exe')
+assert.ok(!path.relative(root, exe).startsWith('..'), `portable outside project: ${exe}`)
 assert.equal(last.exeSize, exeSize)
 assert.equal(last.rows, 39)
 assert.equal(last.health.ok, true); assert.equal(last.health.modelPresent, true)

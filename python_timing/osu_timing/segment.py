@@ -115,9 +115,27 @@ def detect_constant_tempo(obs: BeatObservations, *, min_bpm: int = 80, max_bpm: 
         if m["rms_ms"] is None or m["beats"] < 8 or m["p90_ms"] is None:
             continue
         period = 60000.0 / bpm
-        if m["rms_ms"] <= min(45.0, 0.12 * period) and m["p90_ms"] <= min(80.0, 0.25 * period):
-            m["bpm"] = bpm
-            passing.append(m)
+        if not (m["rms_ms"] <= min(45.0, 0.12 * period) and m["p90_ms"] <= min(80.0, 0.25 * period)):
+            continue
+        # v681: A dominant tempo must also fit every local stretch. Aggregate
+        # RMS/P90 can hide a real tempo change in the last 15–25% of the song.
+        # Check short consecutive blocks so a 178 BPM majority cannot swallow
+        # genuine 194/210 BPM endings.
+        t_ms = obs.unit_times * 1000.0
+        w = obs.unit_weights
+        off = m["offset_ms"]
+        residual = t_ms - (off + np.round((t_ms - off) / period) * period)
+        window = min(32, max(8, len(t_ms) // 4))
+        worst_block = 0.0
+        for start in range(0, len(t_ms), window):
+            wr = residual[start:start + window]
+            ww = w[start:start + window]
+            if len(wr) >= 4:
+                worst_block = max(worst_block, float(np.sqrt(np.average(wr * wr, weights=ww))))
+        if worst_block > min(70.0, 0.25 * period):
+            continue
+        m["bpm"] = bpm
+        passing.append(m)
     if not passing:
         return None
     best = min(passing, key=lambda x: x["rms_ms"])
@@ -321,6 +339,19 @@ def refine_seed(obs: BeatObservations, seed: list[RedLine], *, min_bpm: int = 80
         # that dropping the seed BPM/phase and restarting the grid reduces the
         # penalised error.
         if len(local) > 1:
+            # v681: If the seed BPM itself still explains most beats and every
+            # proposed piece is only a few BPM away, the DP is just chasing
+            # boundary/jitter phase drift (e.g. 210 → 200/210/206/210).
+            # Keep the mapped tempo. Real missing changes move to a different
+            # BPM or leave the seed BPM in the minority.
+            bpm_tolerance = max(2, int(round(line.bpm * 0.05)))
+            seed_beats = sum(r.beats or 0 for r in local if r.bpm == line.bpm)
+            total_beats = sum(r.beats or 0 for r in local)
+            near_only = all(abs(r.bpm - line.bpm) <= bpm_tolerance for r in local)
+            if near_only and total_beats > 0 and seed_beats / total_beats >= 0.6:
+                line.rms_ms, line.p90_ms, line.beats, line.confidence = m["rms_ms"], m["p90_ms"], m["beats"], m["confidence"]
+                out.append(line)
+                continue
             # Keep all pieces; flag pieces with very weak evidence.
             for r in local:
                 r.warning = "DP split candidate; review against audio"

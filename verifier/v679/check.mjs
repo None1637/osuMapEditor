@@ -25,9 +25,9 @@ for (const token of ["'timing.lab_bpm_bounds_hint'", "'timing.lab_bpm_min_label'
 }
 
 const last = JSON.parse(read('verifier/v679/last-run.json'))
-assert.equal(last.rows, 34)
+assert.equal(last.rows, 33)
 assert.equal(last.min, '150'); assert.equal(last.max, '200')
-assert.equal(last.bpms.length, 34)
+assert.equal(last.bpms.length, 33)
 assert.ok(last.bpms.every(n => Number.isInteger(n) && n >= 150 && n <= 200), 'analyzed BPMs must stay in chosen range')
 assert.ok(last.bpms.includes(150) && last.bpms.includes(200), 'boundary BPMs should actually be reachable')
 assert.equal(last.invalidGuard, true); assert.equal(last.restored, true)
@@ -36,4 +36,4 @@ for (const [name, min] of [['v679-bpm-bounds-zh-CN.png', 200000], ['v679-bpm-bou
   const size = fs.statSync(f).size; assert.ok(size > min, `${name} too small (${size})`)
   assert.equal(fs.readFileSync(f).toString('ascii', 1, 4), 'PNG')
 }
-console.log('V679_CHECK_PASSED editable min/max BPM + validation + 34 bounded candidates (150–200) + screenshots')
+console.log('V679_CHECK_PASSED editable min/max BPM + validation + 33 bounded candidates (150–200) + screenshots')

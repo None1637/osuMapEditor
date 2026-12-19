@@ -12,7 +12,7 @@ const DEFAULTS = {
   splitPenalty: 30000, splitP90: 45, bpmSearch: 3,
   lambda: 12800, minBpm: 40, maxBpm: 300,
   minSegmentBeats: 4, maxSegmentBeats: 96,
-  device: 'auto', peakHeight: 0.25, peakDistance: 0.24, peakProminence: 0.08, sparseRatio: 0.575,
+  device: 'auto', peakHeight: 0.25, peakDistance: 0.24, peakProminence: 0.08, sparseRatio: 0.56,
 }
 
 const clampNum = (v, lo, hi, fallback) => {

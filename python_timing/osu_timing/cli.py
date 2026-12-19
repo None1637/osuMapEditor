@@ -191,7 +191,7 @@ def build_parser() -> argparse.ArgumentParser:
         q.add_argument("--peak-height", type=float, default=0.25)
         q.add_argument("--peak-distance", type=float, default=0.24)
         q.add_argument("--peak-prominence", type=float, default=0.08)
-        q.add_argument("--sparse-ratio", type=float, default=0.575)
+        q.add_argument("--sparse-ratio", type=float, default=0.56)
         q.add_argument("--lambda", dest="lambda_", type=float, default=12800.0,
                        help="自动模式每条红线的惩罚（ms^2）；越大红线越少")
         q.add_argument("--split", action=argparse.BooleanOptionalAction, default=True,

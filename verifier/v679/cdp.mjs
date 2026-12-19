@@ -1,4 +1,4 @@
-// v679 真实 Electron：可调 BPM 上下限。Auto + Balanced 先设 150–200 → 34 条且全部 BPM 受限；
+// v679 真实 Electron：可调 BPM 上下限。Auto + Balanced 先设 150–200 → 33 条且全部 BPM 受限；
 // 再设 min>max 验证明确报错、红色输入框、Analyze 禁用；恢复后截图。隔离 profile，不写真实谱面。
 import path from 'path';
 import fs from 'node:fs';
@@ -52,10 +52,10 @@ try {
     const error = await evalJs(`document.querySelector('[data-testid="bpm-detect-error"]')?.innerText||''`);
     assert.equal(error, '', `bounded analysis failed: ${error}`);
     rows = await readRows();
-    if (rows.length === 34) break;
+    if (rows.length === 33) break;
     await sleep(300);
   }
-  assert.equal(rows.length, 34, `150–200 BPM should yield 34 candidates, got ${rows.length}`);
+  assert.equal(rows.length, 33, `150–200 BPM should yield 33 candidates, got ${rows.length}`);
   const bpms = rows.map(t => Number(t.match(/\n(\d+)\nBPM\n/)?.[1]));
   assert.ok(bpms.every(n => Number.isInteger(n) && n >= 150 && n <= 200), `BPMs escaped 150–200: ${bpms}`);
   assert.ok(bpms.includes(150) && bpms.includes(200), `expected actual boundary BPMs 150 & 200 in result: ${bpms}`);
@@ -76,7 +76,7 @@ try {
   assert.equal(invalid.runDisabled, true, 'Analyze must be disabled for invalid bounds');
   assert.deepEqual(invalid.invalid, ['false', 'true']);
   assert.ok(invalid.error.includes('最低不能高于最高'), `missing invalid-range explanation: ${invalid.error}`);
-  assert.equal((await readRows()).length, 34, 'invalid draft must not discard current result');
+  assert.equal((await readRows()).length, 33, 'invalid draft must not discard current result');
   rect = await evalJs(`document.querySelector('[data-testid="bpm-detect-dialog"]').getBoundingClientRect().toJSON()`);
   await capture('v679-bpm-bounds-invalid-zh-CN.png', { x: Math.floor(rect.x), y: Math.floor(rect.y), width: Math.ceil(rect.width), height: Math.ceil(rect.height), scale: 1 });
   // Restore valid pair -> error clears and Analyze usable again.
