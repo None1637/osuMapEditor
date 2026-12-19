@@ -115,7 +115,7 @@ try {
   let autoDone = false;
   for (let i = 0; i < 80; i++) {
     await sleep(250);
-    const ready = await evalJs(`!!document.querySelector('[data-testid="timing-mode-auto"]')`).catch(() => false);
+    const ready = await evalJs(`(() => { const b=document.querySelector('[data-testid="timing-mode-auto"]'); return !!b && !b.disabled })()`).catch(() => false);
     if (ready) { autoDone = true; break; }
   }
   assert.ok(autoDone, 'dialog did not reopen');
@@ -126,12 +126,12 @@ try {
   for (let i = 0; i < 160; i++) {
     await sleep(300);
     autoState = await evalJs(`(() => { const d=document.querySelector('[data-testid="bpm-detect-dialog"]'); return {rows:document.querySelectorAll('[data-testid^="timing-candidate-row-"]').length, auto:d?.innerText.includes('AUTO'), error:document.querySelector('[data-testid="bpm-detect-error"]')?.innerText||'', tag:[...d?.querySelectorAll('span')||[]].some(x=>x.textContent==='AUTO')} })()`);
-    if (autoState.rows >= 40 || autoState.error) break;
+    if (autoState.rows === 38 || autoState.error) break;
   }
   assert.equal(autoState?.error, '');
-  assert.ok(autoState && autoState.rows >= 40, `auto scan should produce dense unseeded map, got ${JSON.stringify(autoState)}`);
+  assert.ok(autoState && autoState.rows === 38, `Auto scan should produce the corrected 38 unseeded candidates, got ${JSON.stringify(autoState)}`);
   console.log('auto-mode', JSON.stringify(autoState));
-  assert.equal(autoState.auto, true, 'auto mode tag should show AUTO');
+  assert.equal(autoState.tag, true, 'auto mode tag should show AUTO');
   await evalJs(`window.__osuStore.closeBpmDetect()`);
   console.log('V672_CDP_PASSED', JSON.stringify({before, rows:39, reviewSelected:22, toggleRoundTrip:'39->38->39', confirmGuard:true, after:{red:after.red,green:after.green,bpms:after.bpms.length,file:after.file}}));
   if (errors.length) console.log('PAGE_ERRORS', JSON.stringify(errors.slice(0,10)));

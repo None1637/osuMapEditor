@@ -102,6 +102,7 @@ def expand_unit_beats(
     raw_confidence: np.ndarray,
     *,
     sparse_ratio: float = 0.575,
+    dense_interval_ratio: float = 0.6,
     synthetic_weight: float = 0.25,
     min_weight: float = 0.05,
 ) -> BeatObservations:
@@ -113,7 +114,14 @@ def expand_unit_beats(
     ms = np.ones(len(d), dtype=int)
     for i in range(len(d)):
         local = np.median(d[max(0, i - 3):min(len(d), i + 4)])
-        ms[i] = 2 if local >= sparse_ratio else 1
+        # v678: At a half-time → every-beat transition, the 7-gap median is
+        # still sparse while the current raw gap is already a full beat.
+        # Inserting a midpoint there manufactures an impossible sub-beat
+        # pulse (e.g. 180 BPM becomes ~160 ms), and the automatic DP can turn
+        # that cluster into a fake 220 BPM red line. Only fill gaps that are
+        # themselves sparse, not merely short relative to a half-time median.
+        sparse_gap = d[i] >= dense_interval_ratio * local
+        ms[i] = 2 if local >= sparse_ratio and sparse_gap else 1
 
     def w_of(p: float) -> float:
         return float(np.clip((p - 0.15) / 0.85, min_weight, 1.0))

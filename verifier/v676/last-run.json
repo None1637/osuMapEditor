@@ -1,17 +1,17 @@
 {
   "exe": "D:\\Projects\\osuMapEditor\\Kimi_Agent_osu!编辑器改进 (1)\\app\\release\\osu! Map Editor 0.1.4.exe",
-  "exeSize": 192169941,
-  "profile": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\osu-verifier-v676-0yU9oz",
+  "exeSize": 192169914,
+  "profile": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\osu-verifier-v676-CBINF4",
   "health": {
     "ok": true,
     "engine": "Beat This! final0 + integer-BPM DP",
-    "model": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3Ng2RnFQTvqBlob0qAqLTrYinfN\\resources\\models\\final0.ckpt",
+    "model": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3NgnOcjEDnMNRtlHFbCMry6xnwh\\resources\\models\\final0.ckpt",
     "modelPresent": true,
     "python": "python",
-    "pythonPackage": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3Ng2RnFQTvqBlob0qAqLTrYinfN\\resources\\python_timing",
-    "cacheRoot": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\osu-verifier-v676-0yU9oz\\timing_cache"
+    "pythonPackage": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3NgnOcjEDnMNRtlHFbCMry6xnwh\\resources\\python_timing",
+    "cacheRoot": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\osu-verifier-v676-CBINF4\\timing_cache"
   },
-  "licenseRoot": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3Ng2RnFQTvqBlob0qAqLTrYinfN\\resources\\licenses",
+  "licenseRoot": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3NgnOcjEDnMNRtlHFbCMry6xnwh\\resources\\licenses",
   "licenseFiles": [
     "LICENSE",
     "NOTICE",
