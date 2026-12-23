@@ -7,7 +7,11 @@ import { sliderAnchorInteractiveAt } from './lifecycle';
 // v654: 状态转换由独立模块负责。
 
 export interface MarqueeState { x0: number; y0: number; x1: number; y1: number; base: number[] }
-export interface NodeMarqueeState { x0: number; y0: number; x1: number; y1: number; base: NodeEntry[]; subtract?: boolean }
+export interface NodeMarqueeState {
+  x0: number; y0: number; x1: number; y1: number; base: NodeEntry[]; subtract?: boolean;
+  /** v698: 本次框选第一次命中的滑条 — 一旦锁定直到手势结束, 后续不因别的滑条锚点更近而换目标 */
+  lockedSliderId?: number | null;
+}
 
 /** Alt 模式实时迁移；clearNodes 由调用方提交，物件选区在迁移到节点层时保留。 */
 export function syncMarqueeMode(node: NodeMarqueeState | null, obj: MarqueeState | null, alt: boolean, lockNotes: boolean): {
@@ -20,7 +24,7 @@ export function syncMarqueeMode(node: NodeMarqueeState | null, obj: MarqueeState
     return { node: null, obj: { x0: node.x0, y0: node.y0, x1: node.x1, y1: node.y1, base: [] }, clearNodes: true };
   }
   if (obj && alt && !lockNotes) {
-    return { node: { x0: obj.x0, y0: obj.y0, x1: obj.x1, y1: obj.y1, base: [] }, obj: null, clearNodes: false };
+    return { node: { x0: obj.x0, y0: obj.y0, x1: obj.x1, y1: obj.y1, base: [], lockedSliderId: null }, obj: null, clearNodes: false };
   }
   return { node, obj, clearNodes: false };
 }
@@ -61,14 +65,23 @@ export function recomputeMarqueeSelection(
     if (selSliderIds.size) {
       // v440/v441: 已选滑条优先，只框这些滑条的锚点。
       inRect = inRect0.filter(([objId]) => selSliderIds.has(objId));
-    } else if (inRect0.length && inRect0.some(([a]) => a !== inRect0[0][0])) {
-      // v371: 无已选滑条时只保留距框选起点最近的第一条。
-      const offs3 = env.getStackOffsets(bm);
-      const first = firstFramedSliderId(inRect0, (oid, i) => {
-        const o = bm.hitObjects.find(x => x.id === oid);
-        return o?.type === 'slider' ? ctrlPoints(o, offs3.get(oid))[i] ?? null : null;
-      }, node.x0, node.y0);
-      if (first !== null) inRect = inRect0.filter(([objId]) => objId === first);
+    } else {
+      // v371/v698: 无已选滑条时, 本次框选只在第一次框到滑条时选一次目标 (同一帧命中多条时沿用「距起点最近」决胜),
+      //   之后整个拖动期间锁定它, 不再每帧重新比较 — 否则新进入的 B/C 锚点只要离起点更近就会把选区从 A 抢走。
+      if (node.lockedSliderId == null && inRect0.length) {
+        const firstEntry = inRect0[0][0];
+        if (inRect0.some(([a]) => a !== firstEntry)) {
+          const offs3 = env.getStackOffsets(bm);
+          const first = firstFramedSliderId(inRect0, (oid, i) => {
+            const o = bm.hitObjects.find(x => x.id === oid);
+            return o?.type === 'slider' ? ctrlPoints(o, offs3.get(oid))[i] ?? null : null;
+          }, node.x0, node.y0);
+          node.lockedSliderId = first ?? firstEntry;
+        } else {
+          node.lockedSliderId = firstEntry;
+        }
+      }
+      if (node.lockedSliderId != null) inRect = inRect0.filter(([objId]) => objId === node.lockedSliderId);
     }
 // v654: 状态转换由独立模块负责。
     if (node.subtract) {

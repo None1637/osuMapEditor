@@ -12,6 +12,7 @@ import { downloadText } from '@/osu/saveMap';
 import { useT } from '@/i18n';
 import { UiAutoControl, UiAutoIcon, UiAutoText } from './UiControl'; // v537
 import { UiControlTree } from './UiControlTree'; // v539
+import { isUiLayoutEditorOwnControl } from '@/osu/uiControlTree'; // v689
 
 interface DragState { id: string; x: number; y: number; dx: number; dy: number }
 interface ResizeState { id: string; x: number; y: number; width: number; height: number }
@@ -81,8 +82,9 @@ export function UiLayoutEditor() {
   const selectedOverride = selected ? getUiOverride(selected) : {};
   const selectedEl = selected ? document.querySelector<HTMLElement>(`[data-ui-id="${selected}"]`) : null;
   const selectedRect = selectedEl?.getBoundingClientRect();
-  // v537: 列表项自身的派生 ID 不再作为新列表项展开, 否则 item.<id> 会递归注册并无限增长
-  const list = UI_CONTROLS.filter(c => !c.id.startsWith('dialog.ui-layout-editor.item.') && c.id.toLowerCase().includes(search.toLowerCase()));
+  // v537/v689: 排除整个布局编辑器自身作用域 (含 group./item./search/undo 等全部派生 ID),
+  //   旧版只排除了 item.* — 新注册的 group.* 等又变成列表项, 列表无限变长 → 打开即卡死。
+  const list = UI_CONTROLS.filter(c => !isUiLayoutEditorOwnControl(c.id) && c.id.toLowerCase().includes(search.toLowerCase()));
   const inputClass = 'w-full bg-black/40 border border-white/15 rounded px-2 py-1 text-white';
 
   const startResize = (e: React.MouseEvent) => {

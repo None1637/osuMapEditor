@@ -163,6 +163,9 @@ export interface PendingPathResult {
   /** 含红点加倍的控制点; v362: 并入 cursor 幻影点 (放置幽灵按 头→…→光标 渲染滑条身,
    *  此前只含 pend — 仅头点时幽灵退化为 1 控制点, 路径零长, 滑条身完全不渲染) */
   controlPoints: Vec2[];
+  /** v686: stable 语义 — 放置中只要出现过红锚点, 整条曲线强制按贝塞尔求值 (含后续新锚点之后的段);
+   *  此时落盘也不做 v75 的「3 点段转圆预设锚点」(那段圆弧推断只属于无红锚点的 3 点 P 预览) */
+  anchorForcesBezier: boolean;
 }
 
 /** 单段类型推断: lazer updatePathType — 段内 1~2 点 L, 3 点 P, 4+ B */
@@ -201,9 +204,14 @@ export function computePendingPath(pend: PendingPoint[], cursor: Vec2 | null): P
   const raw: Vec2[] = [];
   let length = 0;
   const bspline = pend.some(p => p.bspline); // v74: 手绘进行中预览 => 段按 B 样条直接求值 (v377: 不经 curveType, 落盘时拟合转 'B')
+  const hasRed = pend.some(p => p.redAnchor);
+  // v686: stable 放置滑条 — 一旦出现红锚点, 整条滑条强制为贝塞尔, 新放锚点也保持贝塞尔
+  //   (旧实现按段推断: 锚点后要放满 2 个白点凑 4 点才变 B, 弧段 3 点还是 P; 新锚点又重置为 L)
+  //   手绘预览走 bsplineRawPath 自身语义, 不参与强制 B。
+  const anchorForcesBezier = hasRed && !bspline;
   for (const s of segments) {
     if (s.length < 2) continue;
-    const segRaw = bspline ? bsplineRawPath(s) : SliderPath.computeRawPath(inferSegmentType(s.length), s);
+    const segRaw = bspline ? bsplineRawPath(s) : SliderPath.computeRawPath(anchorForcesBezier ? 'B' : inferSegmentType(s.length), s);
     for (let i = 0; i < segRaw.length; i++) {
       if (raw.length > 0 && i === 0) continue;
       if (raw.length > 0) length += Math.hypot(segRaw[i].x - raw[raw.length - 1].x, segRaw[i].y - raw[raw.length - 1].y);
@@ -211,7 +219,6 @@ export function computePendingPath(pend: PendingPoint[], cursor: Vec2 | null): P
     }
   }
 
-  const hasRed = pend.some(p => p.redAnchor);
   // v362: 控制点列并入 cursor 幻影点 (pts = pend + 幻影) — 幽灵滑条身随光标延伸, 与落盘同形;
   //   红点只在非末位加倍, 幻影点永远是末位普通点 (finishSlider 传 cursor=null, 行为不变)
   const controlPoints: Vec2[] = [];
@@ -220,7 +227,7 @@ export function computePendingPath(pend: PendingPoint[], cursor: Vec2 | null): P
     if (pts[i].redAnchor && i < pts.length - 1) controlPoints.push({ x: pts[i].x, y: pts[i].y });
   }
   const curveType = hasRed ? 'B' : inferSegmentType(Math.max(2, pts.length));
-  return { raw, length, curveType, controlPoints };
+  return { raw, length, curveType, controlPoints, anchorForcesBezier };
 }
 
 /**

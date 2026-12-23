@@ -15,9 +15,10 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 section('源码: 旋转窗口自动聚焦角度框 (v477)');
 {
   const td = read('src/components/TransformDialog.tsx');
-  assert(/v477: 打开旋转窗口自动聚焦角度输入框并全选/.test(td), 'v477 注释在');
-  assert(/mode !== 'rotate'\) return;[\s\S]{0,200}el\?\.focus\(\);[\s\S]{0,50}el\?\.select\(\);/.test(td), 'rotate 模式挂载后 focus + select');
-  assert(/\[data-dialog="rotate-dlg"\] \[data-conv="angle"\]/.test(td), '选择器指向 rotate-dlg 角度框');
+  assert(/v477\/v683: 旋转角度与缩放倍率/.test(td), 'v477 注释在');
+  assert(/testid="angle"[^>]*autoFocusSelect/.test(td), 'rotate 角度框启用自动聚焦全选');
+  const draft = read('src/components/DraggableDialog.tsx');
+  assert(/autoSelectPending\.current = false;\s*el\.select\(\);/.test(draft), '草稿文本就绪后仅全选一次');
 }
 
 section('CDP: 打开旋转窗口 → 焦点在角度框且全选 → 键入直接替换');
@@ -78,8 +79,8 @@ section('CDP: 打开旋转窗口 → 焦点在角度框且全选 → 键入直�
     })()`);
     assert(r1.found, '角度输入框存在');
     assert(r1.focused, `打开即聚焦角度框 (${JSON.stringify(r1)})`);
-    // number 输入框不支持 selection API (Chrome selectionStart 恒 null) — 全选与否由下方键入替换行为证明
-    assert(r1.selected || r1.value === '0', `当前值就绪 (selectionStart=null 是 number 框常态)`);
+    // 非激活 Electron 窗口的 selection API 可能报告折叠光标 — 全选由下方键入替换行为证明
+    assert(r1.selected || r1.value === '0', `当前值就绪 (${JSON.stringify(r1)})`);
 
     // 键入 45 (CDP Input.insertText = 真实文本输入, 替换选区)
     await send('Input.insertText', { text: '45' });

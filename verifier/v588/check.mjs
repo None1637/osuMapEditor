@@ -10,7 +10,7 @@ await build({ entryPoints: [path.join(root, 'verifier/v588/tests.ts')], bundle: 
 try { console.log(execSync(`node "${out}"`, { cwd: root, encoding: 'utf8' }).trim()); } finally { if (fs.existsSync(out)) fs.unlinkSync(out); }
 const src = fs.readFileSync(path.join(root, 'src/osu/freehand/pathApproximator.ts'), 'utf8');
 const conv = fs.readFileSync(path.join(root, 'src/osu/convert/convertB4.ts'), 'utf8');
-if (!src.includes('fitHighOrderBezierToPolyline') || !conv.includes('b4ConvertSettings.fitTolerance, true, true, b4ConvertSettings.maxDegree')) {
+if (!src.includes('fitHighOrderBezierToPolyline') || !conv.includes('b4ConvertSettings.fitTolerance, false, true, b4ConvertSettings.maxDegree')) {
   console.error('VERIFIER_V588_FAILED: 未使用高阶整体拟合'); process.exit(1);
 }
 console.log('VERIFIER_V588_ALL_TESTS_PASSED');

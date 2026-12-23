@@ -18,7 +18,8 @@ console.log('== A: 源码契约');
   assert(read('src/components/Timelines.tsx').includes('id="timeline.top.wave-mode"'), '时间轴波形控件');
   const editor = read('src/components/uiLayout/UiLayoutEditor.tsx');
   assert(editor.includes('localId="search"') && editor.includes('localId="export"') && editor.includes('localId="reset-all"'), '布局编辑器自身控件');
-  assert(editor.includes("!c.id.startsWith('dialog.ui-layout-editor.item.')"), '派生列表项过滤, 防止递归注册');
+  // v689: 过滤范围从 item.* 扩大到整个布局编辑器作用域 (否则 group.* 等新注册项又进列表, 无限膨胀)
+  assert(editor.includes('isUiLayoutEditorOwnControl(c.id)') && editor.includes("from '@/osu/uiControlTree'"), '布局编辑器自身作用域整体过滤, 防止递归注册 (v689: 原 v537 仅排除 item.*)');
 }
 
 console.log('== B: CDP 编辑器打开/控件选择 + 时间轴图标');

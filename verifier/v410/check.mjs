@@ -21,11 +21,13 @@ section('源码: singleSliderNodePress 点选锚点');
   assert(/v410: 不按 Alt 也能点选锚点/.test(ec), 'v410 版本注释');
   assert(/mods: \{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean \}/.test(ec), 'mods 含 shiftKey');
   const fn = ec.match(/const singleSliderNodePress = \(p: Pt[\s\S]*?\n  \};/)?.[0] ?? '';
-  assert(/if \(!mods\.ctrlKey && !mods\.metaKey\) \{/.test(fn), '无修饰分支');
+  assert(/if \(!mods\.ctrlKey && !mods\.metaKey && editorPrefs\.clickSelectSliderNodes\) \{/.test(fn), '无修饰点选分支 (v685: 开关开启时)');
   assert(/if \(mods\.shiftKey\) \{[\s\S]{0,300}?altNodeToggleGroup\(ctrl, hitIdx/.test(fn), 'Shift+点击 = 整组加选/减选 (v401 语义)');
   assert(/store\.setSelectedNodes\(\[\[so\.id, hitIdx\]\]\)/.test(fn), '无修饰 = 单选替换为该锚点');
   assert(/nodesMoveDragRef\.current = \{[\s\S]{0,200}?anchor: \{ objId: so\.id, idx: hitIdx \}/.test(fn), '点选后拖拽走整组拖通道 (withRedPartners 带红对)');
-  assert(/nodeDragRef\.current = \{ objId: so\.id, pointIndex: hitIdx, pairWith: redPairPartner\(ctrl, hitIdx\)[\s\S]{0,160}?toggleRed: mods\.ctrlKey \|\| mods\.metaKey/.test(fn), 'Ctrl 分支保持现状 (单点拖 + 松手切红)');
+  assert(/return startSingleNodeDrag\(so, hitIdx, ctrl, p, mods\.ctrlKey \|\| mods\.metaKey\)/.test(fn)
+    && /nodeDragRef\.current = \{ objId: so\.id, pointIndex: hitIdx, pairWith: redPairPartner\(ctrl, hitIdx\)[\s\S]{0,160}?toggleRed, pending: null/.test(ec),
+  'Ctrl 分支保持现状 (v685: 共用单点拖 + 松手切红通道)');
 }
 
 section('源码: nodeGroupDragPress 让位未选锚点');

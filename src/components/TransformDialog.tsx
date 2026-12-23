@@ -61,15 +61,8 @@ export function TransformDialog({ mode }: { mode: 'rotate' | 'scale' | 'symmetry
     return () => { if (nodeMode) store.endNodeTransformPreview(); else store.endTransformPreview(); };
   }, [mode, nodeMode]);
 
-  // v477: 打开旋转窗口自动聚焦角度输入框并全选 (soulten: 打開的時候能不能直接透過鍵盤輸入角度) —
-  //   组件每次开窗重新挂载 (App: transformDialog && <TransformDialog/>), 挂载后聚焦 + select,
-  //   键入直接替换当前 0; 数字框聚焦时全局快捷键本就放行输入 (App onKey INPUT 早退)
-  useEffect(() => {
-    if (mode !== 'rotate') return;
-    const el = document.querySelector<HTMLInputElement>('[data-dialog="rotate-dlg"] [data-conv="angle"]');
-    el?.focus();
-    el?.select();
-  }, [mode]);
+  // v477/v683: 旋转角度与缩放倍率经 DraftNum.autoFocusSelect 打开即聚焦全选;
+  //   快捷键与 EXE 编辑菜单共用本窗口, 数字框聚焦时全局快捷键放行输入 (App onKey INPUT 早退)
 
   // v315: F17c — 窗口开着时切换选区: 回滚旧选区未提交的预览, 以新选区为基准重开预览会话
   //   (否则新选物件不在 tfBackup 里, 预览会在其当前态上叠加变换 = "不能正確控制")
@@ -167,7 +160,7 @@ export function TransformDialog({ mode }: { mode: 'rotate' | 'scale' | 'symmetry
             <div className="flex items-center gap-2">
               <UiAutoControl localId="angle-slider"><input type="range" min={-180} max={180} step={1} value={Math.max(-180, Math.min(180, angle))} data-tf="angle-slider"
                 onChange={e => changeAngle(parseFloat(e.target.value))} className="flex-1 accent-sky-500" /></UiAutoControl>
-              <DraftNum value={angle} set={changeAngle} testid="angle" />
+              <DraftNum value={angle} set={changeAngle} testid="angle" autoFocusSelect /> {/* v477/v683: 打开即聚焦全选 */}
               <span className="text-white/40">°</span>
             </div>
           </div>
@@ -207,7 +200,7 @@ export function TransformDialog({ mode }: { mode: 'rotate' | 'scale' | 'symmetry
             <div className="flex items-center gap-2">
               <UiAutoControl localId="factor-slider"><input type="range" min={0.1} max={2} step={0.005} value={Math.max(0.1, Math.min(2, factor))} data-tf="factor-slider"
                 onChange={e => changeFactor(parseFloat(e.target.value))} className="flex-1 accent-sky-500" /></UiAutoControl>
-              <DraftNum value={factor} set={changeFactor} testid="factor" min={0.01} step={0.005} digits={3} /> {/* v367: 步进 0.05→0.005 (精细度×10), 显示 3 位小数 */}
+              <DraftNum value={factor} set={changeFactor} testid="factor" min={0.01} step={0.005} digits={3} autoFocusSelect /> {/* v367: 步进 0.05→0.005 (精细度×10), 显示 3 位小数; v683: 打开即聚焦全选 */}
               <span className="text-white/40">×</span>
             </div>
           </div>

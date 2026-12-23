@@ -15,7 +15,7 @@ function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 section('main.cjs + preload.cjs: get-recents IPC');
 {
   const main = readSrc('electron/main.cjs');
-  assert(/ipcMain\.handle\("get-recents", \(\) => readSettings\(\)\.recents \?\? \[\]\)/.test(main), 'get-recents 处理器');
+  assert(/ipcMain\.handle\("get-recents", \(\) => readExistingRecents\(\)\)/.test(main), 'get-recents 处理器');
   const preload = readSrc('electron/preload.cjs');
   assert(/getRecents: \(\) => ipcRenderer\.invoke\("get-recents"\)/.test(preload), 'preload 暴露 getRecents');
 }

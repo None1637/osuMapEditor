@@ -21,6 +21,9 @@ export interface EditorPrefs {
       v466: 扩程的还原红线 (T0) 是 1ms 窗口收口的必要部分, 不受本开关门控 — 本开关只管后续滑条头 svOld 绿线。
       默认开; 关 = 不插还原绿线, SV 改动自然泄漏到后续物件 (用户自行打理) */
   svTailRestore: boolean;
+  /** v684: 左键点击选中滑条锚点 (含 Shift/Alt 点击); 默认开。
+      关 = 不改锚点选区; v685: 普通直接拖拽、已有锚点选区拖拽、Alt 框选、Ctrl 插入/切红与右键编辑保留 */
+  clickSelectSliderNodes: boolean;
 }
 
 export type EditorPrefKey = keyof EditorPrefs;
@@ -35,6 +38,7 @@ function loadEditorPrefs(): EditorPrefs {
     sliderHalfSnap: false,    // v443: ×2 精度默认关 (用户要求; 开 = 恢复 v218 行为)
     svRedlineBoost: false,    // v455: 超界红线扩程默认关 (开 = Alt 拖尾 SV 超界插 BPM×2^n 红线)
     svTailRestore: true,      // v457: 还原线默认开 (关 = 不在后续滑条头插还原绿/红线)
+    clickSelectSliderNodes: true, // v684: 左键点选锚点默认开
   };
   try {
     const raw = localStorage.getItem(LS_KEY);
@@ -47,6 +51,7 @@ function loadEditorPrefs(): EditorPrefs {
       sliderHalfSnap: p.sliderHalfSnap === true, // v443: 默认关 — 遗留持久化无此键时取 false
       svRedlineBoost: p.svRedlineBoost === true, // v455: 默认关 — 遗留持久化无此键时取 false
       svTailRestore: p.svTailRestore !== false,  // v457: 默认开 — 遗留持久化无此键时取 true
+      clickSelectSliderNodes: p.clickSelectSliderNodes !== false, // v684: 默认开 — 遗留持久化无此键时取 true
     };
   } catch { return def; }
 }

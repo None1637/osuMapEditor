@@ -24,7 +24,8 @@ section('源码: refreshHover 门控不再含游玩区边界 (cp.inside)');
 {
   const ec = read('src/components/EditorCanvas.tsx');
   // v381: 窗口 1400→2400 — refreshHover 加了 store.setHoverNode 同步/非 Alt 悬停锚点上报, 块变长 (逻辑未变)
-  const m = ec.match(/const refreshHover = \(\) => \{[\s\S]{0,2400}?\n  \};/);
+  // v692: 窗口 2400→3600 — 未选中滑条 hover 上报分支 (逻辑未变)
+  const m = ec.match(/const refreshHover = \(\) => \{[\s\S]{0,3600}?\n  \};/);
   assert(!!m, 'refreshHover 定义存在');
   if (m) {
     assert(!/cp\.inside/.test(m[0]), 'refreshHover 不再按 cp.inside (游玩区矩形) 门控 hover');

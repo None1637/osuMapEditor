@@ -46,7 +46,7 @@ export const UI_CONTROLS: UiControlDefinition[] = [
   { id: 'sidebar.left.tool.spinner', kind: 'button', defaultTextKey: 'app.tool_spinner', defaultIcon: 'lucide:Disc' },
   // v525: 独立窗口永久 ID (DraggableDialog.testid 原值永久保留)
   ...(['display-panel', 'pattern-panel', 'hotkey-panel', 'geo-snap', 'symSlider', 'stream', 'split',
-    'batch-red', 'batch-green', 'polygon', 'duplicate', 'anchorStamp', 'tpdlg', 'rotate-dlg', 'scale-dlg',
+    'batch-red', 'batch-green', 'polygon', 'duplicate', 'anchorStamp', 'shapeGen', 'tpdlg', 'rotate-dlg', 'scale-dlg',
     'symmetry-dlg', 'volume-panel', 'bpm-detect-dialog', 'b4-convert-settings', 'ui-layout-editor'] as const).map(id => ({
     id: `dialog.${id}`, kind: 'panel' as const,
   })),
@@ -86,7 +86,7 @@ export const UI_CONTROLS: UiControlDefinition[] = [
     ['bezier-bspline', 'inspector.bezier_to_bspline'], ['merge', 'inspector.merge_to_slider'],
     ['split-anchors', 'inspector.split_at_anchors'], ['polygon', 'inspector.polygon_generate'],
     ['duplicate', 'inspector.duplicate'], ['split', 'inspector.split_slider'], ['symmetric', 'inspector.symmetric_slider'],
-    ['anchor-stamp', 'inspector.anchor_stamp'], ['delete', 'inspector.delete'],
+    ['anchor-stamp', 'inspector.anchor_stamp'], ['shape-gen', 'inspector.shape_gen'], ['delete', 'inspector.delete'],
   ] as const).map(([id, defaultTextKey]) => ({ id: `inspector.${id}`, kind: 'button' as const, defaultTextKey })),
   ...(['origin-selection', 'origin-playfield', 'origin-custom', 'origin-x', 'origin-y', 'rotate-angle',
     'scale-x', 'scale-y', 'time', 'x', 'y', 'curve-type', 'length', 'repeats', 'end-time', 'new-combo',

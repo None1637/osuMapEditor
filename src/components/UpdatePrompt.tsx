@@ -13,10 +13,15 @@ import { diagnostics } from '@/osu/diagnostics'; // v658
 
 type UpdateInfo = NonNullable<ElectronUpdateResult['update']>;
 const SKIP_KEY = 'osu-editor:updateSkip';
+/** v697: 更新窗口/徽章统一展示 "主版本 + 小版本(vNNN)" — v0.1.4 · v696 */
+const fmtVersion = (version: string, build?: number | null): string =>
+  build !== null && build !== undefined && Number.isFinite(Number(build)) ? `${version} · v${build}` : version;
+/** v697: 跳过记录按 (主版本+小版本) 区分 — 同主版本的新小版本不会被旧的跳过记录压掉; 老数据/无小版本仍用纯版本号键 */
+const versionKey = (info: UpdateInfo): string => info.build !== null && info.build !== undefined ? `${info.version}+v${info.build}` : info.version;
 
 type UpdateEvent =
   | { kind: 'toast'; text: string }
-  | { kind: 'available'; info: UpdateInfo; current: string; manual: boolean };
+  | { kind: 'available'; info: UpdateInfo; current: string; currentBuild?: number; manual: boolean };
 const listeners = new Set<(ev: UpdateEvent) => void>();
 function emitUpdate(ev: UpdateEvent) { listeners.forEach(f => f(ev)); }
 
@@ -28,8 +33,8 @@ export async function manualCheckUpdate(): Promise<void> {
   try {
     const r = await api.checkUpdate();
     if (!r.ok) emitUpdate({ kind: 'toast', text: tNow('update.failed', 'Update check failed: {err}', { err: r.error ?? '' }) });
-    else if (r.update) emitUpdate({ kind: 'available', info: r.update, current: r.current, manual: true });
-    else emitUpdate({ kind: 'toast', text: tNow('update.latest', 'Already up to date (v{v})', { v: r.current }) });
+    else if (r.update) emitUpdate({ kind: 'available', info: r.update, current: r.current, currentBuild: r.currentBuild, manual: true });
+    else emitUpdate({ kind: 'toast', text: tNow('update.latest', 'Already up to date (v{v})', { v: fmtVersion(r.current, r.currentBuild) }) });
   } catch (e) {
     emitUpdate({ kind: 'toast', text: tNow('update.failed', 'Update check failed: {err}', { err: String(e) }) });
   }
@@ -38,8 +43,8 @@ export async function manualCheckUpdate(): Promise<void> {
 export function UpdatePrompt() {
   const t = useT();
   const [toast, setToast] = useState<string | null>(null);
-  const [pending, setPending] = useState<{ info: UpdateInfo; current: string } | null>(null); // 徽章 (未确认)
-  const [dialog, setDialog] = useState<{ info: UpdateInfo; current: string } | null>(null); // 确认窗口
+  const [pending, setPending] = useState<{ info: UpdateInfo; current: string; currentBuild?: number } | null>(null); // 徽章 (未确认)
+  const [dialog, setDialog] = useState<{ info: UpdateInfo; current: string; currentBuild?: number } | null>(null); // 确认窗口
 
   useEffect(() => {
     const api = getElectronAPI();
@@ -51,19 +56,20 @@ export function UpdatePrompt() {
         return;
       }
       // 手动检查: 跳过标记也照常开窗 (用户主动要求); 自动: 已跳过的版本不再提示
-      if (ev.manual) { setDialog({ info: ev.info, current: ev.current }); return; }
-      if (localStorage.getItem(SKIP_KEY) === ev.info.version) return;
-      setPending({ info: ev.info, current: ev.current });
+      if (ev.manual) { setDialog({ info: ev.info, current: ev.current, currentBuild: ev.currentBuild }); return; }
+      if (localStorage.getItem(SKIP_KEY) === versionKey(ev.info)) return;
+      setPending({ info: ev.info, current: ev.current, currentBuild: ev.currentBuild });
     };
     listeners.add(onEv);
     // 测试钩子 (verifier 注入假数据走同一 UI 路径)
     diagnostics().__osuUpdateTest =
-      (info: UpdateInfo, manual = false) => onEv({ kind: 'available', info, current: '0.0.0', manual });
+      (info: UpdateInfo, manual = false, current = '0.0.0', currentBuild?: number) =>
+        onEv({ kind: 'available', info, current, currentBuild, manual });
     // 启动自动静默检测
     const timer = setTimeout(async () => {
       try {
         const r = await api.checkUpdate();
-        if (r.ok && r.update) onEv({ kind: 'available', info: r.update, current: r.current, manual: false });
+        if (r.ok && r.update) onEv({ kind: 'available', info: r.update, current: r.current, currentBuild: r.currentBuild, manual: false });
       } catch { /* 离线/失败静默 */ }
     }, 3000);
     return () => {
@@ -78,7 +84,7 @@ export function UpdatePrompt() {
       {pending && !dialog && (
         <UiControl id="update.badge"><div className="fixed right-3 bottom-3 z-[85] flex items-center gap-2 rounded-lg bg-[#1a1a24] border border-pink-400/50 px-3 py-2 text-sm shadow-xl" data-update-badge>
           <UiControl id="update.open"><button className="text-pink-300 hover:text-pink-200 font-bold" data-update-open onClick={() => setDialog(pending)}>
-            <UiText id="update.open" textKey="update.badge" vars={{ v: pending.info.version }}>New version v{'{v}'} available (click to view)</UiText>
+            <UiText id="update.open" textKey="update.badge" vars={{ v: fmtVersion(pending.info.version, pending.info.build) }}>New version v{'{v}'} available (click to view)</UiText>
           </button></UiControl>
           <UiControl id="update.dismiss"><button data-update-dismiss onClick={() => setPending(null)} className="px-1 text-white/50 hover:text-white" title={t('update.dismiss', 'Dismiss (this session)')}><UiIcon id="update.dismiss"><X className="w-4 h-4" /></UiIcon></button></UiControl>
         </div></UiControl>
@@ -89,9 +95,9 @@ export function UpdatePrompt() {
       {dialog && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50" data-update-dialog>
           <UiControl id="update.dialog"><div className="w-[480px] max-h-[70vh] flex flex-col rounded-lg bg-[#1a1a24] border border-white/15 p-4 space-y-2 text-sm text-white/85 shadow-xl">
-            <div className="text-base font-bold text-white">{t('update.title', 'New version v{v} available', { v: dialog.info.version })}</div>
+            <div className="text-base font-bold text-white" data-update-new-version={fmtVersion(dialog.info.version, dialog.info.build)}>{t('update.title', 'New version v{v} available', { v: fmtVersion(dialog.info.version, dialog.info.build) })}</div>
             <div className="text-white/50">
-              {t('update.current', 'Current: v{v}', { v: dialog.current })}
+              <span data-update-current-version={fmtVersion(dialog.current, dialog.currentBuild)}>{t('update.current', 'Current: v{v}', { v: fmtVersion(dialog.current, dialog.currentBuild) })}</span>
               {dialog.info.publishedAt ? ` · ${dialog.info.publishedAt.slice(0, 10)}` : ''}
             </div>
             <div className="flex-1 min-h-[80px] overflow-y-auto whitespace-pre-wrap rounded bg-black/30 p-2 text-white/75" data-update-body>
@@ -104,7 +110,7 @@ export function UpdatePrompt() {
                 <UiText id="update.accept" textKey="update.accept">Update now</UiText>
               </button></UiControl>
               <UiControl id="update.skip"><button data-update-skip
-                onClick={() => { localStorage.setItem(SKIP_KEY, dialog.info.version); setDialog(null); setPending(null); }}
+                onClick={() => { localStorage.setItem(SKIP_KEY, versionKey(dialog.info)); setDialog(null); setPending(null); }}
                 className="px-3 py-1 rounded bg-white/10 hover:bg-white/20">
                 <UiText id="update.skip" textKey="update.skip">Skip this version</UiText>
               </button></UiControl>

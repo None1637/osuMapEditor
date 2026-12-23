@@ -13,8 +13,9 @@ export interface DuplicateParams {
   dx: number;            // 每份递增平移 (osu px)
   dy: number;
   copyGreenLines: boolean; // v68: 同时复制物件时间范围内的绿线 (滑条 = 整条 [头,尾] 内全部绿线)
-  scalePerCopy: number;    // v116: 每份递增缩放 — 第 i 份 = 1 + i×此值 (0.1 => 1.1x/1.2x..., -0.1 => 0.9x/0.8x...)
-  scaleSlidersGreenLines: boolean; // v116: 勾选后滑条参与几何缩放并添加补偿绿线 (头 SV×s / 尾还原, 时长不变); 否则滑条不缩放
+  scalePerCopy: number;    // v116/v694: 每份递增缩放 — 第 i 份 = (1 + 此值)^i, 相对上一份连乘 (0.1 => 1.1x/1.21x..., -0.5 => 0.5x/0.25x...; 下限 0.1)
+  scaleMode?: DuplicateScaleMode; // v695: 缩放模式下拉 — geometric 等比连乘 (默认, v694) / arithmetic 等差线性 (v116 旧公式)
+  scaleSlidersGreenLines: boolean; // v116/v691: 「同时缩放滑条」勾选框 — 勾选后滑条参与几何缩放并添加补偿绿线 (头 SV×s / 尾还原, 时长不变); 否则滑条不缩放
   mirrorRepeat: boolean;   // v437/v582: 镜像重复 — 第 1/3/5… 份绕锚点轴向几何镜像 (含滑条形状翻转; 第 2/4/6… 份正常)
   mirrorAxis: 'vertical' | 'horizontal' | 'custom'; // v582: custom = 任意两点连线
   mirrorAxisP1: Pt;        // v582: 自定义对称轴端点 (对话框输入/画布拖拽共用)
@@ -23,12 +24,26 @@ export interface DuplicateParams {
 export const DEFAULT_DUPLICATE_PARAMS: DuplicateParams = {
   count: 2, intervalBeats: 1, rotateDeg: 0, dx: 0, dy: 0,
   copyGreenLines: false, scalePerCopy: 0, scaleSlidersGreenLines: false,
+  scaleMode: 'geometric', // v695: 默认等比; 等差模式可选 (仅为缩放/份≠0时显示下拉)
   mirrorRepeat: false, mirrorAxis: 'vertical', // v437
   mirrorAxisP1: { x: 176, y: 192 }, mirrorAxisP2: { x: 336, y: 192 }, // v582
 };
 export type DuplicateOrigin = 'selection' | 'playfield' | Pt;
 
 const deepCopy = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
+
+/**
+ * v694/v695: 第 i 份的相对源缩放倍率 (下限 0.1, scalePerCopy=0 时恒为 1)。
+ *  - geometric (等比, 默认): s_i = (1 + scalePerCopy)^i — 每份以上一份为基准连乘; -0.5 => 0.5x / 0.25x...
+ *  - arithmetic (等差): s_i = 1 + i × scalePerCopy — v116 原线性公式; -0.5 => 0.5x / 0.1x(钳制)...
+ * 两种模式均为「相对源物件」的倍率; 由 DuplicateDialog 下拉在 缩放/份≠0 时选择。
+ */
+export type DuplicateScaleMode = 'geometric' | 'arithmetic';
+export function duplicateCopyScale(scalePerCopy: number, i: number, mode: DuplicateScaleMode = 'geometric'): number {
+  if (mode === 'arithmetic') return Math.max(0.1, 1 + scalePerCopy * i);
+  const base = Math.max(0, 1 + scalePerCopy);
+  return Math.max(0.1, Math.pow(base, i));
+}
 
 /** 从 from 前进 beats 拍 (逐红线段换算 ms; 跨 BPM 变化时保持拍位) */
 export function advanceByBeats(points: TimingPoint[], from: number, beats: number): number {
@@ -66,8 +81,8 @@ export function computeDuplicate(bm: Beatmap, objs: HitObject[], origin: Duplica
   for (let i = 1; i <= p.count; i++) {
     const r = (p.rotateDeg * i * Math.PI) / 180, cos = Math.cos(r), sin = Math.sin(r);
     const tx = p.dx * i, ty = p.dy * i;
-    // v116: 第 i 份几何缩放 s = 1 + i×scalePerCopy (下限 0.1 防负缩放); 先绕锚点缩放再旋转再平移
-    const s = Math.max(0.1, 1 + p.scalePerCopy * i);
+    // v694: 第 i 份几何缩放 s = (1 + scalePerCopy)^i (每份以上一份为基准连乘, 下限 0.1 防负缩放); 先绕锚点缩放再旋转再平移
+    const s = duplicateCopyScale(p.scalePerCopy, i, p.scaleMode);
     // v437/v582: 第 1/3/5… 份在缩放+旋转之后、平移之前镜像; 平移向量不镜像
     const mirrorOn = p.mirrorRepeat && i % 2 === 1;
     const rotS = (p0: Pt, k: number): Pt => ({
@@ -90,7 +105,8 @@ export function computeDuplicate(bm: Beatmap, objs: HitObject[], origin: Duplica
       cl.time = Math.round(advanceByBeats(bm.timingPoints, o.time, p.intervalBeats * i));
       if (cl.endTime !== undefined) cl.endTime = Math.round(advanceByBeats(bm.timingPoints, o.endTime ?? o.time, p.intervalBeats * i));
       if (o.type !== 'spinner') {
-        // v116: 滑条仅在勾选「添加绿线缩放滑条」时参与缩放 (k=s), 否则只旋转+平移 (k=1)
+        // v691: 按用户反馈改回显式勾选 — 「同时缩放滑条」勾选框开启时滑条才参与几何缩放 (头/全部控制点/像素长度 ×s);
+        //   未勾选时滑条只旋转+平移 (k=1), 避免「缩放/份」对滑条默默无效或默默改变时长。
         const k = o.type === 'slider' && !p.scaleSlidersGreenLines ? 1 : s;
         const h = rot(o, k);
         cl.x = Math.round(h.x); cl.y = Math.round(h.y);
@@ -165,7 +181,7 @@ export function computeDuplicateScaleTiming(bm: Beatmap, objs: HitObject[], p: D
   };
   const restores = new Map<number, TimingPoint>(), heads = new Map<number, TimingPoint>();
   for (let i = 1; i <= p.count; i++) {
-    const s = Math.max(0.1, 1 + p.scalePerCopy * i);
+    const s = duplicateCopyScale(p.scalePerCopy, i, p.scaleMode); // v694/v695: 与 computeDuplicate 同一模式/缩放口径
     if (Math.abs(s - 1) < 1e-9) continue;
     for (const o of sliders) {
       const head = Math.round(advanceByBeats(bm.timingPoints, o.time, p.intervalBeats * i));

@@ -63,6 +63,8 @@ export const zhCN: Record<string, string> = {
   'inspector.split_at_anchors': '在锚点处分割',
   'inspector.symmetric_slider': '对称滑条',
   'inspector.anchor_stamp': '插入锚点 (弹簧)', // v486
+  'inspector.shape_gen': '在选中点后插入图形', // v690
+  'inspector.shape_gen_tip': '在选中控制点后插入正圆弧或正多边形 (保留前后所有锚点)', // v690
   'inspector.delete': '删除', // v429: (Del) 挪进 tooltip
   'inspector.delete_tip': '删除选中物件 ({key})', // v429
   // v387: B 样条 curveType

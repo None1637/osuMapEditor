@@ -19,7 +19,7 @@ import { isVisibleAt, hitObjectEndTime, sliderAnchorInteractiveAt, HIT_FADE } fr
 import { syncMarqueeMode as syncMarqueeModeState, recomputeMarqueeSelection as recomputeMarqueeSelectionState, type MarqueeState, type NodeMarqueeState } from '@/osu/marqueeSelection'; // v654: 物件/节点框选状态转换
 import { uiZoom, zoomRect, fitCanvas } from '@/osu/uiZoom'; // v217; v246: fitCanvas
 import { displaySettings } from '@/osu/displaySettings'; // v168: 背景图亮度
-import { editorPrefs } from '@/osu/editorPrefs'; // v381: 物件移动死区开关
+import { editorPrefs } from '@/osu/editorPrefs'; // v381: 物件移动死区开关; v684: 锚点左键点选开关
 import { distanceLockRef, distanceLockDistance } from '@/osu/spacing'; // v145
 import { genId, timingAt, csToRadius, arToPreempt, snapAcrossRedLine, type Beatmap, type HitObject } from '@/osu/parser';
 import { UiControl } from './uiLayout/UiControl';
@@ -467,9 +467,10 @@ export function EditorCanvas() {
       const sliders = bm.hitObjects.filter(o => o.type === 'slider' && (sliderAnchorInteractiveAt(bm, o, store.currentTime) || store.selected.has(o.id) || store.selectedNodes.has(o.id)));
       const hitNode = nearestNode(sliders, offs, p, devicePxPerOsu());
       if (!hitNode) return false;
-      if (mods.altKey) return true; // Alt+点击锚点 = 切换选中 (nodeAltPress)
+      // v684: 关闭点选后 Alt+点击不再以锚点优先; v685: 普通直接拖拽仍可穿透
+      if (mods.altKey) return editorPrefs.clickSelectSliderNodes;
       const selObjs = bm.hitObjects.filter(o => store.selected.has(o.id));
-      if (selObjs.length === 1 && selObjs[0].type === 'slider' && selObjs[0].id === hitNode.objId) return true; // 选中单滑条锚点拖拽 (含头部)
+      if (selObjs.length === 1 && selObjs[0].type === 'slider' && selObjs[0].id === hitNode.objId) return true;
       if (store.nodeSelectionCount && !mods.shiftKey && !mods.ctrlKey && !mods.metaKey
         && store.selectedNodes.get(hitNode.objId)?.has(hitNode.idx)) return true; // 已选节点整组拖
       // v438: 未选滑条锚点全部可穿透 (含头节点 — 原 v378 排除头部留给物件拖拽/控件优先, v438 起头也可直接拖)
@@ -497,6 +498,7 @@ export function EditorCanvas() {
         const sliders = bm.hitObjects.filter(o => o.type === 'slider' && (sliderAnchorInteractiveAt(bm, o, store.currentTime) || store.selected.has(o.id) || store.selectedNodes.has(o.id)));
         const hitNode = nearestNode(sliders, offs, p, devicePxPerOsu());
         if (!hitNode) return false;
+        if (!editorPrefs.clickSelectSliderNodes) return false; // v684: 可交互 UI 上同样屏蔽 Alt 点选
         nodeAltPress(p, mods);
         return true;
       }
@@ -917,7 +919,8 @@ export function EditorCanvas() {
             //   v387: 手绘幽灵直接以 'B4' + builder 控制点渲染 (computeRawPath 已支持 B 样条) — 预览=落盘同形,
             //   不再经 bsplineToStableBezier 转 stable 'B' (修复"拖动时锚点少、松手后锚点爆炸"的观感不一致)
             const bspline = store.pendingSlider.some(pt => pt.bspline);
-            const finalCtrl = bspline ? computed.controlPoints : preserveArcsForBezier(computed.curveType, computed.controlPoints);
+            // v686: 有红锚点的 B 已是最终形状 (整条强制 B), 不做 v75 的 3 点弧段圆预设转换 (否则预览/落盘又变回圆弧)
+            const finalCtrl = bspline || computed.anchorForcesBezier ? computed.controlPoints : preserveArcsForBezier(computed.curveType, computed.controlPoints);
             ghosts.push({ id: -2, type: 'slider', x: finalCtrl[0].x, y: finalCtrl[0].y,
               time: Math.round(snapPlacementTime(bm.timingPoints, store.currentTime, store.beatSnap)), // v366: = 落盘时间公式 (v363 钳制撤销)
               curveType: bspline ? 'B4' : computed.curveType, curvePoints: finalCtrl.slice(1), slides: 1,
@@ -1021,7 +1024,7 @@ export function EditorCanvas() {
         {
           const hn = hoverNodeRef.current;
           const ho = hn ? bm.hitObjects.find(o => o.id === hn.objId) : null;
-          if (hn && ho && ho.type === 'slider' && (store.selected.has(ho.id) || store.selectedNodes.has(ho.id)
+          if (hn && ho && ho.type === 'slider' && displaySettings.sliderPointHoverFeedback && (store.selected.has(ho.id) || store.selectedNodes.has(ho.id)
             || (store.currentTime >= ho.time - arToPreempt(bm.difficulty.ar) && store.currentTime <= hitObjectEndTime(bm, ho) + HIT_FADE))) { // v342: 同 hover 预览, 未选时按滑条身消失时机门控
             const hoff = getStackOffsets(bm).get(ho.id);
             const hctrl = [{ x: ho.x, y: ho.y }, ...(ho.curvePoints ?? [])];
@@ -1444,6 +1447,8 @@ export function EditorCanvas() {
     // 这些滑条仍在渲染, Alt+点击应能直接点选其锚点而非落成空白框选
     const sliders = bm.hitObjects.filter(o => o.type === 'slider' && (sliderAnchorInteractiveAt(bm, o, store.currentTime) || store.selected.has(o.id) || store.selectedNodes.has(o.id)));
     const hitNode = nearestNode(sliders, offs, p, devicePxPerOsu()); // 跨滑条最近优先, 并列取序号在前
+    // v684: 关闭左键点选后 Alt+点击也不改锚点选区; Alt+空白框选仍保留
+    if (hitNode && !editorPrefs.clickSelectSliderNodes) return;
     // v441: Alt 点选/框选不再清空物件选区 (soulten: alt選取不應清掉普通選取狀態) — v265 的
     //   「进 Alt 层即清物件选区」废除; 节点选区与物件选区并存, Delete/旋转/缩放仍节点优先 (App 路由)
     if (hitNode) {
@@ -1463,6 +1468,7 @@ export function EditorCanvas() {
       x0: p.x, y0: p.y, x1: p.x, y1: p.y,
       base: (mods.shiftKey || mods.ctrlKey || mods.metaKey) ? nodeEntries(store.selectedNodes) : [],
       subtract: mods.shiftKey && !mods.ctrlKey && !mods.metaKey,
+      lockedSliderId: null, // v698: 本次框选首次命中后才锁定, 直到鼠标松开/切换框选模式
     };
     store.canvasDragging = true;
   };
@@ -1510,6 +1516,17 @@ export function EditorCanvas() {
     return true;
   };
 
+  // v685: 单锚点直接拖拽与点选解耦 — 关闭点选时走这里, 不写物件/节点选区
+  const startSingleNodeDrag = (so: HitObject, hitIdx: number, ctrl: Pt[], p: Pt, toggleRed: boolean): boolean => {
+    store.beginDrag();
+    store.canvasDragging = true;
+    // 红锚点记录配对下标: 拖拽时成对移动 (v29: 不再把红点拆成两个白点)
+    nodeDragRef.current = { objId: so.id, pointIndex: hitIdx, pairWith: redPairPartner(ctrl, hitIdx), startX: p.x, startY: p.y, moved: false, toggleRed, pending: null };
+    store.activeNodeDrag = { objId: so.id, idx: hitIdx }; // v415: 信息面板显示被拖节点实时坐标
+    store.emitSelection();
+    return true;
+  };
+
   // v362: 选中单滑条的节点按下 (拖锚点含红锚点成对语义; Ctrl 空白加锚点) — 从 onMouseDown 抽出,
   //   四侧 UI 覆盖区穿透 (playfieldNodePress) 与画布共用同一逻辑; 返回 true = 已处理 (调用方应 return)
   // v496: opts.allowBlankInsert=false 关闭 Ctrl 空白插点 — 可交互 UI (时间轴) 穿透场景:
@@ -1531,7 +1548,8 @@ export function EditorCanvas() {
       //     未过移动死区松手 = 纯点选 (nodesMoveDragRef 收尾 cancelDragNoop 弹空快照, 选区保留)
       //   Shift+点击: 整组加选/减选 (v401 altNodeToggleGroup 同坐标整组语义), 纯切换不开拖拽 (对齐 v266 Alt 纯点选)
       //   Ctrl+点击: 保持现状 — 单点拖拽 + 松手切红 (v118), 不动节点选区
-      if (!mods.ctrlKey && !mods.metaKey) {
+      // v685: 关闭左键点选后普通/Shift 按下仍直接拖该锚点, 但不改锚点选区
+      if (!mods.ctrlKey && !mods.metaKey && editorPrefs.clickSelectSliderNodes) {
         if (mods.shiftKey) {
           const selN = store.selectedNodes.get(so.id);
           for (const j of altNodeToggleGroup(ctrl, hitIdx, jj => !!selN?.has(jj))) store.toggleSelectedNode(so.id, j);
@@ -1546,14 +1564,9 @@ export function EditorCanvas() {
         };
         return true;
       }
-      store.beginDrag();
-      store.canvasDragging = true;
-      // 红锚点记录配对下标: 拖拽时成对移动 (v29: 不再把红点拆成两个白点)
-      // v118: toggleRed = 按下时 Ctrl — stable 行为: 按住 Ctrl 点击白点才转红, 直接点击仅选中
-      nodeDragRef.current = { objId: so.id, pointIndex: hitIdx, pairWith: redPairPartner(ctrl, hitIdx), startX: p.x, startY: p.y, moved: false, toggleRed: mods.ctrlKey || mods.metaKey, pending: null }; // v410: 此分支仅剩 Ctrl/Meta 按下, toggleRed 恒 true
-      store.activeNodeDrag = { objId: so.id, idx: hitIdx }; // v415: 信息面板显示被拖节点实时坐标
-      store.emitSelection();
-      return true;
+      // v118: toggleRed = 按下时 Ctrl — stable 行为: 按住 Ctrl 点击白点才转红;
+      // v685: 关闭点选后的普通拖拽也走同一通道, toggleRed = false
+      return startSingleNodeDrag(so, hitIdx, ctrl, p, mods.ctrlKey || mods.metaKey);
     }
     // v118/v319: 按住 Ctrl 点击选中滑条 = 新增白色节点。对齐 lazer SliderSelectionBlueprint.OnMouseDown:
     // 插入位置 = 光标原位置 (非投影到控制多边形, lazer addControlPoint 同款 — 圆弧腹部的点落在光标处),
@@ -1687,6 +1700,7 @@ export function EditorCanvas() {
   // v438: 头节点 (idx 0) 也直接可拖 (soulten: 没选取滑条时要能直接跟所有滑条点互动) —
   //   v369/v378 原把头留给物件本体拖拽; 现按头 = 选中+拖头节点 (移动头点), 拖整条请抓滑条身
   const unselectedSliderNodePress = (p: Pt, mods: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean => {
+    // v685: 关闭点选后未选滑条也可直接拖锚点, 不改变物件/节点选区
     if (store.lockNotes || mods.shiftKey) return false;
     const bm = store.beatmap!;
     const offs = getStackOffsets(bm);
@@ -1698,6 +1712,9 @@ export function EditorCanvas() {
     //   保持锚点可交互, 一击即整物件选中); 退为纯节点操作 — 选中该锚点并可整组拖 (v410 同语义),
     //   物件选区不动。节点级 Alt 操作 (nodeAltPress) 本就不带物件选中, 不受影响
     const ho = bm.hitObjects.find(x => x.id === hitNode.objId);
+    if (ho && !editorPrefs.clickSelectSliderNodes && !mods.ctrlKey && !mods.metaKey) {
+      return startSingleNodeDrag(ho, hitNode.idx, [{ x: ho.x, y: ho.y }, ...(ho.curvePoints ?? [])], p, false);
+    }
     if (ho && !sliderAnchorInteractiveAt(bm, ho, store.currentTime)) {
       store.setSelectedNodes([[ho.id, hitNode.idx]]);
       store.beginDrag();
@@ -1974,7 +1991,8 @@ export function EditorCanvas() {
     const len = placementLength(bm.timingPoints, store.currentTime, bm.difficulty.sliderMultiplier,
       computed.length, store.distanceLock, bm.editor.distanceSpacing, store.beatSnap);
     // v75: 'B' 落盘前把恰 3 点的段转圆预设贝塞尔锚点 — 预览按 'P' 弧渲染, 不落锚点转换则 3 点段被当二次贝塞尔, 形状塌掉
-    const finalCtrl = preserveArcsForBezier(computed.curveType, computed.controlPoints);
+    // v686: 有红锚点 => 预览整条已是贝塞尔 (stable), 跳过 v75 的弧段转换, 保持所见即所得
+    const finalCtrl = computed.anchorForcesBezier ? computed.controlPoints : preserveArcsForBezier(computed.curveType, computed.controlPoints);
     const head = finalCtrl[0];
     const pathPts = finalCtrl.slice(1);
     store.addObject({
@@ -2111,7 +2129,7 @@ export function EditorCanvas() {
       store.setHoverNode(null); // v381: 同步信息面板 hover 锚点
       return;
     }
-    if (altHeldRef.current && !store.lockNotes) {
+    if (altHeldRef.current && !store.lockNotes && editorPrefs.clickSelectSliderNodes) { // v684: 关闭后不显示 Alt 点选高亮
       const offs = getStackOffsets(bm);
       const sliders = bm.hitObjects.filter(o => o.type === 'slider' && (sliderAnchorInteractiveAt(bm, o, store.currentTime) || store.selected.has(o.id) || store.selectedNodes.has(o.id)));
       const hn = nearestNode(sliders, offs, cp, devicePxPerOsu()); // v452: 锚点命中半径 = 显示尺寸
@@ -2134,6 +2152,14 @@ export function EditorCanvas() {
           const ctrl = [{ x: so.x, y: so.y }, ...(so.curvePoints ?? [])];
           const idx = nearestCtrlPoint(ctrl, soff?.dx ?? 0, soff?.dy ?? 0, cp, devicePxPerOsu());
           if (idx >= 0) hoverNodeRef.current = { objId: so.id, idx };
+        } else {
+          // v692: 没点选滑条时 (或选了多条时), 游标停在可见滑条的控制点上同样上报 hover 锚点 →
+          //   右上角 SelectionInfoPanel 显示「Slider Point #i/n」+ 坐标; 命中半径/堆叠偏移与节点交互同源。
+          //   注意: 这里只更新 hover 状态, 不改变选区/不触发提交。
+          const sliders = bm.hitObjects.filter(o => o.type === 'slider'
+            && (sliderAnchorInteractiveAt(bm, o, store.currentTime) || store.selected.has(o.id) || store.selectedNodes.has(o.id)));
+          const hn = nearestNode(sliders, getStackOffsets(bm), cp, devicePxPerOsu());
+          if (hn) hoverNodeRef.current = hn;
         }
       }
       store.setHoverNode(hoverNodeRef.current);

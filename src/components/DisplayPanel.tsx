@@ -22,6 +22,8 @@ const ROWS: { key: BoolDisplayKey; nameKey: string; nameEn: string; descKey: str
   { key: 'selectionBounds', nameKey: 'display.selection_bounds_name', nameEn: 'Selection Bounds', descKey: 'display.selection_bounds_desc', descEn: 'Yellow bounding box and scale/rotate handles for selected objects; when off, only the object selection effect is shown' },
   // v381
   { key: 'timelineSvSample', nameKey: 'display.timeline_sv_sample_name', nameEn: 'Timeline SV / Volume Pills', descKey: 'display.timeline_sv_sample_desc', descEn: 'Show hitsound sample pills (sample bank + volume) and green-line SV pills in the top timeline; when off, neither is drawn and the pills are no longer clickable' },
+  // v693: 滑条点悬停互动反馈 (悬停环) — 与悬停详细资讯独立, 关后右上角仍显示 Slider Point #i/n 坐标
+  { key: 'sliderPointHoverFeedback', nameKey: 'display.slider_point_hover_feedback_name', nameEn: 'Slider Point Hover Feedback', descKey: 'display.slider_point_hover_feedback_desc', descEn: 'Draw the orange/red ring around a hovered slider control point; turn it off if the ring gets in the way of aiming (the top-right hover details still show)' },
   // v284: 时间轴半透明开关移除 — 半透明为唯一行为 (用户要求: 默认就是半透明, 不要开关)
 ];
 

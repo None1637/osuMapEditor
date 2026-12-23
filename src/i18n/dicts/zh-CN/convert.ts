@@ -17,7 +17,10 @@ export const zhCN: Record<string, string> = {
   'convert.vector_per_copy': '向量/份',
   'convert.increment_per_copy': '增量/份',
   'convert.scale_per_copy': '缩放/份',
-  'convert.scale_formula': '第 i 份 = 1 + i×此值',
+  'convert.scale_formula': '第 i 份 = (1 + 此值)^i (逐份连乘)', // v694: -0.5 => 0.5x, 0.25x, ...
+  'convert.scale_mode_geometric': '等比 (连乘)', // v695
+  'convert.scale_mode_arithmetic': '等差 (线性)', // v695
+  'convert.scale_formula_arithmetic': '第 i 份 = 1 + i×此值 (等差)', // v695
   'convert.scale_formula_anchor': '第 i 份 = 1 + i×此值 (绕锚点)',
   'convert.will_generate_count': '(将生成 {n} 条)',
 
@@ -55,8 +58,8 @@ export const zhCN: Record<string, string> = {
   'convert.dup_vector_hint': 'dx, dy px · 非 0 时画布可拖箭头',
   'convert.dup_copy_green': '复制绿线',
   'convert.dup_copy_green_lines': '同时复制物件范围内的绿线',
-  'convert.dup_green_scale': '绿线缩放',
-  'convert.dup_add_scale_lines': '添加绿线缩放滑条',
+  'convert.dup_green_scale': '滑条缩放',
+  'convert.dup_add_scale_lines': '同时缩放滑条 (加绿线保持时长)', // v691: 显式勾选框决定缩放是否作用于滑条
   'convert.dup_anchor': '旋转锚点',
   'convert.dup_mirror': '镜像重复', // v437
   'convert.dup_mirror_hint': '第 1/3/5… 份绕锚点镜像 (平移不受影响)', // v582: 原 v437 偶数份改为奇数份
@@ -117,6 +120,9 @@ export const zhCN: Record<string, string> = {
 
   // 多边形生成 (PolygonDialog)
   'convert.polygon_title': '多边形生成',
+  'convert.polygon_output': '输出', // v690
+  'convert.polygon_output_slider': '多边形滑条', // v690
+  'convert.polygon_output_circles': '单点', // v690
   'convert.polygon_vertices': '顶点数',
   'convert.polygon_repeats': '圈数',
   'convert.polygon_offset_angle': '起始角 °',
@@ -125,6 +131,7 @@ export const zhCN: Record<string, string> = {
   'convert.polygon_new_combo': '新 Combo',
   'convert.polygon_first_only': '仅首个物件',
   'convert.polygon_summary': '起始 {time}ms · 圆心 (256,192) · 将生成 {n} 个单点',
+  'convert.polygon_summary_slider': '起始 {time}ms · 圆心 (256,192) · 将生成 1 条多边形滑条 (经过 {n} 个顶点)', // v690
   // v395: polygon_out_of_bounds 移除 (顶点出游玩区照常生成)
   // v387: B4 全图转贝塞尔 toast
   'convert.b4_none': '谱面中没有 B4 (B 样条) 滑条',
@@ -162,6 +169,30 @@ export const zhCN: Record<string, string> = {
   'convert.astamp_warn_no_stamps': '无可插入的锚点 (检查模板与间隔)',
   'convert.astamp_warn_all_erased': '插入点全部被吞除区覆盖',
   'convert.astamp_warn_degenerate': '结果路径退化',
+  'convert.astamp_warn_too_dense': '弹簧太密 (预计 {work} 个控制点 > 上限 {max}), 已停止预览; 请增大间隔或减少规则', // v688
+  'convert.astamp_warn_template_complex': '优先级{p}: 模板过于复杂 ({n} 点 > {max}), 已跳过', // v688
   'convert.astamp_warn_sv_clamped': '所需 SV {sv} 超出 {min}~{max}, 已钳制 (时长会变化)',
   'convert.astamp_warn_sv_failed': 'SV 反解失败 (时长参数非法), 未生成绿线',
+  // v690: 在选中控制点后插入图形 (ShapeGenDialog / shapeGen.ts)
+  'convert.shape_title': '在选中点后插入图形',
+  'convert.shape_kind': '图形',
+  'convert.shape_arc': '正圆弧 (整圆环)',
+  'convert.shape_polygon': '正多边形',
+  'convert.shape_radius': '半径 (px)',
+  'convert.shape_dir': '转向',
+  'convert.shape_dir_cw': '顺时针 (右转)',
+  'convert.shape_dir_ccw': '逆时针 (左转)',
+  'convert.shape_sides': '顶点数',
+  'convert.shape_rotate': '旋转 °',
+  'convert.shape_rotate_hint': '沿原行进方向续接',
+  'convert.shape_arc_hint': '在选中点后插入一条回到该点的完整圆形环；对面的白点是大小控制点，应用后可直接拖动调整大小。前后原有的锚点全部保留。',
+  'convert.shape_polygon_hint': '在选中点后插入一个回到该点的闭合正多边形（或 n 角星）环；原有前后的所有锚点全部保留。',
+  'convert.shape_summary': '将在选中点后插入 {n} 个控制点；原有的前后缀全部保留。',
+  'convert.shape_need_node': '请先在滑条上只选中一个控制点 (左键点击或 Alt+点击)，然后重新打开此窗口',
+  'convert.shape_err_node': '请先在滑条上只选中一个有效的控制点',
+  'convert.shape_err_bspline': '暂不支持 B 样条 (B4) 滑条，请先转为贝塞尔 (B)',
+  'convert.shape_err_no_path': '滑条路径无效',
+  'convert.shape_err_degenerate': '选中点附近没有可用的行进方向',
+  'convert.shape_err_params': '图形参数无效',
+  'convert.shape_err_shape': '无法生成此图形',
 };

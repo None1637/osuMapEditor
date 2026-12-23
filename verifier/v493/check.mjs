@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import fs from 'fs';
 import { launchIsolatedElectron, killIsolated, normalizeEnv } from '../_lib/env.mjs';
-import { parseSemverTag, isNewer, pickUpdateInfo } from '../../server/updateCheckCore.mjs';
+import { parseSemverTag, parseBuildVersion, isNewer, pickUpdateInfo } from '../../server/updateCheckCore.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 let failures = 0;
@@ -24,11 +24,18 @@ section('updateCheckCore 纯函数');
   assert(parseSemverTag('v492') === null && parseSemverTag('') === null && parseSemverTag(null) === null, 'v492 构建标签/空值忽略');
   assert(isNewer([0, 1, 4], [0, 1, 3]) && isNewer([0, 2, 0], [0, 1, 9]) && isNewer([1, 0, 0], [0, 9, 9]), 'isNewer 逐位比较');
   assert(!isNewer([0, 1, 3], [0, 1, 3]) && !isNewer([0, 1, 2], [0, 1, 3]), '同版/旧版不提示');
+  // v697: 小版本号
+  assert(parseBuildVersion('v696') === 696 && parseBuildVersion('v0.1.4-v697') === 697 && parseBuildVersion('v0.1.4+v697') === 697
+    && parseBuildVersion('v0.1.4 (v697)') === 697 && parseBuildVersion('v0.1.4') === null, '小版本号解析');
+  assert(isNewer([0, 1, 4], [0, 1, 4], 697, 696) && !isNewer([0, 1, 4], [0, 1, 4], 696, 696)
+    && !isNewer([0, 1, 4], [0, 1, 4], null, 696) && isNewer([0, 1, 5], [0, 1, 4], null, 696), '小版本号参与判断 (主版本同才比小版本)');
+  const bugRel = { tag_name: 'v1.0.4', name: 'v0.1.4', body: '把版本号升到了1.0.4', html_url: 'https://github.com/x/r/releases/tag/v1.0.4', published_at: '2026-10-22', draft: false };
+  assert(pickUpdateInfo(bugRel, '0.1.4', 696) === null, 'v697: tag v1.0.4 / name v0.1.4 误写 release 不再误报更新');
   const rel = { tag_name: 'v0.2.0', name: 'v0.2.0', body: '- 修复A', html_url: 'https://github.com/x/r/releases/tag/v0.2.0', published_at: '2026-01-01', draft: false };
   const info = pickUpdateInfo(rel, '0.1.3');
   assert(info && info.version === '0.2.0' && info.body === '- 修复A' && info.url.includes('releases'), 'pickUpdateInfo 提取');
-  assert(pickUpdateInfo(rel, '0.2.0') === null && pickUpdateInfo({ ...rel, draft: true }, '0.1.3') === null
-    && pickUpdateInfo({ ...rel, tag_name: 'v493' }, '0.1.3') === null, '同版/草稿/非语义 tag → null');
+  assert(pickUpdateInfo(rel, '0.2.0') === null && pickUpdateInfo({ ...rel, draft: true }, '0.1.3') === null, '同版/草稿 → null');
+  assert(pickUpdateInfo({ ...rel, tag_name: 'v493' }, '0.1.3')?.build === 493, 'v697: 纯 vNNN tag 作为小版本号 (主版本取自 name)');
 }
 
 section('源码');
@@ -36,7 +43,7 @@ section('源码');
   const main = read('electron/main.cjs');
   assert(/ipcMain\.handle\("check-update"/.test(main) && /RELEASES_LATEST_URL/.test(main), 'check-update IPC');
   assert(/"User-Agent": "osuMapEditor-update-check"/.test(main) && /timeout: 8000/.test(main), 'GitHub API UA + 超时');
-  assert(/updateCheckCore\.pickUpdateInfo\(rel, APP_VERSION\)/.test(main), '主进程版本比较');
+  assert(/updateCheckCore\.pickUpdateInfo\(rel, APP_VERSION, APP_BUILD\)/.test(main) && /currentBuild: APP_BUILD/.test(main), '主进程带小版本号比较/返回 currentBuild (v697)');
   assert(/ipcMain\.handle\("open-external"[\s\S]*?url\.startsWith\("https:\/\/"\)[\s\S]*?shell\.openExternal/.test(main), 'open-external 仅放行 https');
   assert(/"menu\.check_update"/.test(main) && /send\(\{ type: "check-update" \}\)/.test(main), '关于菜单「检查更新」');
   const pre = read('electron/preload.cjs');

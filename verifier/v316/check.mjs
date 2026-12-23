@@ -21,7 +21,8 @@ section('F18a: refreshHover 集中重算 + Alt 即时刷新');
 {
   assert(/hoverNodeRef = useRef<\{ objId: number; idx: number \} \| null>\(null\)/.test(ec), 'hoverNodeRef 存在');
   // v381: 窗口 1200→2400 — refreshHover 加了 store.setHoverNode 同步/非 Alt 悬停锚点上报, 块变长 (逻辑未变)
-  const rh = ec.match(/const refreshHover = \(\) => \{[\s\S]{0,2400}?\n  \};/);
+  // v692: 窗口 2400→3600 — 未选中滑条 hover 上报分支 (逻辑未变)
+  const rh = ec.match(/const refreshHover = \(\) => \{[\s\S]{0,3600}?\n  \};/);
   assert(!!rh, 'refreshHover 存在');
   assert(!!rh && /nearestNode\(sliders, offs, cp, devicePxPerOsu\(\)\)/.test(rh[0]), 'Alt 层: 跨滑条最近锚点 (v452 适配: 调用带 k 实参)');
   assert(!!rh && /sliderAnchorInteractiveAt\(bm, o, store\.currentTime\) \|\| store\.selected\.has\(o\.id\) \|\| store\.selectedNodes\.has\(o\.id\)/.test(rh[0]), 'Alt 层候选含 v273 例外 (与点选一致; v402: 可见项改锚点窗口)');

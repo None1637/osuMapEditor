@@ -26,12 +26,12 @@ section('设置菜单接线 (v386 通道)');
   assert(/svTailRestore: boolean; \/\/ v457/.test(br), 'ElectronEditorPrefsState 含 svTailRestore');
   assert(/'svRedlineBoost' \| 'svTailRestore'/.test(br), 'menu-cmd key 联合类型含 svTailRestore');
   const mc = read('electron/main.cjs');
-  assert(/svTailRestore: true \}/.test(mc), '主进程勾选状态默认 true');
+  assert(/svTailRestore: true[,}]/.test(mc), '主进程勾选状态默认 true');
   assert(/svTailRestore: s\?\.svTailRestore !== false/.test(mc), 'editor-prefs-state 上报解析默认 true');
   assert(/mT\("menu\.sv_tail_restore"\), type: "checkbox", checked: editorPrefsState\.svTailRestore, click: \(\) => send\(\{ type: "settings-toggle-editor-pref", key: "svTailRestore" \}\)/.test(mc), '设置菜单 checkbox 项');
   assert(/"menu\.sv_tail_restore": \{ en:.+"zh-CN": "Alt拖滑条尾变速还原后续sv", "zh-TW": "Alt拖滑條尾變速還原後續sv" \}/.test(mc), '菜单三语标签');
   const app = read('src/App.tsx');
-  assert(/svTailRestore: editorPrefs\.svTailRestore \}\)/.test(app), 'App.tsx 勾选状态上报含 svTailRestore');
+  assert(/svTailRestore: editorPrefs\.svTailRestore[,}]/.test(app), 'App.tsx 勾选状态上报含 svTailRestore');
 }
 
 section('Timelines.tsx: 还原线插入受开关门控');

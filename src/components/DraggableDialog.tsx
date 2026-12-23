@@ -185,21 +185,34 @@ export function useSaveParamsOnClose<T>(key: string, v: T) {
  *  v381: 可全局关闭 (editorPrefs.dragAdjustNumbers, 关 = 按下不进入拖动调值; v386: 开关挪到菜单栏「设置」菜单) */
 /** v276: 已聚焦的输入框内按下拖动 = 原生文本框选, 不触发调值 (用户反馈「框选输入框中数字时
  *  不要触发左右拖动数值」); 调值只在未聚焦的输入框上按下拖动 (= 点击即聚焦的那次交互) */
-export function DraftNum({ value, set, testid, min, max, step = 1, digits, w = 'w-20', allowNaN = false, uiId }: {
+export function DraftNum({ value, set, testid, min, max, step = 1, digits, w = 'w-20', allowNaN = false, uiId, autoFocusSelect = false }: {
   value: number; set: (v: number) => void; testid: string; min?: number; max?: number; step?: number;
   digits?: number; // v367: 非草稿态显示小数位 (缩放类框 3 位, 如 0.590; 缺省 = 原始值字符串)
   w?: string; // v489: 宽度类 (默认 w-20; 拍数分子等小框传 w-10)
   allowNaN?: boolean; // v517: 仅 BPM/SV 等显式允许的输入框接受字面量 NaN
   uiId?: string; // v533: 动态规则用 UID; 缺省沿用测试 ID
+  autoFocusSelect?: boolean; // v683: 挂载后聚焦, 待 onFocus 草稿文本就绪后全选一次
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const dragRef = useRef<{ x0: number; v0: number; active: boolean } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const autoSelectPending = useRef(autoFocusSelect);
   const clamp = (v: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, v));
   const numericValue = Number.isFinite(value) ? value : (min ?? 0); // v517: NaN 时滚轮/拖动可回到数值
   // 按 step 的小数位取整, 避免 0.1 步进累出 0.30000000004
   const decimals = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
   const round = (v: number) => { const p = 10 ** decimals; return Math.round(v * p) / p; };
+  useEffect(() => {
+    if (!autoFocusSelect) return;
+    autoSelectPending.current = true;
+    inputRef.current?.focus();
+  }, [autoFocusSelect]);
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!autoFocusSelect || !autoSelectPending.current || draft === null || !el || document.activeElement !== el) return;
+    autoSelectPending.current = false;
+    el.select(); // v683: 必须等 onFocus 的 setDraft 重渲染完成, 否则第一次键入前选区会塌缩
+  }, [autoFocusSelect, draft]);
   // v304: F06 — 悬停滚轮直接调值 (勿需聚焦; 上滚 +step 下滚 -step, Shift ×10 / Alt ×0.1 与拖动调值同款);
   // React onWheel 是 passive 无法 preventDefault (页面会跟着滚), 故挂原生非 passive 监听; 每帧重挂保持闭包新鲜
   useEffect(() => {
@@ -217,7 +230,7 @@ export function DraftNum({ value, set, testid, min, max, step = 1, digits, w = '
     return () => el.removeEventListener('wheel', onWheel);
   });
   return (
-    <UiAutoControl localId={`input.${uiId ?? testid}`}><input ref={inputRef} type={allowNaN ? 'text' : 'number'} value={draft ?? (digits !== undefined ? value.toFixed(digits) : value)} min={min} max={max} step={step} data-conv={testid}
+    <UiAutoControl localId={`input.${uiId ?? testid}`}><input ref={inputRef} type={allowNaN || autoFocusSelect ? 'text' : 'number'} inputMode={autoFocusSelect ? 'decimal' : undefined} value={draft ?? (digits !== undefined ? value.toFixed(digits) : value)} min={min} max={max} step={step} data-conv={testid}
       onFocus={() => setDraft(String(value))}
       onChange={e => {
         const raw = e.target.value;

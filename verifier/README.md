@@ -1041,8 +1041,8 @@
 - 回归: `npx tsc -b --force` + v1-v114 全部 check 全绿 (v60 除外 — 另一并行任务处理中, 见 v113 条目)。
 
 ## v116 — 批量复制「缩放/份」+「添加绿线缩放滑条」
-- 需求: 批量复制新增「缩放/份」输入框与「添加绿线缩放滑条」勾选框。缩放 0.1 => 第 1 份 1.1x/第 2 份 1.2x...; -0.1 => 0.9x/0.8x...。勾选后滑条参与缩放并添加绿线, 否则滑条不缩放。
-- 语义: 第 i 份几何缩放 s = 1 + i×scalePerCopy (绕既有锚点, 先缩放再旋转再平移; 下限 0.1 防负缩放)。圆圈/滑条头尾位置按 s 缩放; 转盘照旧不动。滑条未勾选时 k=1 (只旋转+平移, 几何与长度原样)。
+- 需求: 批量复制新增「缩放/份」输入框与「添加绿线缩放滑条」勾选框。缩放 0.1 => 第 1 份 1.1x/第 2 份 1.2x...; -0.1 => 0.9x/0.8x...。勾选后滑条参与缩放并添加绿线, 否则滑条不缩放。**（v694 起改为逐份连乘：0.1 => 1.1x/1.21x...；-0.5 => 0.5x/0.25x...）**
+- 语义: 第 i 份几何缩放 s = 1 + i×scalePerCopy (绕既有锚点, 先缩放再旋转再平移; 下限 0.1 防负缩放)。圆圈/滑条头尾位置按 s 缩放; 转盘照旧不动。滑条未勾选时 k=1 (只旋转+平移, 几何与长度原样)。**（v694: s 改为 (1 + scalePerCopy)^i）**
 - 补偿绿线 (勾选且 s≠1): 几何缩放 s 使滑条像素长度变 s 倍 → 时长变 s 倍; 对每份每条滑条生成两条绿线 — **头部 SV = 生效SV×s / 尾部还原生效SV**, 拷贝时长与原件一致 (mapping 常用的几何缩放+SV补偿手法)。生效 SV 判定基于谱面绿线 + v68 绿线副本; 尾时间按缩放后 SV 推导 (`sliderVelocityAt`); 同刻冲突头部优先; 绿线字段克隆该时刻生效绿线 (`defaultNewPoint`, lazer addNew 语义)。
 - 实现: `duplicate.ts` — `DuplicateParams` 加 `scalePerCopy` (默认 0) / `scaleSlidersGreenLines` (默认 false; loadParams 合并默认值, 旧存档兼容); `computeDuplicate` 的 rot 带缩放系数 k, 滑条 `length` 同步缩放 (2 位小数); 新纯函数 `computeDuplicateScaleTiming(bm, objs, p, base)`。`DuplicateDialog.tsx` — 「缩放/份」DraftNum (-0.99..5, step 0.05) + 勾选框, 预览/应用改用 `allTiming = 复制绿线 + 补偿绿线`。
 - 验证: verifier/v116 (tests.ts 7 组: 0.1/-0.1 逐份缩放坐标/滑条勾选与否/补偿绿线头 SV×s 尾还原且时长不变/生效 SV 乘算基准/空条件/多份独立/默认参数与 v65 行为一致; check.mjs 15 项)。
@@ -5614,7 +5614,7 @@
 - 验证: verifier/v493 — 纯函数段 (parseSemverTag/isNewer/pickUpdateInfo 边界) + CDP 段
   (__osuUpdateTest 注入假更新走完整 UI: 徽章→确认窗→三按钮→跳过记忆→手动仍开窗)。
   注意: 本机 hosts 把 github.com 指到 127.0.0.1, 真实 API 响应无法本机实测; 需用
-  x.y.z 语义版本 tag (如 v0.1.4) 创建 Release 检测才会生效。
+  x.y.z 语义版本 tag (如 v0.1.4) 创建 Release 检测才会生效。**（v697 起加入 vNNN 小版本号判断与显示，详见文末 v697；纯 vNNN tag 也可作为小版本号）**
 - 回归: v346/v486 修复后全绿; v77/v120/v185/v215/v280/v286 全绿; v209 既有红 (esbuild
   不处理 ?raw 导入)。tsc + vite build 通过。
 
@@ -6566,6 +6566,16 @@
 - v619 现在先等待音频及 BASS 起播就绪，不把大谱面解码耗时误报为播放失败。位置断言与 v637 对齐：允许 IPC 重锚定产生小于 5ms 的瞬时回退，同时要求 120 帧净前进超过 50ms；不恢复已删除的视觉高水位，生产播放算法未改。
 - v559/v560 仍因上述外部原生依赖缺失而未执行，因此完整历史套件的本机验收保留该环境限制。
 
+
+## v661 — 清理无法定位的最近难度记录
+- 新增 `pruneMissingRecents`，主进程在启动恢复和构建最近难度菜单前检查文件是否仍存在；改名、移动或删除导致的失效记录会从 `settings.json` 抹除，保留有效记录的顺序。
+- Songs 内记录继续按 `songsDir + folderRel` 定位，外部谱面按 `folderAbs` 定位；只有实际移除记录时才回写设置。
+- 纯函数测试与 v77/v94 回归通过。真实 Electron 以“首条改名后缺失、次条有效”的记录启动，确认缺失项被删除且次条难度自动打开。
+
+## v662 — B4 转贝塞尔保留原红锚点
+- 根因是 v587 的 `mergeSmoothJoints` 会把近直线的原红锚点接点合并成单个白锚点。B4→B 转换现在关闭该合并，仅在每个原分段内部做高阶拟合。
+- v662 使用最容易被旧逻辑合并的两段近直线验证原 `(100,0)` 重复点仍保留；v387/v388/v587 同步新语义并通过。
+
 ## v672 — Timing Lab：自动变速整数 BPM 测量接入 + 专业音频工作台界面
 - 旧测速对话框的浏览器内 DSP/Worker 路径已由 Timing Lab 取代：渲染端 `timingClient.ts` → `/api/timing/analyze` NDJSON 进度流 → `server/timingCore.mjs` → vendored `python_timing/osu_timing/worker.py`（HPSS onset + Beat This! final0 + 整数 BPM 动态规划）。Electron 主进程内嵌服务器与 Vite dev middleware 共用同一 bridge。
 - `BpmDetectDialog.tsx` 重做为工作台式界面：分析参数条（Refine seed / Auto scan、Density、Gap fill、Retune BPM）、DAW 风波形+速度阶梯总览 canvas（置信度着色红线、选中段高亮、播放头、缩放）、可筛选候选列表、逐条 inclusion/exclusion、红线检查器（offset/BPM/beatLength/RMS/p90/警告）与二次确认应用。应用后只替换红线；继承绿线逐字保留。
@@ -6641,3 +6651,80 @@
 - 真实 Electron Crystal Auto+Balanced：**24 → 3条**，`00:00.017 / 178 BPM / RMS8.5ms`、`09:39.293 / 194 BPM / RMS32.4ms`、`10:41.979 / 210 BPM / RMS45.6ms`；仍然只保留三个主要tempo平台，结尾210仍标需复核；短促的89未被Auto保留（它一直是可选的短促变速，用Refine可得到原5条）。Auto现在是粗粒度3条，不再是24条碎片。截图 `verifier/runs/v682-crystal-auto-zh-CN.png`、`v682-crystal-auto-full-zh-CN.png`；`verifier/v681/last-run.json` 的 autoRows/autoRowsText/autoBpms已更新。
 - 回归影响：Crystal默认细化仍5条 `178/89/178/194/210`（v681 cdp已重跑通过）；Halloween Auto Balanced **38→27**、Fewer lines **29→23**、Sensitive **49→34**、用户限定150–200 **33→19**，尾部仍是 `05:47.893/180` 稳定且无假220，种子细化仍39条；恒速232仍1条232。由于150那条被整理进153族，v679边界断言改为仍严格在150–200且上边界200可达，footer显示整理后的实际范围153–200。v672–v682 checks、ESLint、H 4个unittest通过，`node verifier/v682/check.mjs` 新增验收。
 - v682打包并覆盖成功（旧运行进程已退出）：`release/osu! Map Editor 0.1.4.exe` 与 `release-v682/osu! Map Editor 0.1.4.exe` 均为 **192,122,844 bytes**，SHA-256 `73F7D4B43ACFDB2DB80860AF3075A025FEA4CA288B4B33BF4E2D6D35EA9E914C`；分发包内含 `v682: consolidate` 的新 `segment.py`。默认 `node verifier/v676/cdp-packaged.mjs` 从最终 `release` portable exe 实测通过（39 seeded、新Python/模型/许可路径正常），证据 `verifier/v676/last-run.json`（exe已指向新包）与 `verifier/v682/packaged-run.log`。旧 `release-v681` 保留为上一版回退包。Auto本次只是第一阶段启发式整理，并非已实现完整的第二/第三阶段全局分段与八度优化；Auto适合粗略查看，已有timeline仍推荐默认细化。
+
+## v686 — 滑条放置：有红锚点后整条强制 Bezier（stable 语义）
+- 反馈：soulten 2026-12-22 18:00「預拉滑條時 stable有錨點之後 滑條曲線會強制變成貝賽爾（現在版本的編輯器要放兩個白點後才會變成貝賽爾 然後新放一個錨點後會重製）」+ 4 张 stable 拖滑条截图。
+- 根因：`computePendingPath` 始终按红锚点分段并给每段独立推断类型（1-2 L / 3 P / 4+ B），所以红锚点后只有 1 个白点+光标时仍走 P，新放红锚点又把新段重置为 L。stable 一条滑条只有一种类型：出现红锚点后整条即为贝塞尔。
+- 修复：`PendingPathResult.anchorForcesBezier = hasRed && !bspline`；`computePendingPath` 各段求值改用 `anchorForcesBezier ? 'B' : inferSegmentType(s.length)`。有红锚点时 EditorCanvas 的放置幽灵与 `finishSlider` 都跳过 v75 的 `preserveArcsForBezier`（否则 3 点段又被转成圆预设，和预览不一致），写回纯 B 控制点；无红时 3点→P / 4+→B / 2点→L 原语义不变，手绘 bspline 仍走自己分支。
+- 验证：`node verifier/v686/check.mjs` — 红锚点后 3 点段 raw 与 Bezier 完全一致、偏离旧 P 弧 (>8px)、经过二次贝塞尔中点；再放新红锚点仍是 B；无红 3点 P / 4点 B / 2点 L、红锚点加倍、手绘 bspline 不受影响；幽灵/finishSlider 跳过弧转换的接线断言。v15/v75 通过。
+
+## v687 — 批量复制「缩放/份」曾改为始终作用于滑条（v691 已按用户更正撤回）
+- 反馈：soulten 2026-12-22 18:39「怎麼縮放沒有效果」+ 批量复制截图（縮放/份=2.544、72 份、旋轉27°、未勾「添加綠線縮放滑條」）。
+- 根因：v116 的 `k = slider && !scaleSlidersGreenLines ? 1 : s` 把滑条几何缩放绑在「加绿线」勾选框上；用户只改「缩放/份」时滑条完全不缩放。
+- 修复：`computeDuplicate` 所有非转盘物件统一 `k = s`（滑条头/全部 curvePoints/`length` 同步 ×s，仍先绕锚点缩放→旋转→平移、s 下限 0.1）。`scaleSlidersGreenLines` 只保留「是否添加补偿绿线（头SV×s/尾还原，保持时长）」含义；勾选框中英文副文案改为「缩放时加绿线 (保持滑条时长)」；s=0 时结果保持原样。v116 旧断言按新语义更新。
+- 验证：`node verifier/v687/check.mjs` — 用户场景 s=3.544/旋转27°时控制点与 length 同步放大、未勾绿线不生成补偿线；选区中心锚点、B 曲线多控制点、s=1 原样、下限0.1、开关不改变几何、勾选仍生成头尾补偿绿线；断言旧门控已移除。v116 通过（tests.ts 期望已同步）。
+
+## v688 — 弹簧锚点（插入锚点）超密集记忆参数不再一打开就冻结
+- 反馈：soulten 2026-12-22 18:50「一點彈簧功能就會凍結 (記憶了之前太密集導致凍結的設定)」+ 18:49 的 6s 屏幕录像（光标在 Inspector「插入錨點 (彈簧)」，点后即将白屏）。隔离 Electron 基线测量：5000px 主滑条 1/64 拍参数打开浮窗生成 9142 个控制点（5000px 1/128 达 18286 点）；多规则/极大模板/记住的密集规则会把同步预览展开成海量节点。
+- 修复：`anchorStamp.ts` 新增 `ANCHOR_STAMP_LIMITS = { maxRules: 24, maxWork: 4000, maxTemplatePoints: 2048 }`；`computeAnchorStamp` 每个候选印章按 `tpl.points.length + 2` 累计工作量，超 `maxWork` 立即返回空预览 + `too_dense` 警告（不分配/不渲染海量节点）；超大模板直接跳过并警告；`normalizeAnchorStampParams` 把旧存档规则裁到 24 条；浮窗规则数达到上限禁用 Add rule。警告文案 zh-CN + 英文默认均接入。
+- 验证：`node verifier/v688/check.mjs` — 纯函数：500px 1/64 拍仍正常生成 228 个印章；50000px 密集配置 0.3ms 内拒绝并返回 too_dense；多规则累计同预算；超大模板跳过；30 条旧规则裁到24且补全 uid/rotate/默认模板；步长<1px 旧跳过保留。真实 Electron：普通密度预览 138 点、28ms 打开；记住的密集参数打开 16ms、预览节点 0、出现可操作警告、Apply 禁用、事件循环 6×20ms 定时器 120ms（此前记录为 `verifier/v688/measure.mjs`）。
+
+## v689 — 打开「自定义控件布局」卡顿/无限膨胀修复
+- 反馈：soulten 2026-12-22 21:43「打開這個頁面會很卡」+ 自定义控件布局截图（列表: tab compose/setup/timing/volume…）。
+- 根因：布局编辑器只过滤 `dialog.ui-layout-editor.item.*`，但树里的 `UiAutoControl` 每次渲染又注册 `group.*` 等派生 ID 进 `UI_CONTROLS`；注册触发 emit → 列表重新包含这些新 ID → 又渲染又注册，无限膨胀。基线 Electron：节点 532 → 1012 → 1412（继续增长），事件循环 5×20ms 定时器被拖到 623ms。
+- 修复：`uiControlTree.ts` 导出 `isUiLayoutEditorOwnControl(id)`；`UiLayoutEditor` 从 UI_CONTROLS 列表排除整个 `dialog.ui-layout-editor` 作用域；`UiControlTree` 二次过滤作保险；`collectButtonTexts()` 一次扫描 `[data-ui-id]` 建 text map（替换每按钮整页 querySelectorAll 的 O(N²) 查询），`currentButtonText(control, texts)` 保持名称。
+- 验证：`node verifier/v689/check.mjs` — 纯函数边界（根/item/group/search 排除，普通控件与其他弹窗保留）；真实 Electron 打开后节点 363 → 363（0.5s 内不增长）、ui id 795 → 795、打开 42ms、5×20ms 定时器 100ms、列表无 `dialog.ui-layout-editor*` 自身项、搜索框正常。v537/v539 通过（旧断言按新过滤语义更新）。
+
+## v690 — 在选中控制点后插入图形（圆弧环/正多边形环）+「多边形生成」输出多边形滑条
+- 反馈：soulten 2026-12-22 18:30「加個功能 選擇滑條中的點 在點後生成圖形(正圓弧&正多邊形) 生成圓弧的時候可以多一個點用來調整大小」；18:43「正多邊形可以加這個功能」；19:03「生成多邊形滑條」+ 截图（現有多边形生成預覽 3 個單點）。用户确认：**同一条滑条内插入且前后所有锚点都保留**；圆弧中要有一个可拖的白色大小控制点。
+- 新增 `src/osu/convert/shapeGen.ts`：`generateShapeAfterNode(o, nodeIndex, params)` 纯函数。流程：原曲线经 `sliderToBezierSegments` 统一成 Bezier 段（B 原样；L/C 保形转换；P 中间白点用 `splitBezier` 在弧上分割出新边界）→ 在选中控制点所在红锚点组末尾的边界处插入闭合环 → `segmentsToPoints` 写回新的 B 滑条（新 id，`length = sliderGeometryLength('B', final)`，不修改入参）。前后所有原始控制点/锚点按顺序保留，环的起点与终点均回到选中点以接回原路径。
+- 圆弧：6 次闭合贝塞尔单段（7 控制点，单位圆模板 b=1.7,v=1.4,u=-29/15，实测径向误差 0.89% <1.5%）；起点切向延续原行进方向，`direction=±1` 控制圆心在左/右侧；**对面中间点 `insertAfter+4` 是白色控制点手柄**（非重复对）；应用后 `store.setSelectedNodes([[newId, handleIndex]])` 自动选中它，可直接拖动改大小。未走 4×三次分块（会把中间边界变成红锚点）。`rotate` 可相对切线偏转。
+- 正多边形：`polygonLoopPoints` 从起点按原切线方向展开，支持 3–32 边、外接圆半径 5–2000px、n 角星/隔点数、转向/旋转；闭合回起点，顶点为红锚点重复对。B4/B 样条暂不支持并明确返回 `bspline` 错误，不静默损坏。
+- 新增 `ShapeGenDialog`（testid `shapeGen`）：实时预览 (hide 原滑条 + 幽灵新滑条)、半径/边数/转向/星形/旋转字段、参数持久化 `shapeGen`、`applyConversion` 一次 undo；Inspector 单选滑条「生成」区新增 `shape-gen` 按钮（永久 UI 控件 id `inspector.shape-gen`，命令 `shape-gen`），`conversionDialog` 加 `'shapeGen'`。
+- 「多边形生成」窗口：`PolygonParams.slider?`；新增输出单选 **多边形滑条 (默认) / 单点** (`DEFAULT_POLYGON_DIALOG_PARAMS.slider=true`，纯 `DEFAULT_POLYGON_PARAMS` 仍输出单点保兼容)；slider 模式把原顶点角序列连成闭合折线（B 类型，每顶点红锚点，首尾同点），n 角星与圈数照原走法；摘要随输出类型切换。旧 `useConversionPreview/saveParams/applyConversion` 接线保持；v64 的 union 正则兼容 `shapeGen`（v65/v36 同类正则同步）。
+- 验证：`node verifier/v690/check.mjs` — 纯函数 50 断言：B 红锚点后插圆弧 (控制点保留、白色手柄距选点=2R、方向/位置、+周长≈188.5、不修改原滑条)；正四边形顶点角/闭合/红锚点/星形；L 转换保形；P 中间白点分割落在 (150,50)；错误边界；多边形滑条 1 条 B 滑条、8 控制点、闭合、长 141.42、n 角星/两圈。`npm run build` 后 `node verifier/v690/cdp.mjs` — 真实 Electron：打开 shapeGen 预览 11 curvePoints、改半径 60→30 后总长 557→368 实时更新、应用替换并选中白点 index6、undo 一键还原；选头点正六边形环 12 点闭合回头并接回原后缀；polygon 弹窗默认输出滑条、改 4 顶点后应用 7 curvePoints 滑条、切回单点 4 圆点；截图 `verifier/runs/v690-shape-preview.png`、`v690-shape-applied.png`、`v690-polygon-slider-preview.png` 已人工复核。
+
+## v691 — 批量复制：滑条缩放改回「同时缩放滑条」显式勾选框（更正 v687）
+- 反馈：用户 2026-12-23 22:28「缩放/份 现在始终作用于滑条（控制点、长度同步缩放）这个应该改成是否作用于滑条的勾选框」。v687 把滑条缩放做成无条件生效不符合预期。
+- 修复：`duplicate.ts` 恢复 `const k = o.type === 'slider' && !p.scaleSlidersGreenLines ? 1 : s;` — 未勾选时滑条只旋转/平移 (仍受缩放/份的向量/旋转等正常变换)，勾选后头/全部 curvePoints/length 才同步 ×s 并补头尾绿线保时长。`scaleSlidersGreenLines` 默认仍 false。DuplicateDialog 勾选框副文案改为「同时缩放滑条 (加绿线保持时长)」/「Also scale sliders (add green lines to keep duration)」，行标签「滑条缩放」。单点不受该勾选框影响。
+- 验证：`node verifier/v691/check.mjs` (npm run build 后) — 纯函数：未勾选几何/长度不变，勾选后 3.544x + 2 补偿绿线，单点仍缩放；Electron：真实勾选框默认 false，`缩放/份=1` 时第 1 份尾 356→456、长度 100→200，未勾选/再取消回到 356/100；v116/v687 旧断言已按最终勾选框语义更新。
+
+## v692 — 没点选滑条时，悬停控制点也在右上角显示详细信息
+- 反馈：soulten 2026-12-23 22:13「沒點選滑條時 游標放上滑條點 右上角也應該顯示詳細資訊」。
+- 根因：`EditorCanvas.refreshHover` 非 Alt 分支仅在 `selObjs.length===1 && type==='slider'` 时计算 `hoverNodeRef`；未选中任何滑条时 `store.hoverNode` 永远为空 → `SelectionInfoPanel` 走 `No Object Selected`。
+- 修复：非 Alt 且不满足「单选一条滑条」时，遍历当前可见/选中滑条 (`sliderAnchorInteractiveAt` 或已选) 用 `nearestNode(sliders, getStackOffsets(bm), cp, devicePxPerOsu())` 找最近的滑条控制点并上报 `hoverNodeRef` → `store.setHoverNode`；不改变物件/节点选区、不写谱面。右上面板已有 hover 分支 (`Slider Point #i/n` + x/y) 保持不变；原单选滑条悬停路径不变。
+- 验证：`node verifier/v692/check.mjs` (npm run build 后) — 源码断言 + 真实 Electron：无选区悬停未选中滑条尾点 (200,120) → `hoverNode={objId:692001,idx:1}`、右上角 `Slider Point #1/1` `x:200 y:120`，选区/节点选区仍 0；移到空白 → hover null + No Object Selected；头点 #0/1 同样显示。旧 v316/v368 的 refreshHover 正则窗口由 2400→3600 适配新增长分支 (逻辑未变)，v381 通过。
+
+## v693 — 滑条点悬停互动反馈（橙/红圆环）可在显示设置关闭
+- 反馈：soulten 2026-12-23 22:14「點選滑條後的滑條點互動反饋應該要可以關掉 (剛剛因為這個框框一直瞄不準)」+ 截图：选中滑条后悬停控制点/锚点的橙色圆环把红锚点套住。
+- 修复：`DisplaySettings` 新增 `sliderPointHoverFeedback` (默认 true；旧 localStorage 缺键 `!== false` 迁移为 true)；`DisplayPanel` 新增「滑条点互动反馈」开关行 (即时生效 + localStorage 持久化)；`EditorCanvas` 绘制 `hoverNodeRef` 悬停环的条件加入 `displaySettings.sliderPointHoverFeedback`。关闭只隐藏该互动环，`hoverNode` 仍上报、右上角悬停详细资讯与节点命中/拖动不受影响。
+- 验证：`node verifier/v693/check.mjs` (npm run build 后) — 源码断言 + 真实 Electron：默认开，选中滑条悬停锚点出现橙环 (区域内橙色像素 753)，打开显示设置点开关后 flag=false 且写入 localStorage，橙色像素降为 702 (约 51px 悬停环消失；其他橙/黄选中描边不属于环)，`hoverNode` 与右上角 `Slider Point #1/3 x:180 y:120` 仍保留；重新打开环恢复；v346 i18n coverage 补 `互/挡/资/讯` 后通过。
+
+## v694 — 批量复制「缩放/份」改为逐份连乘 (第 i 份 = (1 + 值)^i)
+- 反馈：soulten 2026-12-23 22:37「对了 但又错了」— 勾选「同时缩放滑条」后，`缩放/份=-0.5` 时第 1 份 0.5x，第 2 份旧线性公式给 `max(0.1, 1 + (-0.5)*2)=0.1x`，比用户用「缩放」窗口套 0.25 还小一圈；用户期望第 2 份=0.25x（每份相对上一份乘算）。
+- 修复：`duplicate.ts` 新增 `duplicateCopyScale(scalePerCopy, i) = max(0.1, max(0, 1+scalePerCopy)^i)`；`computeDuplicate` 与 `computeDuplicateScaleTiming` 都用它（几何与补偿绿线同口径）。`-0.5 → 0.5x, 0.25x, 0.125x…`；`+0.1 → 1.1x, 1.21x, 1.331x…`；`0 → 1x`；沿用原下限 0.1。DuplicateDialog 的公式提示改为「第 i 份 = (1 + 此值)^i (逐份连乘)」/「copy i = (1 + this)^i (multiply previous)」。SymSlider 的 `scalePerCopy` 仍是原独立算法与提示，不在本次范围。
+- 验证：`node verifier/v694/check.mjs` — 公式场景 (-0.5/i=1,2,3 → 0.5/0.25/0.125；0.1连乘；0 默认；下限0.1；极端负值)；真实函数数据：滑条 `缩放/份=-0.5, 勾选滑条` → 第1份尾 306/长50，第2份尾 281/长25 (非旧 0.1x)；两圆点 228/284 → 242/270；补偿绿线 4 条 (头SV .5x/.25x、尾还原、时长500ms)；v116 checks 与纯测试按连乘更新通过。
+
+## v695 — 批量复制「缩放/份」支持等比(连乘) / 等差(线性) 下拉枚举，缩放=0 时隐藏
+- 反馈：用户 2026-12-23 22:40「应该通过下拉枚举框支持选择等差缩放和等比缩放两种模式，缩放不为0时才显示这个框」。
+- 修复：`DuplicateParams` 增 `scaleMode?: 'geometric' | 'arithmetic'` (默认 geometric)；`duplicateCopyScale(value, i, mode)` — geometric `(1+value)^i` (v694)，arithmetic `1 + i×value` (v116 原线性式)，两者均沿用 0.1 下限；`computeDuplicate` / `computeDuplicateScaleTiming` 都传 `p.scaleMode` 保证几何与补偿绿线同口径。DuplicateDialog 在 `params.scalePerCopy !== 0` 时显示 `<select data-conv="scaleMode">`，选项 geometric「等比 (连乘)」/ arithmetic「等差 (线性)」；改变模式立即重算预览，公式提示随之切换；缩放/份 改回 0 时下拉隐藏但保留模式选择，再改非 0 重现。旧存档无 scaleMode 键时默认 geometric。
+- 验证：`node verifier/v695/check.mjs` — 纯函数：默认 geometric；-0.5 等比 0.5/0.25/0.125，等差 0.5/0.1(下限)/0.1；+0.1 等差 1.1/1.2/1.3、等比 1.1/1.21/1.331；滑条等比长 50/25、等差长 50/10；补偿绿线等差第2份 SV=0.1x vs 等比 0.25x，尾还原。真实 Electron：缩放/份=0 时无下拉；设 -0.5 后显示且默认 geometric → 预览长 [50,25]；切 arithmetic → [50,10] 且公式提示变等差；回 0 下拉消失且两份长 [100,100]；再设 -0.5 下拉重现保留 arithmetic → 切回 geometric 恢复 25；v116/v691/v694 与 v346 通过。
+
+## v696 — 批量复制实时预览：修改原始物件，副本跟着动
+- 反馈：soulten 2026-12-23 22:50「要實時預覽」/ 22:53「我調了用來複製的基底 但是後面複製的物件不會隨著基底物件的改變而變化」+ 两张基底改动前后截图（后段预览仍停在旧形状）。
+- 根因：`DuplicateDialog` 的 `objs` useMemo 只依赖 `[bm, store.selected, store.conversionDialog, store.historySeq]` 这些引用/代数；画布拖动物件、拖滑条节点时是原地修改同一个 HitObject 的 x/y/curvePoints/time/length，引用不变 → objs 不更新 → result/timing/scaleTiming 全部不重算 → 预览停旧值。
+- 修复：每次渲染按当前 `store.selected` 从 `bm.hitObjects` 取 `sourceObjs` 并计算内容签名 `sourceSig = sourceObjs.map(o => JSON.stringify(o)).join('|')`；`objs = useMemo(() => sourceObjs, [bm, store.conversionDialog, store.historySeq, sourceSig])`。源物件任一字段变化 → sig 变化 → objs 新数组 → `computeDuplicate` / `computeDuplicateTiming` / `computeDuplicateScaleTiming` 同帧重算 → `useConversionPreview` 刷新副本预览；预览自身 `setConversionPreview` 的 emitSelection 不改源物件 → sig 不变，不循环（采样 version 18,20,20,21,21,21,21,21 收敛）。向量/镜像轴 effect 也通过新 objs 的身份跟随源锚点。
+- 验证：`node verifier/v696/check.mjs` (npm run build 后) — 源码断言 + 真实 Electron：初始 2 份预览随源滑条 (100,120)；模拟拖动源滑条 (+40,+25) 调用 `commitDragFrame()` 后两份副本头/全部控制点立刻更新到 (140,145)、控制点 260→300；拖节点（尾控制点 +30,-20，length+15）后副本尾控制点/长度同步；源时间 +500ms 后第1份副本时间同步 +500；version 采样最终稳定无循环；关闭后预览清理。v65/v691/v695 通过。
+
+## v697 — 检查更新加入小版本号 vNNN (本地 v696) 并显示在更新窗口
+- 反馈：用户澄清「当前最新版其实是 0.1.4。这个检查更新功能需要再加上小版本号v696」→「需要通过小版本号来判断是否更新，且在更新窗口中显示这个小版本号」。
+- 版本数据：`package.json` 增 `osuMapEditorBuild: 696`（`version` 仍 0.1.4）；`main.cjs` 读 `APP_BUILD`，`check-update` IPC 返回 `{current:'0.1.4', currentBuild:696, update}` 并调 `pickUpdateInfo(rel, APP_VERSION, APP_BUILD)`。Electron bridge 的 `ElectronUpdateResult` + update 增 `currentBuild`/`build`。
+- `server/updateCheckCore.mjs`：`parseBuildVersion` 支持 `v696`/`v0.1.4-v697`/`v0.1.4+v697`/`v0.1.4 (v697)`/`v0.1.4 · v697`；`parseReleaseSemver` 从 release name 复合文本取主版本；`isNewer(latest,current,latestBuild,currentBuild)` 主版本相同时再比小版本（缺失按 0；主版本不同仍主版本优先）。`pickUpdateInfo` 远端名称有合法语义版本时优先 name（修正历史误写 tag=v1.0.4 / name=v0.1.4 的误报），小版本从 tag → name → body「小版本号/build」解析，返回 `{version, build, ...}`。推荐新 Release：tag `v0.1.4-v697` + name `v0.1.4`；也支持 tag `v697`+name `v0.1.4` 或 name `v0.1.4 · v697`。
+- `UpdatePrompt.tsx`：`fmtVersion(v,build)` 统一显示 `v0.1.4 · v696`；徽章、更新标题(新版本)、当前版本行都显示小版本号（加 `data-update-new-version`/`data-update-current-version` 供验证）。跳过键 `versionKey(info)` 为 `0.1.4+v697` (无 build 时仍是原版本号串)，同主版本的新小版本不会被旧跳过记录压掉；测试钩子支持注入 current/currentBuild。
+- 验证：`node verifier/v697/check.mjs` (npm run build 后) — 纯函数：build 解析各写法、696/697/无 build 比较、0.1.5 主版本优先、0.1.3 即使 build999 不更新；用真实 GitHub latest 数据 (tag v1.0.4/name v0.1.4/body 原文) 断言 `pickUpdateInfo(...,'0.1.4',696)===null`，tag `v0.1.4-v697`/`v697+name v0.1.4`/name `v0.1.4 · v697`/body 标记均得 build697 并可更新；同 696 不更新。Electron：真实 IPC 返回 currentBuild=696；注入新版本 0.1.4 · v697 → 徽章/标题显示 v0.1.4 · v697，当前行显示 Current: v0.1.4 · v696；跳过键 0.1.4+v697；697 被抑制、新 698 再次提示。v493 通过（旧断言适配 build 逻辑）。
+
+## v698 — Alt 节点框选锁定本次手势第一次命中的滑条
+- 反馈：soulten 2026-12-23 23:10「alt選取先選到的滑條獨佔算法好像有點問題」— 按住 Alt 从左到右框选时，随鼠标移动会先选中 A 滑条锚点、再变 B、再变 C，看起来很怪。测试谱面 `ariiol - typing feat. Kaai Yuki.osz` @ 01:39:922 (99,922ms)。
+- 根因：`recomputeMarqueeSelection` 每次 mousemove 都从头算 `inRect0`，`firstFramedSliderId` 按「当前框内节点到框选起点的欧氏距离最近」重新选赢家；矩形变大后新进入的 B/C 节点若更近起点就换目标，没有手势级锁定。该谱面在 99,922ms 时 601–604 四条滑条锚点交互窗口都覆盖且曲线/锚点大量交叠，故很容易 A→B→C 跳。
+- 修复：`NodeMarqueeState` 增 `lockedSliderId?: number | null`；`EditorCanvas.nodeAltPress` 新框选初始化 `lockedSliderId:null`，`syncMarqueeMode` 物件框→节点框也初始化 null。`recomputeMarqueeSelection` 无普通已选滑条时：第一次 `inRect0` 非空选一次目标 — 单条直接锁；同帧已有多条沿用原 `firstFramedSliderId`（距起点最近）决胜 — 之后每次 mousemove 只保留 `objId===lockedSliderId` 的锚点，不再重新 argmin。矩形缩到只剩别的滑条时保持锁定、该滑条无锚点即框空，不切目标；鼠标松开/切换框选模式后自然清除。v440 已选滑条优先、Shift 对称差、keepNodes 不变。
+- 验证：`node verifier/v698/check.mjs` (npm run build 后) — 纯函数：A 首次命中锁 1；扩大后 B 更近仍只选 A；矩形只覆盖 B 时为空、不切 B；再扩回重新选 A；首帧同时命中时按最近选 B 锁定，之后只剩 A 也不切；有已选滑条时仍走 selSliderIds 优先不设锁；syncMarqueeMode 重置。真实 Electron (CDP Alt+鼠标)：起点(20,20) 首次拖到 A → selectedNodes 只有 A；扩大同时框 A/B (B 更近) 仍只有 A；移到只覆盖 B 为空；扩回重新得到 A；松开后再开一次新框选可从 B 首次命中锁 B。相关回归 v371/v440/v459/v453/v654/v333/v317/v117 通过。

@@ -25,7 +25,7 @@ section('源码');
   assert(/cursor = s\.d \+ s\.erase/.test(c), '吞除推进 cursor');
   assert(/svForDurationRaw/.test(c) && /svRestoreTargetAt/.test(c), 'SV 反解 + 恢复线');
   const st = read('src/osu/store.ts');
-  assert(/'anchorStamp' \| null/.test(st), 'conversionDialog 联合类型');
+  assert(/'anchorStamp' \| 'shapeGen' \| null/.test(st), 'conversionDialog 联合类型 (v690 追加 shapeGen 后仍含 anchorStamp)');
   assert(/replaceTiming\?: TimingPoint\[\] \| null/.test(st), 'applyConversion 第 4 参全量替换');
   const dlg = read('src/components/convert/AnchorStampDialog.tsx');
   assert(/loadParams\('anchorStamp'/.test(dlg) && /useSaveParamsOnClose\('anchorStamp'/.test(dlg), '参数持久化');

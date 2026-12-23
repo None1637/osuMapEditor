@@ -45,8 +45,8 @@ section('EditorCanvas.tsx: 框选收窄 (v459 起仅剩 v440 已选滑条 + v371
   assert(/firstFramedSliderId/.test(src) && /import \{[^}]*firstFramedSliderId[^}]*\} from '\.\/nodeSelection'/.test(src), '共享框选模块导入 firstFramedSliderId (v654)');
   assert(!/toggleAltPickSlider/.test(src), 'v459: Alt+点击滑条本体切换点选分支已删 (未命中锚点 = 起节点框选)');
   assert(!/altPickSliders/.test(src), 'v459: altPick 收窄分支已删');
-  assert(/inRect0\.some\(\(\[a\]\) => a !== inRect0\[0\]\[0\]\)/.test(src),
-    '框到多条滑条时走 firstFramedSliderId 收窄 (v371b 保留)');
+  assert(/inRect0\.some\(\(\[a\]\) => a !== firstEntry\)/.test(src) && /firstFramedSliderId\(inRect0/.test(src),
+    '首帧同时框到多条滑条时走 firstFramedSliderId 决胜 (v371b 保留; v698 之后只选一次并锁定)');
   // v453/v459: 渲染层不得再画 altPick 高亮
   assert(!/#4df3ff/.test(src.match(/if \(store\.nodeSelectionCount\) \{[\s\S]*?\n        \}/)?.[0] ?? ''), 'v453: 点选滑条青色虚线高亮块已移除');
 }

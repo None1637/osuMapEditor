@@ -1,16 +1,29 @@
 // v539: 控件树 — 层级/折叠/多选/屏蔽; 按钮显示当前文本并省略溢出
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, Eye, EyeOff } from 'lucide-react';
-import { buildUiControlTree, type UiControlTreeNode } from '@/osu/uiControlTree';
+import { buildUiControlTree, isUiLayoutEditorOwnControl, type UiControlTreeNode } from '@/osu/uiControlTree';
 import { getUiOverride, setUiOverride, useUiLayout, type UiControlDefinition } from '@/osu/uiLayout';
 import { UiAutoControl, UiAutoIcon, UiAutoText } from './UiControl';
 import { useT } from '@/i18n';
 
-function currentButtonText(control: UiControlDefinition): string {
-  if (control.kind !== 'button' || typeof document === 'undefined') return '';
-  const elements = document.querySelectorAll<HTMLElement>(`[data-ui-id="${CSS.escape(control.id)}"]`);
-  const el = [...elements].find(x => !x.hidden) ?? elements[0];
-  return el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+/** v689: 一次扫描建立 id→按钮当前文本表 (旧版每个按钮 querySelectorAll 一次, N 个按钮 = N 次数百元素查询) */
+function collectButtonTexts(): Map<string, string> {
+  const visible = new Map<string, string>();
+  const fallback = new Map<string, string>();
+  if (typeof document === 'undefined') return visible;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-ui-id]')) {
+    const id = el.dataset.uiId;
+    if (!id) continue;
+    const text = el.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    if (!fallback.has(id)) fallback.set(id, text);
+    if (!el.hidden && !visible.has(id)) visible.set(id, text);
+  }
+  for (const [id, text] of fallback) if (!visible.has(id)) visible.set(id, text);
+  return visible;
+}
+function currentButtonText(control: UiControlDefinition, texts: ReadonlyMap<string, string>): string {
+  if (control.kind !== 'button') return '';
+  return texts.get(control.id) ?? '';
 }
 
 export function UiControlTree({ controls, selectedIds, onSelect }: {
@@ -21,7 +34,8 @@ export function UiControlTree({ controls, selectedIds, onSelect }: {
   useUiLayout();
   const t = useT();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
-  const tree = buildUiControlTree(controls.filter(c => !c.id.startsWith('dialog.ui-layout-editor.item.')));
+  const tree = buildUiControlTree(controls.filter(c => !isUiLayoutEditorOwnControl(c.id)));
+  const buttonTexts = collectButtonTexts();
   const toggleGroup = (id: string) => setCollapsed(prev => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -30,7 +44,7 @@ export function UiControlTree({ controls, selectedIds, onSelect }: {
 
   const renderNode = (node: UiControlTreeNode, depth: number): ReactNode => {
     const control = node.control;
-    const text = control ? currentButtonText(control) : '';
+    const text = control ? currentButtonText(control, buttonTexts) : '';
     const hasChildren = node.children.length > 0;
     const isCollapsed = collapsed.has(node.id);
     return (

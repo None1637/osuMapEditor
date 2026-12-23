@@ -29,10 +29,16 @@ export function DuplicateDialog() {
   const [params, setParams] = useState<DuplicateParams>(() => loadParams('duplicate', DEFAULT_DUPLICATE_PARAMS));
   useSaveParamsOnClose('duplicate', params); // v242: 关窗 (含取消/X) 也保存
   const bm = store.beatmap;
+  // v696: 实时预览 — 拖动/改点/改时间会原地修改源 HitObject (bm 引用不变、对象引用不变),
+  //   旧版 objs useMemo 只比较引用 → 永远返回旧数组 → result/timing 不重算, 预览停在原地。
+  //   每次渲染取当前源物件的内容签名 (含 id/坐标/控制点/时间/音效等全部可序列化字段) 作为 memo 依赖;
+  //   预览自身 emitSelection 不改源物件, 签名不变 → 不触发循环重算。
+  const sourceObjs = bm ? bm.hitObjects.filter(o => store.selected.has(o.id)) : [];
+  const sourceSig = sourceObjs.map(o => JSON.stringify(o)).join('|');
   const objs = useMemo(
-    () => (bm ? bm.hitObjects.filter(o => store.selected.has(o.id)) : []),
+    () => sourceObjs,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bm, store.selected, store.conversionDialog, store.historySeq], // v476: historySeq — undo/redo 后 bm 引用不变, 靠代数刷新物件引用
+    [bm, store.conversionDialog, store.historySeq, sourceSig], // v476: historySeq — undo/redo 后 bm 引用不变; v696: sourceSig — 源物件原地修改也触发新数组/重算
   );
 
   const originMode = store.dupOriginMode; // v166: 独立原点 (不再复用左侧栏变换的 originMode)
@@ -128,17 +134,27 @@ export function DuplicateDialog() {
           {timing.length > 0 && <span className="text-white/40">{t('convert.will_generate_count', '({n} will be generated)', { n: timing.length })}</span>}
         </label>
       </ConversionRow>
-      {/* v116: 每份递增缩放 — 第 i 份 = 1 + i×缩放/份; 勾选后滑条参与缩放并加补偿绿线 (头 SV×s / 尾还原, 时长不变) */}
+      {/* v116/v691/v695: 每份递增缩放 — 等比(默认)或等差模式; 缩放/份=0 时不显示模式下拉; 滑条是否参与缩放由下方「同时缩放滑条」勾选框显式控制 */}
       <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.scale_per_copy', 'Scale/copy')}>
         <DraftNum value={params.scalePerCopy} testid="scalePerCopy" min={-0.99} max={5} step={0.005} digits={3}
           set={v => upd({ scalePerCopy: v })} />
-        <span className="text-white/40">{t('convert.scale_formula', 'copy i = 1 + i×this')}</span>
+        {params.scalePerCopy !== 0 && (
+          <UiAutoControl localId="scale-mode"><select value={params.scaleMode ?? 'geometric'} data-conv="scaleMode"
+            onChange={e => upd({ scaleMode: e.target.value as 'geometric' | 'arithmetic' })}
+            className="bg-black/40 border border-white/15 rounded px-1 py-0.5 text-white">
+            <option value="geometric">{t('convert.scale_mode_geometric', 'Geometric (× previous)')}</option>
+            <option value="arithmetic">{t('convert.scale_mode_arithmetic', 'Arithmetic (linear step)')}</option>
+          </select></UiAutoControl>
+        )}
+        <span className="text-white/40">{(params.scaleMode ?? 'geometric') === 'arithmetic'
+          ? t('convert.scale_formula_arithmetic', 'copy i = 1 + i×this (linear)')
+          : t('convert.scale_formula', 'copy i = (1 + this)^i (multiply previous)')}</span>
       </ConversionRow>
       <ConversionRow wrap labelClass="min-w-16 whitespace-nowrap" label={t('convert.dup_green_scale', 'Scale with Inherited Timing Points')}>
         <label className="flex items-center gap-1">
           <UiAutoControl localId="scale-sliders-green-lines"><input type="checkbox" checked={params.scaleSlidersGreenLines} data-conv="scaleSlidersGreenLines"
             onChange={e => upd({ scaleSlidersGreenLines: e.target.checked })} /></UiAutoControl>
-          <UiAutoText localId="scale-sliders-green-lines" textKey="convert.dup_add_scale_lines">Add Inherited Timing Points to scale sliders</UiAutoText>
+        <UiAutoText localId="scale-sliders-green-lines" textKey="convert.dup_add_scale_lines">Also scale sliders (add green lines to keep duration)</UiAutoText>
           {scaleTiming.length > 0 && <span className="text-white/40">{t('convert.will_generate_count', '({n} will be generated)', { n: scaleTiming.length })}</span>}
         </label>
       </ConversionRow>

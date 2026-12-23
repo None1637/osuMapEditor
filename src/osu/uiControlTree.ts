@@ -1,6 +1,16 @@
 // v539: 永久控件 ID → 可折叠树; 搜索保留命中项的祖先链
 import type { UiControlDefinition } from './uiLayout';
 
+/**
+ * v689: 布局编辑器自身的作用域 (DraggableDialog 的 UiScope = `dialog.ui-layout-editor`)。
+ * 它内部的列表/树/按钮在渲染时会通过 UiAutoControl 动态注册到 UI_CONTROLS — 必须把整个作用域
+ * 从自己的控件树里排除, 否则每次注册触发重渲 → 树里又出现新注册的派生控件 → 递归膨胀 (打开即卡死)。
+ */
+export const UI_LAYOUT_EDITOR_SCOPE = 'dialog.ui-layout-editor';
+export function isUiLayoutEditorOwnControl(id: string): boolean {
+  return id === UI_LAYOUT_EDITOR_SCOPE || id.startsWith(UI_LAYOUT_EDITOR_SCOPE + '.');
+}
+
 export interface UiControlTreeNode {
   /** 当前分组/控件的完整 ID 路径 */
   id: string;

@@ -50,7 +50,7 @@ section('DuplicateDialog.tsx: 参数窗口 + 实时预览 + 一次 undo');
 section('接线: store/App/Inspector');
 {
   const store = readSrc('src/osu/store.ts');
-  assert(/'duplicate'( \| 'symSlider')?( \| 'anchorStamp')? \| null = null/.test(store), 'conversionDialog 含 duplicate (兼容 symSlider/anchorStamp)');
+  assert(/'duplicate'( \| 'symSlider')?( \| 'anchorStamp')?( \| 'shapeGen')? \| null = null/.test(store), 'conversionDialog 含 duplicate (兼容 symSlider/anchorStamp/ v690 shapeGen)');
   const app = readSrc('src/App.tsx');
   assert(/\{store\.conversionDialog === 'duplicate' && <DuplicateDialog \/>\}/.test(app), 'App 挂载 DuplicateDialog');
   const insp = readSrc('src/components/Inspector.tsx');

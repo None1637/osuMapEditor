@@ -1498,7 +1498,7 @@ class EditorStore {
 
   // ---- 物件转换 (F1-F4: 转连打/拆分/合并/多边形/批量复制; v141: 曲线互转窗口已废弃) ----
   /** 当前打开的转换参数窗口 (null = 无) */
-  conversionDialog: 'stream' | 'split' | 'merge' | 'polygon' | 'duplicate' | 'symSlider' | 'anchorStamp' | null = null; // v236: +'symSlider' 对称滑条; v486: +'anchorStamp' 批量插入锚点
+  conversionDialog: 'stream' | 'split' | 'merge' | 'polygon' | 'duplicate' | 'symSlider' | 'anchorStamp' | 'shapeGen' | null = null; // v236: +'symSlider' 对称滑条; v486: +'anchorStamp' 批量插入锚点; v690: +'shapeGen' 在选中点后插入图形
   /** 转换实时预览: hideIds = 被替换的源物件 (渲染时隐藏), objects = 转换结果 (幽灵渲染); timingPoints = v68 绿线副本预览; 预览不碰谱面数据 */
   conversionPreview: { hideIds: number[]; objects: HitObject[]; timingPoints?: TimingPoint[] } | null = null;
   // ---- v68: 批量复制向量箭头 (DuplicateDialog 写入, 画布绘制/拖拽; 非响应式, 画布每帧读取) ----

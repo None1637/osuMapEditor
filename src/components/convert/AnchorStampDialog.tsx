@@ -9,7 +9,7 @@ import { ConversionActions } from './ConversionControls';
 import { useConversionPreview } from './useConversionPreview';
 import { UiAutoControl, UiAutoIcon, UiAutoText } from '../uiLayout/UiControl'; // v533
 import {
-  captureTemplate, computeAnchorStamp, DEFAULT_ANCHOR_STAMP_PARAMS, newRule, normalizeAnchorStampParams,
+  ANCHOR_STAMP_LIMITS, captureTemplate, computeAnchorStamp, DEFAULT_ANCHOR_STAMP_PARAMS, newRule, normalizeAnchorStampParams,
   STAMP_DENOMINATORS, type AnchorStampParams,
 } from '@/osu/convert/anchorStamp';
 import { AnchorStampTemplateCanvas } from './AnchorStampTemplateCanvas';
@@ -146,7 +146,8 @@ export function AnchorStampDialog() {
         );
       })}
       <div>
-        <DialogButton uiId="add-rule" textKey="convert.stamp_add_rule" data-conv="add-rule" onClick={() => setParams(p => ({ ...p, rules: [...p.rules, newRule(p.rules.length + 1)] }))}
+        <DialogButton uiId="add-rule" textKey="convert.stamp_add_rule" data-conv="add-rule" disabled={params.rules.length >= ANCHOR_STAMP_LIMITS.maxRules}
+          onClick={() => setParams(p => p.rules.length >= ANCHOR_STAMP_LIMITS.maxRules ? p : ({ ...p, rules: [...p.rules, newRule(p.rules.length + 1)] }))}
           className="px-2 py-1 rounded bg-white/10 hover:bg-white/20">+ Add rule</DialogButton>
       </div>
       <label className="flex items-center gap-2 text-white/70">

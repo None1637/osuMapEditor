@@ -28,6 +28,7 @@ import { PolygonDialog } from '@/components/convert/PolygonDialog';
 import { DuplicateDialog } from '@/components/convert/DuplicateDialog';
 import { SymSliderDialog } from '@/components/convert/SymSliderDialog'; // v236: 对称滑条
 import { AnchorStampDialog } from '@/components/convert/AnchorStampDialog'; // v486: 批量插入锚点 (弹簧)
+import { ShapeGenDialog } from '@/components/convert/ShapeGenDialog'; // v690: 在选中点后插入图形
 import { SplitDialog } from '@/components/convert/SplitDialog';
 import { SongLibrary } from '@/components/SongLibrary';
 import { SkinPicker } from '@/components/SkinPicker';
@@ -482,16 +483,16 @@ export default function App() {
     return store.subscribe(report);
   }, []);
 
-  // v386: 设置菜单 editorPrefs 勾选状态上报 (数值框拖动调值 / 物件移动死区 2px / v443 滑条长度 1/2 细分; 值变化才发, 主进程据此重建勾选)
+  // v386: 设置菜单 editorPrefs 勾选状态上报 (数值框拖动调值 / 物件移动死区 2px / v443 滑条长度 1/2 细分 / v684 锚点点击; 值变化才发, 主进程据此重建勾选)
   useEffect(() => {
     const api = getElectronAPI();
     if (!api) return;
     let last = '';
     const report = () => {
-      const key = `${editorPrefs.dragAdjustNumbers}|${editorPrefs.moveDeadzone2px}|${editorPrefs.sliderHalfSnap}|${editorPrefs.svRedlineBoost}|${editorPrefs.svTailRestore}`; // v455: +svRedlineBoost; v457: +svTailRestore
+      const key = `${editorPrefs.dragAdjustNumbers}|${editorPrefs.moveDeadzone2px}|${editorPrefs.sliderHalfSnap}|${editorPrefs.svRedlineBoost}|${editorPrefs.svTailRestore}|${editorPrefs.clickSelectSliderNodes}`; // v455: +svRedlineBoost; v457: +svTailRestore; v684: +clickSelectSliderNodes
       if (key === last) return;
       last = key;
-      api.menuEditorPrefsState({ dragAdjustNumbers: editorPrefs.dragAdjustNumbers, moveDeadzone2px: editorPrefs.moveDeadzone2px, sliderHalfSnap: editorPrefs.sliderHalfSnap, svRedlineBoost: editorPrefs.svRedlineBoost, svTailRestore: editorPrefs.svTailRestore });
+      api.menuEditorPrefsState({ dragAdjustNumbers: editorPrefs.dragAdjustNumbers, moveDeadzone2px: editorPrefs.moveDeadzone2px, sliderHalfSnap: editorPrefs.sliderHalfSnap, svRedlineBoost: editorPrefs.svRedlineBoost, svTailRestore: editorPrefs.svTailRestore, clickSelectSliderNodes: editorPrefs.clickSelectSliderNodes });
     };
     report();
     return store.subscribe(report);
@@ -990,6 +991,7 @@ export default function App() {
       {store.conversionDialog === 'duplicate' && <DuplicateDialog />}
       {store.conversionDialog === 'symSlider' && <SymSliderDialog />}{/* v236: 对称滑条 */}
       {store.conversionDialog === 'anchorStamp' && <AnchorStampDialog />}{/* v486: 批量插入锚点 (弹簧) */}
+      {store.conversionDialog === 'shapeGen' && <ShapeGenDialog />}{/* v690: 在选中点后插入图形 */}
       {store.timingPointDialog && <TimingPointDialog />}
       {store.transformDialog && <TransformDialog mode={store.transformDialog} />}{/* v209: 旋转/缩放独立窗口 (编辑菜单 / Ctrl+Shift+R/S) */}
       {showShiftAll && <ShiftAllDialog onClose={() => setShowShiftAll(false)} />}{/* v156 */}

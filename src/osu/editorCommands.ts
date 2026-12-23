@@ -9,7 +9,7 @@ export const EDITOR_COMMAND_IDS = [
   'clear-hs-selected', 'clear-hs-all', 'reset-combo', 'reset-breaks',
   'nudge-time-prev', 'nudge-time-next', 'bookmark-add', 'bookmark-remove',
   'timing-add-red', 'timing-add-green', 'timing-delete-current',
-  'polygon', 'stream', 'merge', 'sym-slider', 'split', 'anchor-stamp',
+  'polygon', 'stream', 'merge', 'sym-slider', 'split', 'anchor-stamp', 'shape-gen',
   'convert-all-b4', 'convert-all-bezier-b4',
 ] as const;
 export type EditorCommandId = typeof EDITOR_COMMAND_IDS[number];
@@ -73,6 +73,7 @@ export function executeEditorCommand(id: EditorCommandId, s: EditorCommandStore 
     case 'sym-slider': if (selectedSingleSlider(s)) s.openConversion('symSlider'); return;
     case 'split': if (selectedSingleSlider(s)) s.openConversion('split'); return;
     case 'anchor-stamp': if (selectedSingleSlider(s)) s.openConversion('anchorStamp'); return;
+    case 'shape-gen': if (selectedSingleSlider(s)) s.openConversion('shapeGen'); return;
     case 'convert-all-b4': s.convertAllBSplineSliders(); return;
     case 'convert-all-bezier-b4': s.convertAllBezierSlidersToB4(); return;
   }

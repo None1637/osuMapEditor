@@ -62,7 +62,8 @@ export function convertBSplineSlidersToBezier(bm: Beatmap, onlyIds?: Set<number>
     if (deg === null) continue;
     if (onlyIds && !onlyIds.has(o.id)) continue;
     const pts = [{ x: o.x, y: o.y }, ...(o.curvePoints ?? [])];
-    o.curvePoints = bsplineToStableBezier(pts, deg, b4ConvertSettings.fitTolerance, true, true, b4ConvertSettings.maxDegree).slice(1).map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }));
+    // v662: 不合并原 B 样条的红锚点接点；高阶拟合只作用于各原分段内部。
+    o.curvePoints = bsplineToStableBezier(pts, deg, b4ConvertSettings.fitTolerance, false, true, b4ConvertSettings.maxDegree).slice(1).map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }));
     o.curveType = 'B';
     n++;
   }

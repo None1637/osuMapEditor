@@ -41,6 +41,19 @@ export interface AnchorStampParams { rules: AnchorStampRule[]; keepDuration: boo
 
 export const DEFAULT_ANCHOR_STAMP_PARAMS: AnchorStampParams = { rules: [], keepDuration: true };
 
+/**
+ * v688: 防冻预算 — 用户反馈「一點彈簧功能就會凍結 (記憶了之前太密集導致凍結的設定)」。
+ * 保存过的超密集参数 (极小间隔 / 多规则 / 超大模板) 会在打开浮窗的第一次渲染里同步展开成
+ * 上万控制点, 把主线程和后续渲染拖死。这里给纯计算层加硬预算: 超过即拒绝预览并给出可操作警告,
+ * 不再生成海量节点 (用户把间隔调大 / 删掉多余规则即可恢复预览)。
+ */
+export const ANCHOR_STAMP_LIMITS = {
+  maxRules: 24,
+  /** 每印章按 模板控制点数 + 2 预估写入控制点; 4000 ≈ 默认两点模板最多 1000 印章 (约数千控制点) */
+  maxWork: 4000,
+  maxTemplatePoints: 2048,
+} as const;
+
 /** v486: 间隔/消除的分母选项 (用户要求到 1/128; 浮窗本地参数, 不动全局 BEAT_SNAP_OPTIONS) */
 export const STAMP_DENOMINATORS = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 72, 96, 128];
 
@@ -56,7 +69,7 @@ export function defaultAnchorStampTemplate(): AnchorStampTemplate {
 export function normalizeAnchorStampParams(p: AnchorStampParams): AnchorStampParams {
   return {
     ...p,
-    rules: (p.rules ?? []).map((r, i) => ({
+    rules: (p.rules ?? []).slice(0, ANCHOR_STAMP_LIMITS.maxRules).map((r, i) => ({
       ...r,
       uid: r.uid || `legacy-${i}`,
       template: r.template && r.template.points.length >= 2 ? r.template : defaultAnchorStampTemplate(),
@@ -151,9 +164,14 @@ export function computeAnchorStamp(bm: Beatmap, main: HitObject, params: AnchorS
   // 每条规则: 采样点列 {d, rule, 模板段, 模板头, 模板切线角}
   interface Stamp { d: number; rule: AnchorStampRule; step: number; segs: BezierSeg[]; head: Vec2; thetaT: number; rot: number; erase: number }
   const stamps: Stamp[] = [];
+  let work = 0; // v688: 预估写回控制工作量 (模板点数+2); 超预算立即停, 不展开海量节点
   for (const rule of params.rules) {
     const tpl = resolveTemplate(rule);
     if (!tpl || tpl.points.length < 2) { warnings.push(tNow('convert.astamp_warn_no_template', 'Priority {p}: no template set (skipped)', { p: rule.priority })); continue; }
+    if (tpl.points.length > ANCHOR_STAMP_LIMITS.maxTemplatePoints) {
+      warnings.push(tNow('convert.astamp_warn_template_complex', 'Priority {p}: template too complex ({n} points > {max}); skipped', { p: rule.priority, n: tpl.points.length, max: ANCHOR_STAMP_LIMITS.maxTemplatePoints }));
+      continue;
+    }
     const stepMs = red.beatLength * rule.intervalNum / Math.max(1, rule.intervalDen);
     const step = stepMs * vel;
     if (step < 1) { warnings.push(tNow('convert.astamp_warn_step_small', 'Priority {p}: interval too small (skipped)', { p: rule.priority })); continue; }
@@ -171,6 +189,11 @@ export function computeAnchorStamp(bm: Beatmap, main: HitObject, params: AnchorS
     const offset = red.beatLength * offNum / Math.max(1, offDen) * vel;
     for (let d = offset; d < eff - 1e-6; d += step) {
       if (d < 1) continue;
+      work += tpl.points.length + 2;
+      if (work > ANCHOR_STAMP_LIMITS.maxWork) {
+        warnings.push(tNow('convert.astamp_warn_too_dense', 'Spring pattern too dense (estimated {work} points > limit {max}); increase interval or reduce rules', { work, max: ANCHOR_STAMP_LIMITS.maxWork }));
+        return none;
+      }
       stamps.push({ d, rule, step, segs: tSegs, head: tpl.points[0], thetaT, rot, erase });
     }
   }

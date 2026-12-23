@@ -104,7 +104,9 @@ export interface BassPlayPayload {
 export interface ElectronUpdateResult {
   ok: boolean;
   current: string;
-  update: { version: string; name: string; body: string; url: string; publishedAt: string } | null;
+  /** v697: 本地小版本号/构建号 (package.json osuMapEditorBuild, 如 696) */
+  currentBuild?: number;
+  update: { version: string; /** v697: 远端小版本号 vNNN; 旧格式 Release 无此信息时为 null/undefined */ build?: number | null; name: string; body: string; url: string; publishedAt: string } | null;
   error?: string;
 }
 
@@ -136,6 +138,7 @@ export interface ElectronEditorPrefsState {
   sliderHalfSnap: boolean; // v443
   svRedlineBoost: boolean; // v455
   svTailRestore: boolean; // v457
+  clickSelectSliderNodes: boolean; // v684
 }
 
 /** v77: 渲染端 -> 主进程的菜单状态 (folderRel = Songs 内相对路径; 非服务器来源为 null) */
@@ -207,7 +210,7 @@ export type ElectronMenuCommand =
   | { type: 'compose-convert-bezier-b4' } // v464: 贝塞尔全图转 B4 (反向)
   // ---- v386: 设置菜单 — editorPrefs 勾选开关 (翻转, 状态经 menuEditorPrefsState 回报主进程重建勾选) ----
   | { type: 'check-update' } // v493: 关于菜单「检查更新」(手动检查, 带反馈)
-  | { type: 'settings-toggle-editor-pref'; key: 'dragAdjustNumbers' | 'moveDeadzone2px' | 'sliderHalfSnap' | 'svRedlineBoost' | 'svTailRestore' } // v443: +sliderHalfSnap; v455: +svRedlineBoost; v457: +svTailRestore
+  | { type: 'settings-toggle-editor-pref'; key: 'dragAdjustNumbers' | 'moveDeadzone2px' | 'sliderHalfSnap' | 'svRedlineBoost' | 'svTailRestore' | 'clickSelectSliderNodes' } // v443: +sliderHalfSnap; v455: +svRedlineBoost; v457: +svTailRestore; v684: +clickSelectSliderNodes
   | { type: 'settings-b4-convert' } // v589
 
 /** v209: 渲染端 -> 主进程的编辑菜单置灰状态; v212: 扩 hasSlider/selMulti (作图菜单置灰用) */

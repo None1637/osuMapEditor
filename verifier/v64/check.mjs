@@ -50,7 +50,7 @@ section('PolygonDialog.tsx: 参数窗口 + 实时预览 + 一次 undo');
 section('接线: store/App/Inspector');
 {
   const store = readSrc('src/osu/store.ts');
-  assert(/'polygon'( \| 'duplicate')?( \| 'symSlider')?( \| 'anchorStamp')? \| null = null/.test(store), 'conversionDialog 含 polygon (兼容 symSlider/anchorStamp)');
+  assert(/'polygon'( \| 'duplicate')?( \| 'symSlider')?( \| 'anchorStamp')?( \| 'shapeGen')? \| null = null/.test(store), 'conversionDialog 含 polygon (兼容 symSlider/anchorStamp/ v690 shapeGen)');
   const app = readSrc('src/App.tsx');
   assert(/\{store\.conversionDialog === 'polygon' && <PolygonDialog \/>\}/.test(app), 'App 挂载 PolygonDialog');
   assert(/polygon[\s\S]*?defaults: \['Ctrl\+Shift\+D'\]/.test(readSrc('src/osu/hotkeys.ts')) && /openConversion\('polygon'\)/.test(app + readSrc('src/osu/editorCommands.ts')), 'Ctrl+Shift+D 快捷键 (lazer 同款; v286 注册表默认键; v646 命令层)');

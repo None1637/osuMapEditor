@@ -377,6 +377,11 @@ export function Inspector() {
       <div className="space-y-1.5 border-t border-white/10 pt-2">
         <div className="font-bold text-white/60">{t('inspector.generate_title', 'Generate')}</div>
         <div className="flex flex-col gap-1">
+          {/* v690: 在选中控制点后插入正圆弧/正多边形环 (保留前后所有锚点) */}
+          <UiControl id="inspector.shape-gen"><Btn data-conv-open="shapeGen" onClick={() => executeEditorCommand('shape-gen')}
+            title={t('inspector.shape_gen_tip', 'Insert a circular arc or regular polygon after the selected control point (all existing anchors kept)')}>
+            <UiText id="inspector.shape-gen" textKey="inspector.shape_gen">Generate Shape After Point</UiText>
+          </Btn></UiControl>
           <UiControl id="inspector.polygon"><Btn data-conv-open="polygon" onClick={() => executeEditorCommand('polygon')} title={t('inspector.polygon_tip', 'Generate a polygon of circles ({key})', { key: hotkeyLabel('polygon') })}>
             <UiText id="inspector.polygon" textKey="inspector.polygon_generate">Polygon Generator</UiText>
           </Btn></UiControl>

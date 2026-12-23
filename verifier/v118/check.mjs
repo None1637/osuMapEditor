@@ -14,7 +14,8 @@ const cv = read('src/components/EditorCanvas.tsx');
 
 // mousedown: nodeDragRef 记录按下时 Ctrl 状态
 assert(/export interface NodeDragState \{[\s\S]*?toggleRed: boolean/.test(read('src/osu/nodeDragApply.ts')), 'nodeDragRef/NodeDragState: toggleRed 字段');
-assert(/toggleRed: mods\.ctrlKey \|\| mods\.metaKey/.test(cv), 'mousedown: toggleRed = 按下时 Ctrl/Meta (singleSliderNodePress mods)');
+// v685 适配: 单锚点拖拽通道抽为 startSingleNodeDrag(..., toggleRed) — 入口仍传 mods.ctrlKey || mods.metaKey
+assert(/startSingleNodeDrag\(so, hitIdx, ctrl, p, mods\.ctrlKey \|\| mods\.metaKey\)/.test(cv), 'mousedown: toggleRed = 按下时 Ctrl/Meta (singleSliderNodePress mods)');
 
 // mousedown: 插点包在 Ctrl 判定内 (v319: 对齐 lazer — 无线段距离上限, 原位置插入;
 // v326: stable 语义 — Ctrl+左键点击任何位置都插点, 命中门槛/落空守卫移除)

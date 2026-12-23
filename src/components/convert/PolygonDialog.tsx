@@ -5,7 +5,7 @@ import { DraggableDialog, DraftNum, loadParams, saveParams, useSaveParamsOnClose
 import { ConversionActions, ConversionRow } from './ConversionControls';
 import { useConversionPreview } from './useConversionPreview';
 import { UiAutoControl, UiAutoText } from '../uiLayout/UiControl'; // v533
-import { computePolygon, DEFAULT_POLYGON_PARAMS, POLYGON_LIMITS as L, type PolygonParams } from '@/osu/convert/polygon';
+import { computePolygon, DEFAULT_POLYGON_DIALOG_PARAMS, POLYGON_LIMITS as L, type PolygonParams } from '@/osu/convert/polygon';
 import { useT } from '@/i18n';
 
 // v657: 行布局统一使用 ConversionRow。
@@ -14,7 +14,7 @@ export function PolygonDialog() {
   const t = useT();
   const bm = store.beatmap;
   const [params, setParams] = useState<PolygonParams>(() => {
-    const p = loadParams('polygon', DEFAULT_POLYGON_PARAMS);
+    const p = loadParams('polygon', DEFAULT_POLYGON_DIALOG_PARAMS); // v690: 默认输出多边形滑条
     // 首个物件 newCombo 跟随当前选区 NC 状态 (lazer 绑定 SelectionNewComboState)
     p.newCombo = !!bm && store.selected.size > 0
       && bm.hitObjects.filter(o => store.selected.has(o.id)).every(o => !!o.newCombo);
@@ -34,6 +34,19 @@ export function PolygonDialog() {
 
   return (
     <DraggableDialog title={t('convert.polygon_title', 'Polygon Generation')} testid="polygon" onClose={() => store.closeConversion()}>
+      {/* v690: 输出类型 — 多边形滑条 (闭合, 回到首点; 支持 n 角星走法) 或原版单点串 */}
+      <ConversionRow label={t('convert.polygon_output', 'Output')}>
+        <label className="flex items-center gap-1 cursor-pointer select-none">
+          <UiAutoControl localId="output-slider"><input type="radio" name="polygon-output" checked={!!params.slider} data-conv="output-slider"
+            onChange={() => upd({ slider: true })} /></UiAutoControl>
+          <UiAutoText localId="output-slider" textKey="convert.polygon_output_slider">Polygon slider</UiAutoText>
+        </label>
+        <label className="flex items-center gap-1 cursor-pointer select-none">
+          <UiAutoControl localId="output-circles"><input type="radio" name="polygon-output" checked={!params.slider} data-conv="output-circles"
+            onChange={() => upd({ slider: false })} /></UiAutoControl>
+          <UiAutoText localId="output-circles" textKey="convert.polygon_output_circles">Hit circles</UiAutoText>
+        </label>
+      </ConversionRow>
       <ConversionRow label={t('convert.polygon_vertices', 'Vertices')}>
         <DraftNum value={params.vertices} testid="vertices" min={L.vertices[0]} max={L.vertices[1]}
           set={v => upd({ vertices: Math.round(v) })} />
@@ -74,7 +87,9 @@ export function PolygonDialog() {
         <span className="text-white/40"><UiAutoText localId="new-combo" textKey="convert.polygon_first_only">First object only</UiAutoText></span>
       </ConversionRow>
       <div className="text-white/40">
-        {t('convert.polygon_summary', 'Start {time}ms · center (256,192) · will create {n} Hit Circles', { time: result.startTime, n: params.vertices * params.repeats })}
+        {params.slider
+          ? t('convert.polygon_summary_slider', 'Start {time}ms · center (256,192) · will create 1 polygon slider ({n} vertices)', { time: result.startTime, n: Math.round(params.vertices) * Math.round(params.repeats) })
+          : t('convert.polygon_summary', 'Start {time}ms · center (256,192) · will create {n} Hit Circles', { time: result.startTime, n: params.vertices * params.repeats })}
       </div>
       {/* v395: 顶点出游玩区照常生成, 原红色拦截提示移除 */}
       <ConversionActions applyKey="convert.create" applyText="Create"

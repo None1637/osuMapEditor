@@ -18,10 +18,10 @@ assert(/scalePerCopy: number;\s*\/\/ v116/.test(dup), '参数 scalePerCopy (带�
 assert(/scaleSlidersGreenLines: boolean;\s*\/\/ v116/.test(dup), '参数 scaleSlidersGreenLines (带语义注释)');
 assert(/scalePerCopy: 0, scaleSlidersGreenLines: false/.test(dup), '默认: 不缩放不勾选');
 
-// duplicate.ts: 几何缩放 (先缩放再旋转再平移, 下限 0.1; 滑条由勾选门控; 长度同步)
-assert(/const s = Math\.max\(0\.1, 1 \+ p\.scalePerCopy \* i\);/.test(dup), '第 i 份缩放 s = 1 + i×scalePerCopy (下限 0.1)');
+// duplicate.ts: 几何缩放 (先缩放再旋转再平移, 下限 0.1; v116/v691 滑条由「同时缩放滑条」勾选框显式门控; 长度同步)
+assert(/const s = duplicateCopyScale\(p\.scalePerCopy, i, p\.scaleMode\);/.test(dup) && /Math\.pow\(base, i\)/.test(dup), 'v694/v695: 第 i 份缩放 s = duplicateCopyScale(值, i, 模式) (等比连乘/等差线性, 下限 0.1)');
 assert(/const rotS = \(p0: Pt, k: number\): Pt => \(\{[\s\S]{0,120}\(p0\.x - c\.x\) \* k \* cos/.test(dup), '缩放并入旋转平移矩阵 (v437 rotS)');
-assert(/const k = o\.type === 'slider' && !p\.scaleSlidersGreenLines \? 1 : s;/.test(dup), '滑条仅勾选时参与缩放 (否则 k=1)');
+assert(/const k = o\.type === 'slider' && !p\.scaleSlidersGreenLines \? 1 : s;/.test(dup), 'v691: 滑条只在勾选「同时缩放滑条」时参与几何缩放 (否则 k=1)');
 assert(/if \(k !== 1\) cl\.length = Math\.round\(\(o\.length \?\? 0\) \* k \* 100\) \/ 100;/.test(dup), '滑条像素长度同步缩放');
 
 // duplicate.ts: 补偿绿线纯函数
@@ -31,6 +31,7 @@ assert(/g\.beatLength = -100 \/ sv;/.test(dup), '绿线 beatLength = -100/SV (�
 assert(/const vel = sliderVelocityAt\(merged, head, sm\);/.test(dup), '尾时间按缩放后 SV 推导 (时长与原件一致)');
 assert(/new Map<number, TimingPoint>\(\[\.\.\.restores, \.\.\.heads\]\)/.test(dup), '同刻冲突头部绿线优先');
 assert(/defaultNewPoint\(basePts, time, false\)/.test(dup), '绿线字段克隆生效绿线 (lazer addNew)');
+assert(/v691: 按用户反馈改回显式勾选/.test(dup), 'v691 语义注释 (显式勾选框决定缩放是否作用于滑条)');
 
 // DuplicateDialog: 输入行与接线
 assert(/testid="scalePerCopy"/.test(dlg) && /upd\(\{ scalePerCopy: v \}\)/.test(dlg), '「缩放/份」输入框');

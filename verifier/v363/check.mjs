@@ -35,7 +35,8 @@ section('源码: 手绘拖拽中幽灵不抑制 (Bug A)');
   assert(/cur\.over \|\| !store\.limitToPlayfield \|\| placingDrag/.test(ec), '手绘拖出游玩区幽灵同样保持 (v483: 主门控 inside→over, 更宽)');
   assert(/const bspline = store\.pendingSlider\.some\(pt => pt\.bspline\);/.test(ec), '手绘拟合点 bspline 标记检测');
   // v387 适配: 手绘幽灵直接以 'B4' + builder 控制点渲染 (computeRawPath 支持 B 样条; 撤销 v377 的 bsplineToStableBezier 拟合)
-  assert(/const finalCtrl = bspline \? computed\.controlPoints : preserveArcsForBezier\(/.test(ec), '手绘预览跳过 preserveArcsForBezier (直用 builder 控制点, v387)');
+  // v686 适配: 红锚点强制 B 时也跳过 v75 弧段转换; bspline 仍优先直用 builder 控制点
+  assert(/const finalCtrl = bspline \|\| computed\.anchorForcesBezier \? computed\.controlPoints : preserveArcsForBezier\(/.test(ec), '手绘预览跳过 preserveArcsForBezier (直用 builder 控制点, v387)');
   assert(/curveType: bspline \? 'B4' : computed\.curveType/.test(ec), "手绘幽灵按 'B4' 渲染 (与落盘 finishFreehandSlider 同源, v387)");
   const st = read('src/osu/store.ts');
   assert(/pendingSlider: \{ x: number; y: number; redAnchor: boolean; bspline\?: boolean \}\[\]/.test(st), 'pendingSlider 类型含 bspline 可选标记');

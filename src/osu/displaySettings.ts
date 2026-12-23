@@ -31,6 +31,8 @@ export interface DisplaySettings {
   sliderGradientTrack: boolean;
   /** v381: 上方时间轴 hitsound 粉药丸 (采样集+音量) 与绿线 SV 药丸显示 (关 = 都不画, 命中测试同步关闭) */
   timelineSvSample: boolean;
+  /** v693: 滑条点互动反馈 — 悬停滑条控制点时显示的橙/红圆环; 关 = 不画环 (右上角悬停详细信息仍保留) */
+  sliderPointHoverFeedback: boolean;
   // v284: timelineTransparent 开关移除 — 时间轴半透明成为唯一行为 (用户要求: 默认就是半透明, 不要开关)
 }
 
@@ -56,6 +58,7 @@ function loadDisplaySettings(): DisplaySettings {
     selectionBounds: true,      // v254: 默认画黄框 (v49 起的行为)
     sliderGradientTrack: false, // v353: 默认纯黑轨道 (保持 v19 起观感, 渐变轨道为可选)
     timelineSvSample: true,     // v381: 默认显示 SV/音量药丸 (v53/v61 起的行为)
+    sliderPointHoverFeedback: true, // v693: 默认显示悬停环 (保持旧行为, 可关)
     // v284: timelineTransparent 移除 (半透明为唯一行为)
   };
   try {
@@ -78,6 +81,7 @@ function loadDisplaySettings(): DisplaySettings {
       selectionBounds: p.selectionBounds !== false,
       sliderGradientTrack: !!p.sliderGradientTrack, // v353
       timelineSvSample: p.timelineSvSample !== false, // v381: 默认显示
+      sliderPointHoverFeedback: p.sliderPointHoverFeedback !== false, // v693: 旧配置缺键默认开
       // v284: timelineTransparent 移除 (localStorage 残留键忽略)
     };
   } catch { return def; }

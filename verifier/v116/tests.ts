@@ -23,34 +23,35 @@ const bmOf = (points: TimingPoint[]): Beatmap => ({
 } as unknown as Beatmap);
 const P = (patch: Partial<DuplicateParams>): DuplicateParams => ({ ...DEFAULT_DUPLICATE_PARAMS, ...patch });
 
-section('缩放/份: 0.1 => 第 1 份 1.1x, 第 2 份 1.2x (绕选区中心)');
+section('缩放/份: 0.1 => 第 1 份 1.1x, 第 2 份 1.21x (逐份连乘, 绕选区中心)');
 {
   const bm = bmOf([tp(0, 500, true)]);
   const objs = [circle(1, 200, 1000), circle(2, 312, 1500)]; // 选区中心 (256,192)
   const out = computeDuplicate(bm, objs, 'selection', P({ count: 2, intervalBeats: 1, scalePerCopy: 0.1 }));
   // 第 1 份 (s=1.1): 200 -> 256-56*1.1=194.4->194, 312 -> 256+56*1.1=317.6->318
   assert(out[0].x === 194 && out[1].x === 318, `第 1 份 1.1x (实际 ${out[0].x}/${out[1].x})`);
-  // 第 2 份 (s=1.2): 256-67.2=188.8->189, 256+67.2=323.2->323
-  assert(out[2].x === 189 && out[3].x === 323, `第 2 份 1.2x (实际 ${out[2].x}/${out[3].x})`);
+  // 第 2 份 (v694 s=1.1^2=1.21): 256-67.76=188.24->188, 256+67.76=323.76->324
+  assert(out[2].x === 188 && out[3].x === 324, `第 2 份 1.21x (实际 ${out[2].x}/${out[3].x})`);
   assert(out[0].time === 1500 && out[2].time === 2000, '时间偏移不受缩放影响 (各 +i×1 拍 = 500ms)');
 }
 
-section('缩放/份: -0.1 => 第 1 份 0.9x, 第 2 份 0.8x');
+section('缩放/份: -0.1 => 第 1 份 0.9x, 第 2 份 0.81x (逐份连乘)');
 {
   const bm = bmOf([tp(0, 500, true)]);
   const objs = [circle(1, 200, 1000), circle(2, 312, 1500)];
   const out = computeDuplicate(bm, objs, 'selection', P({ count: 2, intervalBeats: 1, scalePerCopy: -0.1 }));
-  // s=0.9: 256-50.4=205.6->206, 256+50.4=306.4->306; s=0.8: 256-44.8=211.2->211, 256+44.8=300.8->301
+  // s=0.9: 256-50.4=205.6->206, 256+50.4=306.4->306; s=0.9^2=0.81: 256-45.36=210.64->211, 256+45.36=301.36->301
   assert(out[0].x === 206 && out[1].x === 306, `第 1 份 0.9x (实际 ${out[0].x}/${out[1].x})`);
-  assert(out[2].x === 211 && out[3].x === 301, `第 2 份 0.8x (实际 ${out[2].x}/${out[3].x})`);
+  assert(out[2].x === 211 && out[3].x === 301, `第 2 份 0.81x (实际 ${out[2].x}/${out[3].x})`);
 }
 
-section('滑条: 未勾选 => 不缩放 (几何与长度原样); 勾选 => 控制点与像素长度同步缩放');
+section('v116/v691: 滑条缩放由「同时缩放滑条」勾选框显式门控; 勾选同时补补偿绿线');
 {
   const bm = bmOf([tp(0, 500, true)]);
   const objs = [slider(1, 1000)];
   const off = computeDuplicate(bm, objs, 'playfield', P({ count: 1, intervalBeats: 1, scalePerCopy: 0.1, scaleSlidersGreenLines: false }));
-  assert(off[0].x === 256 && off[0].curvePoints![0].x === 356 && off[0].length === 100, '未勾选: 滑条原样');
+  assert(off[0].x === 256 && off[0].curvePoints![0].x === 356 && off[0].length === 100, '未勾选: 滑条几何/长度保持原样 (不缩放)');
+  assert(computeDuplicateScaleTiming(bm, objs, P({ count: 1, intervalBeats: 1, scalePerCopy: 0.1, scaleSlidersGreenLines: false }), []).length === 0, '未勾选: 不生成补偿绿线');
   const on = computeDuplicate(bm, objs, 'playfield', P({ count: 1, intervalBeats: 1, scalePerCopy: 0.1, scaleSlidersGreenLines: true }));
   // 锚点 (256,192): 头不动, 尾 256+100*1.1=366, length 110
   assert(on[0].x === 256 && on[0].curvePoints![0].x === 366, `勾选: 控制点 1.1x (实际 ${on[0].curvePoints![0].x})`);
@@ -90,16 +91,16 @@ section('补偿绿线: 不勾选/缩放为 0/无滑条 => 不生成');
   assert(computeDuplicateScaleTiming(bm, [circle(1, 256, 1000)], P({ count: 1, scalePerCopy: 0.1, scaleSlidersGreenLines: true }), []).length === 0, '无滑条 => 空');
 }
 
-section('多份: 第 2 份 s=1.2 独立生成, 各份时长均不变');
+section('多份: 第 2 份 s=1.21 独立生成, 各份时长均不变');
 {
   const bm = bmOf([tp(0, 500, true)]);
   const objs = [slider(1, 1000)];
   const p = P({ count: 2, intervalBeats: 4, scalePerCopy: 0.1, scaleSlidersGreenLines: true });
   const gs = computeDuplicateScaleTiming(bm, objs, p, []);
-  // 份1: 头 3000 SV1.1 / 尾 3500 还原; 份2: 头 5000 SV1.2 / 尾 5500 还原 (时长均 500ms)
+  // 份1: 头 3000 SV1.1 / 尾 3500 还原; 份2 (v694 连乘): 头 5000 SV1.21 / 尾 5500 还原 (时长均 500ms)
   const heads = gs.filter(g => g.beatLength !== -100).map(g => g.time).sort((a, b) => a - b);
   assert(JSON.stringify(heads) === JSON.stringify([3000, 5000]), `两份头部绿线 [${heads}]`);
-  assert(gs.some(g => g.time === 5000 && near(g.beatLength, -100 / 1.2)), '份2 头 SV=1.2x');
+  assert(gs.some(g => g.time === 5000 && near(g.beatLength, -100 / 1.21)), '份2 头 SV=1.21x');
   assert(gs.filter(g => near(g.beatLength, -100)).length === 2, '两条还原绿线');
 }
 

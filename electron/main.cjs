@@ -16,6 +16,7 @@ const bassAudio = createBassAudio(app, readSettings)
 let handleLocalFs = null
 // v77: 最近难度列表维护 (ESM 纯函数, main() 动态 import)
 let pushRecent = null
+let pruneMissingRecents = null // v661
 // v185: 谱面备份核心 (ESM, main() 动态 import)
 let backupCore = null
 // v493: GitHub Releases 更新检测核心 (ESM 纯函数, main() 动态 import)
@@ -35,6 +36,22 @@ function writeSettings(s) {
 }
 function dirExists(p) {
   try { return !!p && fs.statSync(p).isDirectory() } catch { return false }
+}
+
+// v661: 难度改名或文件移动后，旧最近记录不能继续留在菜单/启动恢复里指向不存在的文件。
+function readExistingRecents() {
+  const s = readSettings()
+  const before = Array.isArray(s.recents) ? s.recents : []
+  const fileExists = (r) => {
+    const folder = r.root === "external"
+      ? r.folderAbs
+      : r.folderAbs || (s.songsDir && r.folderRel != null ? path.join(s.songsDir, r.folderRel) : null)
+    if (!folder) return false
+    try { return fs.statSync(path.join(folder, r.file)).isFile() } catch { return false }
+  }
+  const valid = pruneMissingRecents ? pruneMissingRecents(before, fileExists) : before
+  if (valid.length !== before.length) writeSettings({ ...s, recents: valid })
+  return valid
 }
 
 // ---------- 内嵌服务器 ----------
@@ -149,7 +166,7 @@ ipcMain.handle("set-hide-title-bar", (_e, b) => {
 })
 
 // v94: 最近难度列表 (渲染端启动时取 recents[0] 自动恢复上次谱面)
-ipcMain.handle("get-recents", () => readSettings().recents ?? [])
+ipcMain.handle("get-recents", () => readExistingRecents())
 
 ipcMain.handle("pick-osu-dir", async (_e, defaultPath) => {
   const r = await dialog.showOpenDialog(win, {
@@ -295,6 +312,8 @@ async function createWindow() {
 
 // ---------- v215: 关于窗口 (菜单栏「关于」→ 版本/声明 + GitHub 源码与 Releases 链接) ----------
 const APP_VERSION = require("../package.json").version
+// v697: 小版本号/构建号 (项目 vNNN) — 与 0.1.4 一起参与更新判断, 并在更新窗口展示
+const APP_BUILD = Number(require("../package.json").osuMapEditorBuild) || 0
 let aboutWin = null
 
 function openAboutWindow() {
@@ -351,9 +370,10 @@ ipcMain.on("timing-menu-state", (_e, s) => {
 //   sliderHalfSnap = v443 滑条长度按 1/2 细分吸附 (默认关 = 当前细分整格)
 //   svRedlineBoost = v455 Alt 拖尾 SV 超界插红线扩程 (默认关 = 钳制 [0.1,10])
 //   svTailRestore = v457 Alt 拖尾变速后插还原绿/红线到后续滑条头 (默认开)
-let editorPrefsState = { dragAdjustNumbers: true, moveDeadzone2px: true, sliderHalfSnap: false, svRedlineBoost: false, svTailRestore: true }
+//   clickSelectSliderNodes = v684 左键点击选中滑条锚点 (默认开)
+let editorPrefsState = { dragAdjustNumbers: true, moveDeadzone2px: true, sliderHalfSnap: false, svRedlineBoost: false, svTailRestore: true, clickSelectSliderNodes: true }
 ipcMain.on("editor-prefs-state", (_e, s) => {
-  editorPrefsState = { dragAdjustNumbers: s?.dragAdjustNumbers !== false, moveDeadzone2px: s?.moveDeadzone2px !== false, sliderHalfSnap: s?.sliderHalfSnap === true, svRedlineBoost: s?.svRedlineBoost === true, svTailRestore: s?.svTailRestore !== false }
+  editorPrefsState = { dragAdjustNumbers: s?.dragAdjustNumbers !== false, moveDeadzone2px: s?.moveDeadzone2px !== false, sliderHalfSnap: s?.sliderHalfSnap === true, svRedlineBoost: s?.svRedlineBoost === true, svTailRestore: s?.svTailRestore !== false, clickSelectSliderNodes: s?.clickSelectSliderNodes !== false }
   buildMenu()
 })
 
@@ -400,8 +420,8 @@ function fetchJson(url) {
 ipcMain.handle("check-update", async () => {
   try {
     const rel = await fetchJson(RELEASES_LATEST_URL)
-    return { ok: true, current: APP_VERSION, update: updateCheckCore.pickUpdateInfo(rel, APP_VERSION) }
-  } catch (e) { return { ok: false, current: APP_VERSION, error: String((e && e.message) || e) } }
+    return { ok: true, current: APP_VERSION, currentBuild: APP_BUILD, update: updateCheckCore.pickUpdateInfo(rel, APP_VERSION, APP_BUILD) }
+  } catch (e) { return { ok: false, current: APP_VERSION, currentBuild: APP_BUILD, error: String((e && e.message) || e) } }
 })
 // 确认更新 → 系统浏览器打开 release 页 (仅放行 https, 防渲染端注入任意协议)
 ipcMain.handle("open-external", (_e, url) => {
@@ -551,6 +571,7 @@ const MENU_LABELS = {
   "menu.slider_half_snap": { en: "Snap Slider Length to Half Divisor (Finer)", "zh-CN": "滑条长度按 1/2 细分吸附 (更细)", "zh-TW": "滑條長度按 1/2 細分吸附 (更細)" },
   "menu.sv_redline_boost": { en: "Alt Tail-drag SV beyond 0.1x-10x via Redline (BPM x2^n)", "zh-CN": "Alt拖滑条尾变速通过变BPM突破sv上限", "zh-TW": "Alt拖滑條尾變速通過變BPM突破sv上限" }, // v455; v456: 文案简化 (用户要求)
   "menu.sv_tail_restore": { en: "Alt Tail-drag: Restore SV/BPM for Later Sliders", "zh-CN": "Alt拖滑条尾变速还原后续sv", "zh-TW": "Alt拖滑條尾變速還原後續sv" }, // v457
+  "menu.click_select_slider_nodes": { en: "Click to Select Slider Anchors", "zh-CN": "左键点击选中滑条锚点", "zh-TW": "左鍵點擊選中滑條錨點" }, // v684
   "menu.reload": { en: "Reload", "zh-CN": "刷新", "zh-TW": "重新整理" },
   "menu.devtools": { en: "Developer Tools", "zh-CN": "开发者工具", "zh-TW": "開發者工具" },
   "menu.quit": { en: "Quit", "zh-CN": "退出", "zh-TW": "結束" },
@@ -579,7 +600,7 @@ function buildMenu() {
   const songsDir = readSettings().songsDir
   const curFolderAbs = menuState?.folderAbs || (menuState?.folderRel != null && songsDir ? path.join(songsDir, menuState.folderRel) : null) // v611: 外部谱面用绝对目录
   const curFileAbs = curFolderAbs && menuState ? path.join(curFolderAbs, menuState.file) : null
-  const recents = readSettings().recents ?? []
+  const recents = readExistingRecents() // v661: 菜单只展示仍可定位的文件
   const send = (cmd) => win?.webContents.send("menu-cmd", cmd)
   const template = [
     {
@@ -739,6 +760,7 @@ function buildMenu() {
         { label: mT("menu.slider_half_snap"), type: "checkbox", checked: editorPrefsState.sliderHalfSnap, click: () => send({ type: "settings-toggle-editor-pref", key: "sliderHalfSnap" }) }, // v443
         { label: mT("menu.sv_redline_boost"), type: "checkbox", checked: editorPrefsState.svRedlineBoost, click: () => send({ type: "settings-toggle-editor-pref", key: "svRedlineBoost" }) }, // v455
         { label: mT("menu.sv_tail_restore"), type: "checkbox", checked: editorPrefsState.svTailRestore, click: () => send({ type: "settings-toggle-editor-pref", key: "svTailRestore" }) }, // v457
+        { label: mT("menu.click_select_slider_nodes"), type: "checkbox", checked: editorPrefsState.clickSelectSliderNodes, click: () => send({ type: "settings-toggle-editor-pref", key: "clickSelectSliderNodes" }) }, // v684
         { type: "separator" },
         // v480: Ctrl+R 刷新圖譜不跳保存警告 (soulten, 极度危险) — role:reload 是整页重载,
         //   未保存改动直接丢弃; 改发 menu-cmd 走渲染端 reloadMap (v350, 内含 guardUnsaved 确认)
@@ -774,7 +796,9 @@ app.on("before-quit", () => bassAudio.dispose())
 async function main() {
   const { createLocalFsHandler } = await import("../server/localFsCore.mjs")
   handleLocalFs = makeLocalFsHandler(createLocalFsHandler)
-  pushRecent = (await import("../server/recentsCore.mjs")).pushRecent
+  const recentsCore = await import("../server/recentsCore.mjs")
+  pushRecent = recentsCore.pushRecent
+  pruneMissingRecents = recentsCore.pruneMissingRecents // v661
   backupCore = await import("../server/backupCore.mjs") // v185: 谱面备份
   updateCheckCore = await import("../server/updateCheckCore.mjs") // v493: 更新检测
   const timingCore = await import("../server/timingCore.mjs") // v672: Timing Lab
