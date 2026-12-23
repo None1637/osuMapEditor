@@ -15,18 +15,21 @@ export function SplitDialog() {
   useSaveParamsOnClose('split', params); // v242: 关窗 (含取消/X) 也保存
   const bm = store.beatmap;
   // 仅单选滑条时可用 (Inspector 只在单选滑条时给入口; 这里兜底校验)
+  // v700: 实时预览 — 源滑条被原地修改时引用不变；内容签名变则返回新的 slider → result/preview 重算。
+  const selectedSliders = bm ? bm.hitObjects.filter(o => store.selected.has(o.id) && o.type === 'slider') : [];
+  const sourceSig = selectedSliders.length === 1 ? JSON.stringify(selectedSliders[0]) : `count=${selectedSliders.length}:${selectedSliders.map(o => o.id).join(',')}`;
   const slider = useMemo(() => {
     if (!bm) return null;
-    const sel = bm.hitObjects.filter(o => store.selected.has(o.id) && o.type === 'slider');
-    return sel.length === 1 ? sel[0] : null;
+    return selectedSliders.length === 1 ? selectedSliders[0] : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bm, store.selected, store.conversionDialog, store.historySeq]); // v476: historySeq — undo/redo 后 bm 引用不变, 靠代数刷新物件引用
+  }, [bm, store.conversionDialog, store.historySeq, sourceSig]); // v476: historySeq — undo/redo 后 bm 引用不变; v700: sourceSig — 源滑条原地修改也刷新
 
   // 实时预览: 参数/选区变化即重算; 非法参数不生成预览
   // v346: 「未选滑条」提示在渲染期 t() (语言切换即时生效), 不塞进 useMemo 缓存
   const result = useMemo(
     () => (bm && slider ? computeSplit(bm, slider, params) : { objects: [], error: undefined }),
-    [bm, slider, params],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bm, slider, params, sourceSig], // v700: 源滑条原地修改时 slider 引用不变 → 仍须靠内容签名触发 result 重算
   );
   const error = result.error ?? (slider ? undefined : t('convert.split_select_one', 'Please select a single slider'));
   useConversionPreview(slider && result.objects.length ? { hideIds: [slider.id], objects: result.objects } : null, [result, slider]);

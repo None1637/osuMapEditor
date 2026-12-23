@@ -54,7 +54,7 @@ console.log('== B) 当前真实 Release 的误写 tag 不再触发更新; 新小
 console.log('== C) 源码接线');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 696, 'package.json: version 0.1.4 + osuMapEditorBuild 696');
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 700, 'package.json: version 0.1.4 + osuMapEditorBuild 700 (v700 当前；v699 修复后继续递增)');
   const main = read('electron/main.cjs');
   assert(/const APP_BUILD = Number\(require\("\.\.\/package\.json"\)\.osuMapEditorBuild\) \|\| 0/.test(main), 'main.cjs 读取 APP_BUILD');
   assert(/return \{ ok: true, current: APP_VERSION, currentBuild: APP_BUILD, update: updateCheckCore\.pickUpdateInfo\(rel, APP_VERSION, APP_BUILD\) \}/.test(main), 'check-update IPC: 返回 currentBuild 并带 APP_BUILD 比较');
@@ -97,7 +97,7 @@ console.log('== D) Electron: 更新窗口显示 + 跳过键 + 真实 currentBuil
     };
     await normalizeEnv(evalJs);
     const real = await evalJs(`window.osuEditor.checkUpdate()`);
-    assert(real && real.current === '0.1.4' && real.currentBuild === 696, `真实 check-update IPC 返回 current=0.1.4, currentBuild=696 (${JSON.stringify({ ok: real?.ok, current: real?.current, currentBuild: real?.currentBuild, update: real?.update, error: real?.error })})`);
+    assert(real && real.current === '0.1.4' && real.currentBuild === 700, `真实 check-update IPC 返回 current=0.1.4, currentBuild=700 (${JSON.stringify({ ok: real?.ok, current: real?.current, currentBuild: real?.currentBuild, update: real?.update, error: real?.error })})`);
     if (real && real.ok) assert(real.update === null, '真实 GitHub latest 对当前 0.1.4+v696 判定为无更新 (tag 误写 v1.0.4 已通过 name 纠正, 远端无小版本)');
     else console.log('  (网络不可用, 跳过真实 latest 的 update===null 断言)');
 

@@ -1,5 +1,7 @@
 // v690: 「在选中点后插入图形」弹窗 — 选中滑条上的一个点后，插入回到该点的正圆弧环 / 正多边形环，
 //   原滑条前后的所有锚点/控制点按顺序保留 (圆弧中间白点是大小控制点，应用后已选中可直接拖动)。
+// v700: 尺寸取「选中锚点到下一个锚点的距离」— 圆弧=直径，多边形/星形=边长；末点无下一个锚点时回退手动半径。
+//   源物件内容签名驱动 useMemo，同一窗口开着拖节点/改锚点预览即时重算。
 import { useMemo, useState } from 'react';
 import { store, useEditor } from '@/osu/store';
 import type { HitObject } from '@/osu/parser';
@@ -8,7 +10,7 @@ import { ConversionActions, ConversionRow } from './ConversionControls';
 import { useConversionPreview } from './useConversionPreview';
 import { UiAutoControl } from '../uiLayout/UiControl';
 import {
-  DEFAULT_SHAPE_GEN_PARAMS, SHAPE_GEN_LIMITS as L, generateShapeAfterNode,
+  DEFAULT_SHAPE_GEN_PARAMS, SHAPE_GEN_LIMITS as L, generateShapeAfterNode, shapeAnchorEdgeLength,
   type ShapeGenError, type ShapeKind, type ShapeGenParams,
 } from '@/osu/convert/shapeGen';
 import { useT } from '@/i18n';
@@ -30,10 +32,13 @@ export function ShapeGenDialog() {
       if (o && o.type === 'slider') { slider = o; nodeIndex = [...set][0]; }
     }
   }
+  // v700: 源物件原地修改 (拖锚点/控制点) 时引用不变；用内容签名驱动重算 (预览 emit 不改源物件，不会循环)
+  const sourceSig = slider ? JSON.stringify(slider) : '';
+  const edgeLength = slider && nodeIndex !== null ? shapeAnchorEdgeLength(slider, nodeIndex) : null;
   const result = useMemo(
-    () => (slider && nodeIndex !== null ? generateShapeAfterNode(slider, nodeIndex, params) : null),
+    () => (slider && nodeIndex !== null ? generateShapeAfterNode(slider, nodeIndex, params, { useAnchorEdge: true }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bm, slider, nodeIndex, params],
+    [bm, slider, nodeIndex, params, sourceSig],
   );
   const previewObject = result?.object ?? null;
   useConversionPreview(slider && previewObject ? { hideIds: [slider.id], objects: [previewObject] } : null, [previewObject]);
@@ -67,11 +72,20 @@ export function ShapeGenDialog() {
               <option value="polygon">{t('convert.shape_polygon', 'Regular polygon')}</option>
             </select></UiAutoControl>
           </ConversionRow>
-          <ConversionRow label={t('convert.shape_radius', 'Radius (px)')}>
-            <DraftNum value={params.radius} testid="shape-radius" min={L.radius[0]} max={L.radius[1]} step={1}
-              set={v => upd({ radius: Math.round(v) })} />
-            <span className="text-white/40">{L.radius[0]}–{L.radius[1]}</span>
-          </ConversionRow>
+          {edgeLength !== null ? (
+            <ConversionRow label={t('convert.shape_edge_distance', 'Two-point distance')}>
+              <span className="text-white tabular-nums" data-conv="shape-edge-distance">{edgeLength.toFixed(2)} px</span>
+              <span className="text-white/40">{params.kind === 'arc'
+                ? t('convert.shape_edge_as_diameter', '= full-circle diameter (radius {r} px)', { r: (edgeLength / 2).toFixed(2) })
+                : t('convert.shape_edge_as_side', '= one side length of the generated shape')}</span>
+            </ConversionRow>
+          ) : (
+            <ConversionRow label={t('convert.shape_radius', 'Radius (px)')}>
+              <DraftNum value={params.radius} testid="shape-radius" min={L.radius[0]} max={L.radius[1]} step={1}
+                set={v => upd({ radius: Math.round(v) })} />
+              <span className="text-white/40">{L.radius[0]}–{L.radius[1]} · {t('convert.shape_radius_fallback', 'last anchor — no next anchor, uses manual radius')}</span>
+            </ConversionRow>
+          )}
           <ConversionRow label={t('convert.shape_dir', 'Turn')}>
             <UiAutoControl localId="direction"><select value={String(params.direction)} data-conv="shape-direction"
               onChange={e => upd({ direction: Number(e.target.value) === -1 ? -1 : 1 })}
@@ -110,8 +124,8 @@ export function ShapeGenDialog() {
           </ConversionRow>
           <div className="text-white/45">
             {params.kind === 'arc'
-              ? t('convert.shape_arc_hint', 'Inserts a full circular loop back to the selected point; the white point opposite is the size handle (drag it after applying). All existing anchors before and after stay.')
-              : t('convert.shape_polygon_hint', 'Inserts a closed regular polygon (or n-pointed star) back to the selected point; every original anchor before and after stays.')}
+              ? t('convert.shape_arc_hint', 'Uses the distance from the selected anchor to the next anchor as the full-circle diameter (the last anchor falls back to Radius). Inserts a circular loop back to the selected point; the white handle can be dragged after applying. All original anchors remain.')
+              : t('convert.shape_polygon_hint', 'Uses the distance from the selected anchor to the next anchor as one side length (the last anchor falls back to Radius), then inserts a closed regular polygon (or n-pointed star) back to the selected point. All original anchors remain.')}
           </div>
           {result?.error && <div className="text-red-300">{errMsg(result.error)}</div>}
           {result?.object && (

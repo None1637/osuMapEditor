@@ -65,9 +65,15 @@ export function DraggableDialog({ title, onClose, children, width = 300, testid 
     const mh = resolvedHeight === undefined ? viewportMh : Math.min(viewportMh, Math.max(40, Math.round(resolvedHeight - titleH / fit)));
     if (contentMaxH === null || Math.abs(contentMaxH - mh) > 1) { setContentMaxH(mh); return; }
     // v525: 导入配置/属性面板的外部位置变化也实时应用
-    if (pos && layout?.x !== undefined && layout.y !== undefined && !dragRef.current
-      && (Math.abs(layout.x - pos.x) > 0.5 || Math.abs(layout.y - pos.y) > 0.5)) { setPos({ x: layout.x, y: layout.y }); return; }
-    if (pos === null) {
+    // v699: 先钳到视口再写 pos — 旧逻辑先 setPos(layout 原坐标)，下一轮又因 pos 超视口 setPos(clamped)，
+    //   两个分支来回 setPos → React #185 Maximum update depth exceeded → 整页白屏。
+    //   旧布局/恢复自定义布局里的弹窗位置若超出当前窗口 (分辨率变化/旧保存坐标) 打开该弹窗就触发；
+    //   现在 layout 只是目标，写入的 pos 一定是钳制后的值，下一轮 pos 已等于 clamp(layout) 时不再 setPos。
+    if (layout?.x !== undefined && layout.y !== undefined && !dragRef.current) {
+      const lx = Math.max(0, Math.min(layout.x, window.innerWidth - r.width));
+      const ly = Math.max(chrome, Math.min(layout.y, window.innerHeight - r.height));
+      if (!pos || Math.abs(lx - pos.x) > 0.5 || Math.abs(ly - pos.y) > 0.5) { setPos({ x: lx, y: ly }); return; }
+    } else if (pos === null) {
       // v478: 居中区域 = 顶栏之下 (原为全视口, 窗口过高时标题栏会顶进页签栏行)
       const p = dialogCenterPos(window.innerWidth, window.innerHeight - chrome, r.width, r.height);
       setPos({ x: p.x, y: chrome + p.y });

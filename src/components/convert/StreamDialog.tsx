@@ -23,10 +23,14 @@ export function StreamDialog() {
   const [params, setParams] = useState<StreamParams>(loadStreamParams);
   useSaveParamsOnClose('stream', params); // v242: 关窗 (含取消/X) 也保存
   const bm = store.beatmap;
+  // v700: 实时预览 — 源滑条锚点/时间/长度被原地拖动时引用不变，旧 sliders memo 不失效；
+  //   每次渲染取当前选中滑条内容签名，签名变则返回新数组，result/preview 跟着重算。
+  const selectedSliders = bm ? bm.hitObjects.filter(o => store.selected.has(o.id) && o.type === 'slider') : [];
+  const sourceSig = selectedSliders.map(o => JSON.stringify(o)).join('|');
   const sliders = useMemo(
-    () => (bm ? bm.hitObjects.filter(o => store.selected.has(o.id) && o.type === 'slider') : []),
+    () => selectedSliders,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bm, store.selected, store.conversionDialog, store.historySeq], // v476: historySeq — undo/redo 后 bm 引用不变, 靠代数刷新物件引用
+    [bm, store.conversionDialog, store.historySeq, sourceSig], // v476: historySeq — undo/redo 后 bm 引用不变; v700: sourceSig — 源滑条原地修改也刷新
   );
 
   // 实时预览: 参数/选区变化即重算 (预览物件 id 每次重算会变, 没关系 — 渲染层不按 id 缓存圆)

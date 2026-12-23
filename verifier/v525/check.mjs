@@ -67,7 +67,9 @@ console.log('== B: CDP 拖动/右缘缩放/重开持久化');
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x + dx, y: y + dy, button: 'left', clickCount: 1 });
       await sleep(200);
     };
-    await drag(initial.tx, initial.ty, 40, 25);
+    // v699: 显示设置新增滑条点开关行后窗口高度在 1560 高屏上已贴近底边 (y=163 即最大下移量)，
+    //   向右下拖动会被 DraggableDialog 的视口钳制挡住；改为向左上拖 (-40,-25) 验证位置持久化。
+    await drag(initial.tx, initial.ty, -40, -25);
     const moved = await evalJs(`(() => {
       const d = document.querySelector('[data-dialog="display-panel"]'), r = d.getBoundingClientRect();
       const h = d.querySelector('[data-dialog-resize="right"]').getBoundingClientRect();
@@ -86,7 +88,7 @@ console.log('== B: CDP 拖动/右缘缩放/重开持久化');
       return out;
     })()`);
 
-    assert(Math.abs(moved.x - initial.x - 40) < 2 && Math.abs(moved.y - initial.y - 25) < 2,
+    assert(Math.abs(initial.x - moved.x - 40) < 2 && Math.abs(initial.y - moved.y - 25) < 2,
       `窗口拖动 (${initial.x},${initial.y})→(${moved.x},${moved.y})`);
     assert(Math.abs(out.width - moved.width - 60) < 2, `右缘缩放加宽 60px (${moved.width}→${out.width})`);
     assert(Math.abs(out.cfg.x - out.x) < 1 && Math.abs(out.cfg.y - out.y) < 1 && Math.abs(out.cfg.width - out.width) < 1,

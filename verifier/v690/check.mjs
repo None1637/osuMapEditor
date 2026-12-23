@@ -19,7 +19,7 @@ fs.unlinkSync(out);
 
 {
   const sg = read('src/osu/convert/shapeGen.ts');
-  assert(/export function generateShapeAfterNode\(o: HitObject, nodeIndex: number, params: ShapeGenParams\): ShapeGenResult/.test(sg), '纯函数 generateShapeAfterNode 导出');
+  assert(/export function generateShapeAfterNode\(o: HitObject, nodeIndex: number, params: ShapeGenParams, opts: ShapeGenOptions = \{\}\): ShapeGenResult/.test(sg), '纯函数 generateShapeAfterNode 导出 (v700 增可选 opts: ShapeGenOptions)');
   assert(/export function circleLoopPoints/.test(sg) && /export function polygonLoopPoints/.test(sg), '圆弧/多边形环生成函数导出');
   assert(/loop\[0\] 与选中点同坐标/.test(sg) || /loop, \/\/ loop\[0\]/.test(sg), '插入槽位：loop[0] 与选中点同坐标形成红锚点边界');
   assert(/\.\.\.loop, \/\/ loop\[0\][\s\S]{0,220}\.\.\.\(suffix\.length \? \[\{ x: start\.x, y: start\.y \}\] : \[\]\)[\s\S]{0,100}\.\.\.suffix/.test(sg), '前后缀与闭合回点的重复起点拼接');
@@ -30,7 +30,7 @@ fs.unlinkSync(out);
   assert(/parseBSplineType\(type\) !== null\) return \{ error: 'bspline' \}/.test(sg), 'B4 明确报错不损坏');
 
   const dlg = read('src/components/convert/ShapeGenDialog.tsx');
-  assert(/generateShapeAfterNode\(slider, nodeIndex, params\)/.test(dlg), '弹窗调用纯函数生成预览');
+  assert(/generateShapeAfterNode\(slider, nodeIndex, params, \{ useAnchorEdge: true \}\)/.test(dlg), '弹窗调用纯函数生成预览 (v700: useAnchorEdge=true 按两点距离取尺寸)');
   assert(/useConversionPreview\(slider && previewObject \? \{ hideIds: \[slider\.id\], objects: \[previewObject\] \} : null, \[previewObject\]\)/.test(dlg), '实时预览: 隐藏原滑条 + 幽灵显示新滑条');
   assert(/store\.applyConversion\(\[slider\.id\], \[result\.object\]\)/.test(dlg), '应用: applyConversion 一次 undo 替换源滑条');
   assert(/store\.setSelectedNodes\(\[\[newId, result\.handleIndex\]\]\)/.test(dlg), '应用后自动选中白点手柄, 可直接拖动');
