@@ -25,7 +25,7 @@ fs.unlinkSync(out);
 console.log('== A) 源码: 尺寸来源 + 所有源数据转换的实时刷新');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 722, '当前小版本号 = 711 (v711 一键对齐 + 曲库排序方向后递增)');
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 724, '当前小版本号 = 711 (v711 一键对齐 + 曲库排序方向后递增)');
   const sg = read('src/osu/convert/shapeGen.ts');
   assert(/export function shapeAnchorEdgeLength\(o: HitObject, nodeIndex: number\): number \| null/.test(sg), 'v700: 导出 shapeAnchorEdgeLength');
   assert(/export interface ShapeGenOptions[\s\S]{0,200}useAnchorEdge\?: boolean/.test(sg), 'v700: ShapeGenOptions.useAnchorEdge');
@@ -38,7 +38,8 @@ console.log('== A) 源码: 尺寸来源 + 所有源数据转换的实时刷新')
   assert(/R = edgeForSize \/ \(2 \* Math\.abs\(Math\.sin\(step \* Math\.PI \/ n\)\)\);/.test(sg), '多边形/星形: 路径边长 = d → 反算外接半径');
   const dlg = read('src/components/convert/ShapeGenDialog.tsx');
   assert(/const sourceSig = slider \? JSON\.stringify\(slider\) : '';/.test(dlg), 'ShapeGenDialog: 源滑条内容签名 (原地改节点也刷新)');
-  assert(/\[bm, slider, firstIdx, secondIdx, params, sourceSig\]/.test(dlg), 'ShapeGenDialog result useMemo 依赖 sourceSig + 两选中锚点');
+  assert(/\[bm, slider, firstIdx, secondIdx, params, sourceSig, arcMidX, arcMidY\]/.test(dlg),
+    'ShapeGenDialog (v723) result useMemo 依赖 sourceSig + 两选中锚点 + 拖动后的圆弧中点 M');
   assert(/generateShapeBetweenAnchors\(slider, firstIdx, secondIdx, params\)/.test(dlg), 'ShapeGenDialog 调用 v719 两点替换');
   assert(/data-conv="shape-edge-distance"/.test(dlg) && /shapeAnchorGroupsForSelection/.test(dlg) && !/testid="shape-radius"/.test(dlg), 'ShapeGenDialog: 两个选中锚点显示距离, 不再有手动半径回退');
   const st = read('src/components/convert/StreamDialog.tsx');
@@ -105,12 +106,17 @@ console.log('== A) 源码: 尺寸来源 + 所有源数据转换的实时刷新')
     assert(errors.length === 0, '源改动预览重算无异常');
 
     // v719: 单点不再生效 (无手动半径回退); 改选 0 与 2 两个锚点 → A→B 整段替换
-    await evalJs(`(() => { const s = window.__osuStore; s.setSelectedNodes([[700101, 2]]); })()`);
+    // v723: 弹窗打开时固定捕获 A/B 并清旧选区; 改选锚点需关闭 (等窗口卸载) 后重新打开
+    await evalJs(`window.__osuStore.closeConversion()`);
+    await sleep(220);
+    await evalJs(`(() => { const s = window.__osuStore; s.setSelectedNodes([[700101, 2]]); s.openConversion('shapeGen'); })()`);
     await sleep(260);
     const shapeSingle = await evalJs(`(() => { const s = window.__osuStore, el = document.querySelector('[data-dialog="shapeGen"]');
       return { warning: !!el?.querySelector('[data-conv="shape-need-two"]'), apply: !!document.querySelector('[data-dialog="shapeGen"] [data-conv="apply"]'), pv: !!s.conversionPreview }; })()`);
     assert(shapeSingle.warning && !shapeSingle.apply && !shapeSingle.pv, '只选 1 个锚点: 提示需要两个锚点, 无预览/无手动半径回退');
-    await evalJs(`(() => { const s = window.__osuStore; s.setSelectedNodes([[700101, 0], [700101, 2]]); })()`);
+    await evalJs(`window.__osuStore.closeConversion()`);
+    await sleep(220);
+    await evalJs(`(() => { const s = window.__osuStore; s.setSelectedNodes([[700101, 0], [700101, 2]]); s.openConversion('shapeGen'); })()`);
     await sleep(260);
     const shape3 = await evalJs(`(() => { const s = window.__osuStore, pv = s.conversionPreview, el = document.querySelector('[data-dialog="shapeGen"]');
       return { edge: el?.querySelector('[data-conv="shape-edge-distance"]')?.textContent ?? null, radius: el?.querySelector('[data-conv="shape-radius"]')?.value ?? null, plen: pv?.objects?.[0]?.length ?? null, origLen: s.beatmap.hitObjects[0].length }; })()`);

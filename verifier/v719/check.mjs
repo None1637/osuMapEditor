@@ -23,8 +23,8 @@ console.log('== A) 源码契约');
   const sg = read('src/osu/convert/shapeGen.ts');
   assert(/export function shapeAnchorGroupsForSelection\(o: HitObject, selectedIndices: Iterable<number>\)/.test(sg),
     'shapeGen: 导出 shapeAnchorGroupsForSelection (选中下标归一成锚点组)');
-  assert(/export function generateShapeBetweenAnchors\(o: HitObject, firstIndex: number, secondIndex: number, params: ShapeGenParams\)/.test(sg),
-    'shapeGen: 导出 generateShapeBetweenAnchors (两个锚点替换 A→B 段)');
+  assert(/export function generateShapeBetweenAnchors\(o: HitObject, firstIndex: number, secondIndex: number, params: ShapeGenParams, opts: ShapeGenTwoAnchorOptions = \{\}\): ShapeGenResult/.test(sg),
+    'shapeGen (v723): 导出 generateShapeBetweenAnchors (两个锚点替换 A→B 段; 可选 opts.arcMid, 旧 4 参兼容)');
   assert(/export function regularPolygonSpanPoints\(a: Vec2, b: Vec2, p: Pick<ShapeGenParams, 'sides' \| 'direction' \| 'star' \| 'starStep'>\)/.test(sg),
     'shapeGen: 导出 regularPolygonSpanPoints (AB 为一边, 其余 n-1 边)');
   assert(/params\.kind === 'arc'\s*\?[\s\S]{0,80}semicircleArcPoints\(a, b, params\.direction\)[\s\S]{0,80}:[\s\S]{0,80}regularPolygonSpanPoints\(a, b, params\)/.test(sg),
@@ -186,7 +186,10 @@ console.log('== C) 真实 Electron: 圆弧/正多边形 + 红锚点拖拽 + 自�
       return { text: el?.innerText ?? '', hasApply: !!document.querySelector('[data-dialog="shapeGen"] [data-conv="apply"]'), pv: !!s.conversionPreview,
         warning: !!document.querySelector('[data-dialog="shapeGen"] [data-conv="shape-need-two"]'), radius: !!document.querySelector('[data-conv="shape-radius"]') }; })()`);
     assert(sh.warning && !sh.hasApply && !sh.pv && !sh.radius, '圆弧也只选 1 个点时提示需要两个锚点, 无预览/无应用/无手动半径');
-    await evalJs(`window.__osuStore.setSelectedNodes([[719301, 0], [719301, 2]])`);
+    // v723: 弹窗打开时固定捕获 A/B 并清旧选区; 改选锚点需关闭 (等窗口卸载) 后重新打开
+    await evalJs(`window.__osuStore.closeConversion()`);
+    await sleep(220);
+    await evalJs(`(() => { const s = window.__osuStore; s.setSelectedNodes([[719301, 0], [719301, 2]]); s.openConversion('shapeGen'); })()`);
     await sleep(300);
     sh = await evalJs(`(() => { const s = window.__osuStore, el = document.querySelector('[data-dialog="shapeGen"]'), pv = s.conversionPreview?.objects?.[0];
       return { count: el?.querySelector('[data-conv="shape-anchor-count"]')?.textContent ?? '', dist: el?.querySelector('[data-conv="shape-edge-distance"]')?.textContent ?? '',

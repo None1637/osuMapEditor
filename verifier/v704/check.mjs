@@ -95,12 +95,17 @@ const near2 = (a, b, eps = 0.01) => typeof a === 'number' && Math.abs(a - b) <= 
       return { edge: el?.querySelector('[data-conv="shape-edge-distance"]')?.textContent ?? '', apply: !!document.querySelector('[data-conv="apply"]:not([disabled])'), len: pv?.objects?.[0]?.length ?? null }; })()`);
     assert(/100\.00/.test(sh.edge) && sh.apply && near2(sh.len, 500, 1), `两锚点 0→2 距离 100.00 显示并出现多边形预览: 以 AB 为一边的六边形其余 5 边 = 500 (len=${sh.len})`);
     const lenTwo = sh.len;
-    await evalJs(`window.__osuStore.setSelectedNodes([[704101, 0]])`);
+    // v723: 弹窗打开时固定捕获 A/B; 改选锚点需关闭 (等窗口卸载) 后重新打开
+    await evalJs(`window.__osuStore.closeConversion()`);
+    await sleep(220);
+    await evalJs(`(() => { const s = window.__osuStore; s.setSelectedNodes([[704101, 0]]); s.openConversion('shapeGen'); })()`);
     await sleep(280);
     sh = await evalJs(`(() => { const el = document.querySelector('[data-dialog="shapeGen"]');
       return { text: el?.innerText ?? '', hasApply: !!document.querySelector('[data-conv="apply"]'), pv: !!window.__osuStore.conversionPreview }; })()`);
     assert(/two anchors/i.test(sh.text) && sh.hasApply === false, '只选一个锚点时提示需要两个锚点且不显示应用按钮');
-    await evalJs(`window.__osuStore.setSelectedNodes([[704101, 0], [704101, 2]])`);
+    await evalJs(`window.__osuStore.closeConversion()`);
+    await sleep(220);
+    await evalJs(`(() => { const s = window.__osuStore; s.setSelectedNodes([[704101, 0], [704101, 2]]); s.openConversion('shapeGen'); })()`);
     await sleep(250);
     sh = await evalJs(`(() => ({ len: window.__osuStore.conversionPreview?.objects?.[0]?.length ?? null }))()`);
     assert(sh.len === lenTwo, '重新选中两个锚点后预览恢复');

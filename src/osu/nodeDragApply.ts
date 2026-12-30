@@ -2,6 +2,7 @@
 import type { Beatmap } from './parser';
 import type { Pt } from './objectSnap';
 import { transformNodesFromSnapshot } from './nodeSelection';
+import { refitArcSpan, type ArcDragContext } from './convert/arcEdit'; // v723: 拖动圆弧中间红锚点 M 时保持圆弧形状
 
 export interface NodesMoveDragState {
   anchor: { objId: number; idx: number };
@@ -10,6 +11,8 @@ export interface NodesMoveDragState {
   orig: Map<number, Map<number, Pt>>;
   moved: boolean;
   pending: Pt | null;
+  /** v723: 选区恰好是生成圆弧的 M 红锚点时, 整组拖拽按 A/M/B 重构圆弧 */
+  arc?: ArcDragContext | null;
 }
 export interface NodeDragState {
   objId: number;
@@ -20,6 +23,8 @@ export interface NodeDragState {
   moved: boolean;
   toggleRed: boolean;
   pending: Pt | null;
+  /** v723: 该锚点是生成圆弧的 M 时, 拖拽按 A/M/B 重构圆弧 */
+  arc?: ArcDragContext | null;
 }
 export interface NodeDragEnv {
   moveDeadzone2px: boolean;
@@ -39,6 +44,21 @@ export function applyNodesMoveDrag(nmd: NodesMoveDragState, bm: Beatmap, cp: Pt,
   if (!nmd.moved) {
     if (Math.abs(cp.x - nmd.startX) + Math.abs(cp.y - nmd.startY) <= (env.moveDeadzone2px ? 1 : 0)) return;
     nmd.moved = true;
+  }
+  // v723: 中间红锚点 M 的整组拖拽 = 调整圆弧大小/弧度: 用 A、新的 M、B 重建整段圆弧, 前后缀不动
+  if (nmd.arc) {
+    const o = bm.hitObjects.find(x => x.id === nmd.anchor.objId);
+    if (o) {
+      const exclude = new Set([o.id]);
+      const near = env.snapWithGeo(bm, cp, env.snapToNearby(bm, cp, exclude), exclude);
+      const sp = env.gridSnapAt(bm, near ?? cp);
+      if (refitArcSpan(o, nmd.arc, { x: Math.round(sp.x), y: Math.round(sp.y) })) {
+        env.resnapSliderLength(bm, o, env.beatSnap);
+        env.invalidatePath(o.id);
+        env.commitDragFrame();
+      }
+    }
+    return;
   }
   const offs = env.getStackOffsets(bm);
   const aOff = offs.get(nmd.anchor.objId);
@@ -71,6 +91,15 @@ export function applyNodeDrag(nd: NodeDragState, bm: Beatmap, p: Pt, env: NodeDr
     const near = env.snapWithGeo(bm, p, env.snapToNearby(bm, p, new Set([nd.objId])), new Set([nd.objId]));
     const sp = env.gridSnapAt(bm, near ?? p);
     const nx = Math.round(sp.x), ny = Math.round(sp.y);
+    // v723: 拖动圆弧中间红锚点 M 时按 A/M/B 重构整段圆弧 (不再把 AB 固定为直径)
+    if (nd.arc) {
+      if (refitArcSpan(o, nd.arc, { x: nx, y: ny })) {
+        env.resnapSliderLength(bm, o, env.beatSnap);
+        env.invalidatePath(o.id);
+        env.commitDragFrame();
+      }
+      return;
+    }
     const setPt = (idx: number) => {
       if (idx === 0) { o.x = nx; o.y = ny; }
       else if (o.curvePoints && o.curvePoints[idx - 1]) {

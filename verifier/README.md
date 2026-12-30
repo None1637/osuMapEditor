@@ -7015,3 +7015,32 @@
   - 回归通过：v10、v11、v16、v34、v63、v70、v128、v156、v167、v185、v196、v218、v286、v287、v289、v290、v291、v294、v296、v298、v299、v300、v346、v697、v699、v700、v703、v707、v708、v719、v720、v721；v722 与 v718 亦通过。
   - `npm run build` 通过；`package.json` version `0.1.4`，`osuMapEditorBuild` 722；v697/v699/v700/v703/v707/v708 的构建号断言同步为 722。
 - 构建：`osuMapEditorBuild` 722；release exe 未重新打包。本版尚未发布。
+
+## v723 — 插入图形后解锁 Alt 节点选区；圆弧中间红点可拖动调整弧度
+
+- 反馈：用户指出「alt+點選會鎖定滑條點平行移動 應該在插入圖形時解鎖」「圓弧中間的紅點還是不能拖動（拖動後可以調整圓弧大小 不要強制2紅點距離作為直徑）」。
+- 选区解锁：
+  - `ShapeGenDialog` 打开时用 `useState` 捕获唯一滑条 id 与所选节点下标（`target`），随后在 `useEffect` 中立即 `clearNodeSelection()`；弹窗开着时目标固定，改选锚点需关闭后重新打开。
+  - 预览拖动与应用前、应用后都清空节点选区，Alt 选中的旧节点组合不再带着新图形一起平移；应用后三个红锚点可分别拖动。
+- 三点圆弧：
+  - `shapeGen.ts` 新增 `semicircleMidPoint`、`threePointArcPoints`（过 A/M/B 三点的正圆弧，单段圆心角超过 90° 自动拆成多段，共线退化为 A→M→B 直线，M 为红锚点重复对）与 `ShapeGenTwoAnchorOptions.arcMid`；`generateShapeBetweenAnchors` 增加可选 `opts`，不传时保持以 AB 为直径的旧半圆行为。
+  - `ShapeGenDialog` 圆弧默认 M 仍为半圆顶点，预览中用固定定位的红点手柄（`data-shape-arc-handle`）拖动：`clientToOsu` 换算 osu 坐标并更新 `arcRel {u,v}`，M = A + u·AB + v·|AB|·法线；切换 Turn 时镜像 v；手柄 `zoom: 1 / uiZoom()` 抵消全局缩放，视觉位置与 `__osuToClient` 一致；拖动只改预览，不改源滑条。
+  - 新增 `src/osu/convert/arcEdit.ts`：`findArcDragContext` 从结果路径中识别与 `threePointArcPoints(A,M,B)` 完全一致的圆弧段，`refitArcSpan` 用新的 M 重建 A→B 段并保留前后缀，`isArcMidSelection` 只在选区为 M 红锚点组时接管。`nodeDragApply.ts` 与 `EditorCanvas.tsx` 在单点/整组节点拖拽开始时捕获圆弧上下文，拖动中间红锚点 M 会实时重算圆弧大小/弧度，A/B 与前后缀不动；大弧自动增段，再拖回浅弧恢复段数。
+- 文案：更新 zh-CN `convert.shape_arc`、`shape_edge_as_diameter`、`shape_arc_hint`，新增 `shape_arc_mid_hint`；`s2t.ts` 为 v723 文案补「初」（同形）与「强」→「強」。
+- 验证：
+  - `node verifier/v723/check.mjs` 通过：源码契约；纯函数几何（默认 M 与旧半圆一致、浅弧/大弧/共线、前后缀保留、应用后识别与重构、重复拖动）；真实 Electron（视口 1600×900、uiZoom=0.625）打开弹窗后节点选区清空；真实鼠标拖动预览红点 (160,60)→(160,90)，预览长度 248.51→199.09；应用结果与预览一致；应用后真实拖动 M→(160,45) 圆弧变为 4 段（径向误差 <0.001px），再拖到 (160,100) 恢复 2 段，A=(100,120)、B=(220,120)、后缀 (280,120) 保持不动。
+  - 旧验证器同步：`v700`（memo 依赖新增 arcMidX/arcMidY；改选锚点改为关闭后重开）、`v701`（新文案）、`v704`/`v719`（关闭后重开弹窗）、`v718` 的旧路径断言；`v690`、`v720`、`v721`、`v722` 通过。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 先递增到 723，随后随 v724 递增到 724；v697/v699/v700/v703/v707/v708 的硬编码构建号同步为 724。release exe 未打包。
+
+## v724 — 播放中 Ctrl/Alt+滚轮不再让 hitsound 变大
+
+- 反馈：用户截图反馈「超神祕bug 在播放圖譜的時候按ctrl or alt 滾輪會讓hitsound超大聲」。
+- 根因：播放中 Ctrl+滚轮（改节拍吸附细分）、Alt+滚轮（缩放游玩区或调锁定间距）以及物件时间轴的 Ctrl/Alt+滚轮都会调用 `store.emit()`，递增 `dataVersion`。播放每帧 `positionMs()` 调用 `rebuildEventsIfDirty()`；它用 `setEvents + resync()` 重建事件表并从当前时刻重排 250ms lookahead，已排程的 hitsound voice 仍在发声，同一事件被再次送入 sink。连续滚轮使同一段 hitsound 多层叠加，音量明显变大；节拍器拍点与滑条循环音也在每次重建时被重排/重启。
+- 修复：
+  - `HitSoundScheduler` 记录已送入 sink 的事件身份（`mapTimeMs|soundId|fallbacks|volume`）；tick 跳过已排程的同一条事件，记录保留到事件 map 时间过去；同一 tick 内多条完全相同的事件仍按条数各自排程。新增 `resyncKeepScheduled()` 供事件表重建使用（游标对准当前，保留排程记录）；`resync()` 仍清空记录，供 seek/恢复播放（调用方已停止全部 voice）使用。
+  - `store.rebuildEventsIfDirty()` 改用 `scheduler.setEvents(events)` + `scheduler.resyncKeepScheduled()`；只有滑条循环计划（`slideLoops` 内容）变化时才 `stopSlideLoops`/`resyncLoops`，避免纯 UI 触发的事件重建重启 sliderslide。
+  - 节拍器增加 `metroScheduled` 记录；`resyncMetro(keepScheduled)`/`resyncLoops(keepScheduled)` 在数据重建时保留已排程拍点，seek/恢复播放时清空；重建拍点表后调用 `resyncMetro(true)`。
+- 验证：
+  - `node verifier/v724/check.mjs` 通过：源码契约；纯函数（首帧排程 2 条；连续 rebuild 后仍 2 条；重复完全相同事件各自排程；重建时新增/改音量/改时间的事件按新表补排；resync 后重排）；真实 Electron（合成 6 个 circle + 假时钟 playing=true；真实 `Input.dispatchMouseEvent` Ctrl+wheel ×3 触发 beatSnap 变化与 dataVersion 5→7→9→11；真实 Alt+wheel ×3 触发 distanceSpacing 变化与 dataVersion 11→15；重建后 sink 调用仍为 2 条；时间推进到 1300 后总数为 4；新一轮 Ctrl/Alt+wheel 仍为 4；`resync()` 后为 6；无渲染异常）。
+  - 回归通过：v6、v122、v156、v216、v226、v251、v346、v382、v385、v509、v618、v619、v623、v649、v690、v700、v701、v704、v718、v719、v720、v721、v722、v723、v697、v699、v703、v707、v708、v10、v11、v16、v70、v128、v196、v286、v290、v296、v300。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 724；`npm run build` 通过。本版尚未发布。

@@ -162,6 +162,89 @@ export function semicircleArcPoints(a: Vec2, b: Vec2, direction: ShapeDirection)
   return pts;
 }
 
+/** v723: 默认半圆弧顶点 M (AB 为直径, 位于 direction 决定的一侧) */
+export function semicircleMidPoint(a: Vec2, b: Vec2, direction: ShapeDirection): Vec2 {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.hypot(dx, dy);
+  if (!(len > 1e-9)) return { x: a.x, y: a.y };
+  const nx = dy / len, ny = -dx / len; // A→B 左侧法线 (屏幕 y 向下时 A→B 向右 → 向上)
+  const dir: 1 | -1 = direction === -1 ? -1 : 1;
+  return { x: (a.x + b.x) / 2 + dir * (len / 2) * nx, y: (a.y + b.y) / 2 + dir * (len / 2) * ny };
+}
+
+/**
+ * v723: 过 A、M、B 三点的正圆弧 -> B 控制点列 (首 A, 末 B, M 在中间为红锚点重复对).
+ *   - 默认 M 为半圆弧顶点时, 与 semicircleArcPoints 的 2 段三次贝塞尔完全一致;
+ *   - 拖动 M 可改变圆弧大小/弧度 (不再强制 AB 为直径);
+ *   - 单段圆心角超过 90° 时拆成多段三次贝塞尔 (内部转折点也是红锚点), 保证圆弧形状精度;
+ *   - A、M、B 共线时退化为 A→M→B 两段直线 (M 仍为红锚点)。
+ */
+export function threePointArcPoints(a: Vec2, middle: Vec2, b: Vec2): Vec2[] {
+  const d = 2 * (a.x * (middle.y - b.y) + middle.x * (b.y - a.y) + b.x * (a.y - middle.y));
+  if (Math.abs(d) < 1e-9) {
+    const segs: BezierSeg[] = [];
+    if (!samePt(a, middle)) segs.push([{ ...a }, { ...middle }]);
+    if (!samePt(middle, b)) segs.push([{ ...middle }, { ...b }]);
+    return segs.length ? segmentsToPoints(segs) : [];
+  }
+  const a2 = a.x * a.x + a.y * a.y, m2 = middle.x * middle.x + middle.y * middle.y, b2 = b.x * b.x + b.y * b.y;
+  const cx = (a2 * (middle.y - b.y) + m2 * (b.y - a.y) + b2 * (a.y - middle.y)) / d;
+  const cy = (a2 * (b.x - middle.x) + m2 * (a.x - b.x) + b2 * (middle.x - a.x)) / d;
+  const R = Math.hypot(a.x - cx, a.y - cy);
+  if (!(R > 1e-9)) return [];
+  const angA = Math.atan2(a.y - cy, a.x - cx);
+  const angM = Math.atan2(middle.y - cy, middle.x - cx);
+  const angB = Math.atan2(b.y - cy, b.x - cx);
+  const TAU = Math.PI * 2;
+  const mod = (x: number) => ((x % TAU) + TAU) % TAU;
+  const ccwAB = mod(angB - angA);
+  const ccwAM = mod(angM - angA);
+  // 按 y 向下坐标系的角度方向: 取经过 M 的那段弧 (从 A 到 B)
+  const onCcw = ccwAM <= ccwAB + 1e-9;
+  const totalSweep = onCcw ? ccwAB : -(TAU - ccwAB);
+  const firstSweep = onCcw ? ccwAM : -(TAU - ccwAM);
+  const makeSegs = (start: number, sweep: number): BezierSeg[] => {
+    if (!(Math.abs(sweep) > 1e-9)) return [];
+    const n = Math.max(1, Math.ceil(Math.abs(sweep) / (Math.PI / 2) - 1e-9));
+    const step = sweep / n;
+    const k = (4 / 3) * Math.tan(step / 4) * R; // 带符号手柄长度
+    const out: BezierSeg[] = [];
+    for (let i = 0; i < n; i++) {
+      const a0 = start + step * i, a1 = a0 + step;
+      const p0 = { x: cx + R * Math.cos(a0), y: cy + R * Math.sin(a0) };
+      const p3 = { x: cx + R * Math.cos(a1), y: cy + R * Math.sin(a1) };
+      const t0 = { x: -Math.sin(a0), y: Math.cos(a0) };
+      const t1 = { x: -Math.sin(a1), y: Math.cos(a1) };
+      out.push([
+        p0,
+        { x: p0.x + k * t0.x, y: p0.y + k * t0.y },
+        { x: p3.x - k * t1.x, y: p3.y - k * t1.y },
+        p3,
+      ]);
+    }
+    return out;
+  };
+  const seg1 = makeSegs(angA, firstSweep);
+  const seg2 = makeSegs(angA + firstSweep, totalSweep - firstSweep);
+  if (!seg1.length || !seg2.length) {
+    // M 与 A/B 重合到几乎同一点: 退化为 A→M→B 直线, 仍保留 M 红锚点
+    const segs: BezierSeg[] = [];
+    if (!samePt(a, middle)) segs.push([{ ...a }, { ...middle }]);
+    if (!samePt(middle, b)) segs.push([{ ...middle }, { ...b }]);
+    return segs.length ? segmentsToPoints(segs) : [];
+  }
+  const pts = segmentsToPoints([...seg1, ...seg2]);
+  // 三次段每段 4 个控制点; 第一半的最后一个是 M, 第二半的第一个是 M 的重复对
+  const mLast = seg1.length * 4 - 1;
+  pts[0] = { x: a.x, y: a.y };
+  if (pts[mLast] && pts[mLast + 1]) {
+    pts[mLast] = { x: middle.x, y: middle.y };
+    pts[mLast + 1] = { x: middle.x, y: middle.y };
+  }
+  pts[pts.length - 1] = { x: b.x, y: b.y };
+  return pts;
+}
+
 /** 贝塞尔曲线段上离 q 最近的点 (粗采样 + 逐步二分); 返回段下标/参数 t/距离 */
 function closestOnSegs(segs: BezierSeg[], q: Vec2): { seg: number; t: number; dist: number } {
   let best = { seg: 0, t: 0, dist: Infinity };
@@ -336,7 +419,12 @@ export function regularPolygonSpanPoints(a: Vec2, b: Vec2, p: Pick<ShapeGenParam
  *   polygon — 以 AB 为一边的正多边形 (或 n 角星), 路径走其余 n-1 条边从 A 回到 B。
  * 其他原有前缀/后缀锚点保持原样; 结果统一写成 B 曲线。
  * 选中点无效/重合/不是恰好两个锚点 → invalid_node; 两点不在同一路径段上 → invalid_shape。 */
-export function generateShapeBetweenAnchors(o: HitObject, firstIndex: number, secondIndex: number, params: ShapeGenParams): ShapeGenResult {
+export interface ShapeGenTwoAnchorOptions {
+  /** v723: 圆弧中间控制点 M (绝对 osu 坐标); 缺省时使用以 AB 为直径的半圆弧 (兼容旧调用) */
+  arcMid?: Vec2;
+}
+
+export function generateShapeBetweenAnchors(o: HitObject, firstIndex: number, secondIndex: number, params: ShapeGenParams, opts: ShapeGenTwoAnchorOptions = {}): ShapeGenResult {
   const none = (error: ShapeGenError): ShapeGenResult => ({ object: null, error, handleIndex: null, insertedPoints: 0 });
   if (o.type !== 'slider') return none('invalid_node');
   if (params.kind !== 'arc' && params.kind !== 'polygon') return none('invalid_shape');
@@ -355,9 +443,13 @@ export function generateShapeBetweenAnchors(o: HitObject, firstIndex: number, se
   let endIdx = -1;
   for (let i = insertAfter + 1; i < points.length; i++) if (samePt(points[i], b)) { endIdx = i; break; }
   if (endIdx < 0) return none('invalid_shape');
-  const span = params.kind === 'arc'
+  let span = params.kind === 'arc'
     ? semicircleArcPoints(a, b, params.direction)
     : regularPolygonSpanPoints(a, b, params);
+  if (params.kind === 'arc' && opts.arcMid) {
+    if (!Number.isFinite(opts.arcMid.x) || !Number.isFinite(opts.arcMid.y)) return none('invalid_params');
+    span = threePointArcPoints(a, opts.arcMid, b);
+  }
   if (span.length < 3 || span.some(pnt => !Number.isFinite(pnt.x) || !Number.isFinite(pnt.y))) return none('invalid_shape');
   const finalPts: Vec2[] = [...points.slice(0, insertAfter + 1), ...span.slice(1), ...points.slice(endIdx + 1)];
   const length = sliderGeometryLength('B', finalPts);

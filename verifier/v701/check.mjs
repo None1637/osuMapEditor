@@ -27,11 +27,15 @@ fs.unlinkSync(out);
     'v701: finalPts = 前缀(到A) + 半圆弧控制点 + B 之后的后缀 (旧直线 A→B 段被替换, 其他段保留)');
   assert(/return \{ object, error: null, handleIndex: null, insertedPoints: finalPts\.length - points\.length \};/.test(sg), '替换型半圆弧无旧整圆环白点手柄');
   const dlg = read('src/components/convert/ShapeGenDialog.tsx');
-  assert(/semicircle diameter/.test(dlg) && /Replaces the whole slider path between the two selected anchors A and B with a semicircle/.test(dlg), 'ShapeGenDialog: 距离提示/说明改为两锚点 A→B 半圆弧');
+  assert(/initial semicircle diameter/.test(dlg) && /drag the middle red point/.test(dlg)
+    && /Replaces the whole slider path between the two selected anchors A and B with a circular arc\. By default it is a semicircle/.test(dlg)
+    && /drag the middle red point to change the arc size\/curvature/.test(dlg),
+    'ShapeGenDialog (v723): 初始为 AB 直径的半圆弧, 可拖动中间红点改变圆弧大小/弧度');
   assert(!/testid="shape-rotate"/.test(dlg) && !/testid="shape-radius"/.test(dlg), 'v719: 圆弧/正多边形固定由 AB 决定 → 不再有 Rotate/手动半径输入 (仍可改 Turn 选侧)');
   const zh = read('src/i18n/dicts/zh-CN/convert.ts');
-  assert(/'convert\.shape_arc': '正圆弧 \(A→B 半圆弧\)'/.test(zh), 'zh-CN shape_arc 名称更新');
-  assert(/'convert\.shape_edge_as_diameter': '= 半圆直径 \(半径 \{r\} px\)'/.test(zh), 'zh-CN 距离提示 = 半圆直径');
+  assert(/'convert\.shape_arc': '正圆弧 \(可拖动中点调整弧度\)'/.test(zh), 'zh-CN shape_arc 名称更新为可拖动中点调整弧度');
+  assert(/'convert\.shape_edge_as_diameter': '= 初始半圆直径 \(半径 \{r\} px；拖动中间红点可调整\)'/.test(zh),
+    'zh-CN 距离提示 = 初始半圆直径, 拖动中间红点可调整');
 }
 
 console.log(failures ? `\nVERIFIER_V701_FAILED: ${failures} 处失败` : '\nVERIFIER_V701_ALL_TESTS_PASSED');

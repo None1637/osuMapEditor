@@ -1118,13 +1118,18 @@ class EditorStore {
     }
     events.sort((a, b) => a.mapTimeMs - b.mapTimeMs);
     loops.sort((a, b) => a.startMs - b.startMs);
+    // v724: 事件表重建不等于滑条循环计划变化 — 仅循环计划真的变了才停/重排循环音,
+    // 否则播放中 Ctrl/Alt+滚轮触发的重建会让 sliderslide 每滚一格都被重启一次.
+    const loopsChanged = JSON.stringify(loops) !== JSON.stringify(this.slideLoops);
     this.slideLoops = loops;
     this.scheduler.setEvents(events);
-    this.scheduler.resync();
-    this.resyncLoops();
+    // v724: 事件表重建 (播放中 emit 也会触发) 只对准游标, 保留 lookahead 内已排程 voice 的去重记录;
+    // 不能在这里 resync() 清空并把同一事件再排一次 — Ctrl/Alt+滚轮改细分/缩放时 hitsound 会叠响变大.
+    this.scheduler.resyncKeepScheduled();
+    if (loopsChanged) this.resyncLoops(true); // v724: 循环计划变化才重排; 保留已排程节拍点
     // v156: 节拍器拍点表随谱面数据重建 (红线段逐拍, 按 meter 标首拍)
     this.metroBeats = metronomeBeats(bm.timingPoints, this.songLength());
-    this.resyncMetro();
+    this.resyncMetro(true); // v724: 数据重建保留已排程节拍点 (Ctrl/Alt+滚轮不重排不叠响)
   }
 
   // ---- v156: 节拍器 (原生 Timing 菜单「节拍器」开关; 走 hitsound 总线 lookahead 排程, 与 hitsound 同精度) ----
@@ -1132,6 +1137,8 @@ class EditorStore {
   metronome = false;
   private metroBeats: { t: number; down: boolean }[] = [];
   private metroCursor = 0;
+  /** v724: 已排程的节拍点 (事件表重建时跳过, 避免 Ctrl/Alt+滚轮触发的重建把同一拍再排一次) */
+  private metroScheduled: { key: string; t: number }[] = [];
 
   toggleMetronome() {
     this.metronome = !this.metronome;
@@ -1139,11 +1146,12 @@ class EditorStore {
     this.emitPlayback(); // 菜单勾选状态上报依赖订阅通知
   }
 
-  /** seek/重建后: 节拍器游标重新对准 (与 resyncLoops 同模式) */
-  private resyncMetro() {
+  /** seek/重建后: 节拍器游标重新对准 (与 resyncLoops 同模式); keepScheduled = 非 seek 的数据重建不丢已排程记录 */
+  private resyncMetro(keepScheduled = false) {
     const now = this.clock?.rawNowMs() ?? 0;
     this.metroCursor = 0;
     while (this.metroCursor < this.metroBeats.length && this.metroBeats[this.metroCursor].t < now - 5) this.metroCursor++;
+    this.metroScheduled = keepScheduled ? this.metroScheduled.filter(s => s.t >= now - 5) : [];
   }
 
   /** 播放中每帧 (positionMs 内调用): 排程 lookahead 250ms 内的拍点 (首拍 whistle 全量, 其余 hitnormal 七成) */
@@ -1152,6 +1160,9 @@ class EditorStore {
     const horizon = this.clock.rawNowMs() + 250;
     while (this.metroCursor < this.metroBeats.length && this.metroBeats[this.metroCursor].t <= horizon) {
       const b = this.metroBeats[this.metroCursor++];
+      const key = `${b.t}|${b.down ? 1 : 0}`; // v724
+      const done = this.metroScheduled.findIndex(s => s.key === key);
+      if (done >= 0) { this.metroScheduled.splice(done, 1); continue; }
       const at0 = this.clock.ctxTimeForMapTime(b.t);
       if (at0 === null) continue; // 已开始的拍不补播 (与 seek 静音一致)
       const srM = this.actx.sampleRate;
@@ -1167,7 +1178,10 @@ class EditorStore {
       const startAt = Math.max(at, this.actx.currentTime);
       this.trackVoice(buf, src, gain, startAt, startAt + buf.duration);
       src.start(at);
+      this.metroScheduled.push({ key, t: b.t });
     }
+    const later = this.clock.rawNowMs();
+    this.metroScheduled = this.metroScheduled.filter(s => s.t >= later - 5);
   }
 
   /** 每帧调用 (暂停中也要): 预热/维持时钟相位跟踪 */
@@ -1210,13 +1224,13 @@ class EditorStore {
     this.activeLoopNodes.clear();
   }
 
-  /** seek/重建后: 循环音指针重新对准 */
-  private resyncLoops() {
+  /** seek/重建后: 循环音指针重新对准; keepScheduled = 非 seek 的数据重建 (v724) */
+  private resyncLoops(keepScheduled = false) {
     this.stopSlideLoops();
     const now = this.clock?.rawNowMs() ?? 0;
     this.loopCursor = 0;
     while (this.loopCursor < this.slideLoops.length && this.slideLoops[this.loopCursor].startMs < now - 5) this.loopCursor++;
-    this.resyncMetro(); // v156: 节拍器游标一并对准 (seek/变速重启都经此处)
+    this.resyncMetro(keepScheduled); // v156: 节拍器游标一并对准 (seek/变速重启都经此处)
   }
 
   // 当前精确播放位置 (ms): 对齐人耳可闻位置, WebAudio 时钟误差 < 1ms

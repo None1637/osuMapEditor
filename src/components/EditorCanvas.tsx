@@ -15,6 +15,7 @@ import { pickTimeNearestHit } from '@/osu/hitPick'; // v154: 重叠命中挑离�
 import { selectionScaleQuad, scaleHandleAnchors, anchorPoint, hitScaleHandle, anchorAxis, dragToScale, anchorOpposite, minimumEnclosingCircleCenter, movablePoints, snapshotScaleStates, applyScaleDrag, selectionBoxVisible, selectionDisplayQuad, hitRotationHandle, rotationHandlePoints, ROT_HANDLE_OUT, angleDeltaDeg, snapRotation, rotationOrigin, applyRotateDrag, scaledPosition, type ScaleAnchor, type RotateCorner, type ScaleObjectState, type Quad } from '@/osu/selectionBox';
 import { ctrlPoints, nodeEntries, nearestNode, nodeBounds, withRedPartners, snapshotNodes, transformNodesFromSnapshot, anchorHitRadius } from '@/osu/nodeSelection'; // v452: anchorHitRadius — 锚点命中半径与显示尺寸一致
 import { applyNodesMoveDrag as applyNodesMoveDragState, applyNodeDrag as applyNodeDragState, type NodesMoveDragState, type NodeDragState } from '@/osu/nodeDragApply'; // v653: 节点拖拽应用状态机
+import { findArcDragContext, isArcMidSelection, type ArcDragContext } from '@/osu/convert/arcEdit'; // v723: 拖动圆弧中间红锚点保持圆弧
 import { isVisibleAt, hitObjectEndTime, sliderAnchorInteractiveAt, HIT_FADE } from '@/osu/lifecycle';
 import { syncMarqueeMode as syncMarqueeModeState, recomputeMarqueeSelection as recomputeMarqueeSelectionState, type MarqueeState, type NodeMarqueeState } from '@/osu/marqueeSelection'; // v654: 物件/节点框选状态转换
 import { uiZoom, zoomRect, fitCanvas } from '@/osu/uiZoom'; // v217; v246: fitCanvas
@@ -1519,9 +1520,18 @@ export function EditorCanvas() {
     if (!anchor) return false;
     store.beginDrag();
     store.canvasDragging = true;
+    // v723: 选区 (含红点配对) 恰好是生成圆弧的 M 红锚点时, 按 A/M/B 重建圆弧段
+    const orig = snapshotNodes(bm, withRedPartners(bm, store.selectedNodes));
+    let arc: ArcDragContext | null = null;
+    if (orig.size === 1) {
+      const so = bm.hitObjects.find(x => x.id === anchor.objId);
+      const ctx = so ? findArcDragContext(so, anchor.idx) : null;
+      const sel = orig.get(anchor.objId);
+      if (ctx && sel && isArcMidSelection(ctx, sel.keys())) arc = ctx;
+    }
     nodesMoveDragRef.current = {
       anchor, startX: p.x, startY: p.y,
-      orig: snapshotNodes(bm, withRedPartners(bm, store.selectedNodes)), moved: false, pending: null,
+      orig, moved: false, pending: null, arc,
     };
     return true;
   };
@@ -1531,7 +1541,7 @@ export function EditorCanvas() {
     store.beginDrag();
     store.canvasDragging = true;
     // 红锚点记录配对下标: 拖拽时成对移动 (v29: 不再把红点拆成两个白点)
-    nodeDragRef.current = { objId: so.id, pointIndex: hitIdx, pairWith: redPairPartner(ctrl, hitIdx), startX: p.x, startY: p.y, moved: false, toggleRed, pending: null };
+    nodeDragRef.current = { objId: so.id, pointIndex: hitIdx, pairWith: redPairPartner(ctrl, hitIdx), startX: p.x, startY: p.y, moved: false, toggleRed, pending: null, arc: findArcDragContext(so, hitIdx) }; // v723: 圆弧中间红锚点按圆重构
     store.activeNodeDrag = { objId: so.id, idx: hitIdx }; // v415: 信息面板显示被拖节点实时坐标
     store.emitSelection();
     return true;
@@ -1571,6 +1581,7 @@ export function EditorCanvas() {
         nodesMoveDragRef.current = {
           anchor: { objId: so.id, idx: hitIdx }, startX: p.x, startY: p.y,
           orig: snapshotNodes(bm, withRedPartners(bm, store.selectedNodes)), moved: false, pending: null,
+          arc: findArcDragContext(so, hitIdx), // v723: 选区只有这个锚点 (含红点配对) → 拖动 M 调整圆弧
         };
         return true;
       }
