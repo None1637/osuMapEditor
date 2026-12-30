@@ -31,6 +31,9 @@ npm run release -- --with-bass
 
 :: 非交互环境（CI）跳过确认
 npm run release -- --yes
+
+:: 上次发布在某一阶段失败后，续传同 tag 的草稿 Release（会重新构建并更新草稿目标提交）
+npm run release -- --resume
 ```
 
 ## 脚本做了什么
@@ -48,11 +51,11 @@ npm run release -- --yes
 8. **推送并创建 Release**：
    - `git push origin HEAD:refs/heads/main`
    - GitHub API 创建 **draft** Release：`tag_name = v0.1.4-v721`，`target_commitish = 已推送的提交`
-   - 上传资产 `osu.Map.Editor.0.1.4-v721.exe`（文件名带 build；本地 release 仍保留 electron-builder 默认名）
+   - 上传资产 `osu.Map.Editor.0.1.4-v721.exe`（文件名带 build；本地 release 仍保留 electron-builder 默认名）。上传优先用 `curl`（流式文件上传；`--use-system-ca` 只影响 Node API 调用）；如果 `uploads.github.com` 解析或连接失败，脚本会通过外部 DNS（8.8.8.8 / 1.1.1.1）解析真实 IP 后让 curl 直连重试，也可用环境变量 `OSU_UPLOAD_IP` 指定 IP
    - 校验上传大小与 GitHub 返回的 sha256 digest（若返回）
    - PATCH 发布该 Release；回查 tag 对象 commit 必须等于已推送提交，release 必须非 draft 且资产存在
    - 成功后创建本地 tag（远程 tag 由 Release 创建）
-9. 失败时：若 build 改动尚未提交，恢复 `package.json`；若 draft 已创建，保留草稿并打印地址，不自动删除。
+9. 失败时：若 build 改动尚未提交，恢复 `package.json`；若 draft 已创建，保留草稿并打印地址，不自动删除。修复后加 `--resume` 重跑：脚本会重新构建、推送当前提交、把该草稿的 `target_commitish` 更新为当前提交，并复用已有同名且大小一致的资产或重新上传。
 
 ## 发布后的版本语义
 
@@ -73,3 +76,4 @@ npm run release -- --yes
 - `npm run dist:exe` 仍是原有的本地打包命令，没有 stage 处理，也没有发布/tag 逻辑；发布请用 `npm run release`。
 - 发布说明默认取上次 Release tag 之后的 commit 标题（最多 60 条）；要写详细更新日志用 `--notes-file`。
 - 预检忽略 `git status --ignore-submodules=dirty` 中的 submodule 工作区脏内容；如果 submodule 的提交指针变了，仍会被当作工作区改动而拒绝发布。
+- 上传走 `curl`；如果当前网络的 hosts/代理只映射了 `api.github.com`、没有映射 `uploads.github.com`，脚本的外部 DNS + 直连回退可处理。也可以用 `OSU_UPLOAD_IP` 指定上传端点 IP。

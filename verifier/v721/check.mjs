@@ -34,6 +34,10 @@ console.log('== A) 源码与配置');
   assert(/git\(\[ 'credential', 'fill' \]|git\(\['credential', 'fill'\]/.test(r) || /'credential', 'fill'/.test(r), 'release.mjs: 无 gh 时从 git credential 读取凭据');
   assert(/draft: true/.test(r) && /draft: false/.test(r), 'release.mjs: 先建 draft, 上传校验后再发布');
   assert(/uploads\.github\.com\/repos\//.test(r), 'release.mjs: 使用 GitHub 上传资产 API');
+  assert(/function curlUpload\(/.test(r) && /function resolveUploadIps\(/.test(r) && /OSU_UPLOAD_IP/.test(r),
+    'release.mjs: curl 流式上传 + 外部 DNS 解析上传端点 IP 回退 (可用 OSU_UPLOAD_IP 覆盖)');
+  assert(/--resume/.test(r) && /existingDraft/.test(r) && /续传已有 draft release/.test(r),
+    'release.mjs: 支持 --resume 续传已有草稿 release 并更新 target_commitish');
   assert(/-c\.directories\.output=\$\{stage\}/.test(r), 'release.mjs: electron-builder 输出到 ASCII 临时 stage 目录');
   assert(/win-unpacked', 'resources', 'app\.asar'/.test(r) && /包内 build 校验失败/.test(r), 'release.mjs: 回读 stage 的 app.asar 校验内嵌 build');
   assert(/git\(\['push', 'origin'/.test(r), 'release.mjs: 发布前 push 当前分支');
@@ -42,7 +46,7 @@ console.log('== A) 源码与配置');
   assert(/--dry-run/.test(r) && /--yes/.test(r), 'release.mjs: 支持 --dry-run 与 --yes');
   assert(fs.existsSync(path.join(root, 'docs/release.md')), 'docs/release.md 存在');
   const doc = read('docs/release.md');
-  assert(/npm run release/.test(doc) && /npm run release:dry/.test(doc) && /--notes-file/.test(doc) && /--with-bass/.test(doc), '发布文档覆盖 release / dry-run / notes-file / with-bass');
+  assert(/npm run release/.test(doc) && /npm run release:dry/.test(doc) && /--notes-file/.test(doc) && /--with-bass/.test(doc) && /--resume/.test(doc), '发布文档覆盖 release / dry-run / notes-file / with-bass / resume');
   assert(/manifest|latest\.yml/.test(doc) && /不上传|不生成/.test(doc), '发布文档说明不使用 manifest');
 }
 

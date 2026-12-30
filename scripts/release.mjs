@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import readline from 'node:readline/promises';
 import { createRequire } from 'node:module';
+import { Resolver as DnsResolver } from 'node:dns/promises';
 import {
   defaultReleaseNotes, formatAssetName, formatReleaseTag, formatReleaseTitle,
   nextBuildNumber, parseRemoteTagNames, splitGitHubRepo,
@@ -29,7 +30,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const STATUS_ARGS = ['status', '--porcelain', '--ignore-submodules=dirty'];
 
 function parseArgs(argv) {
-  const out = { dryRun: false, yes: false, withBass: false, help: false, notes: null, notesFile: null };
+  const out = { dryRun: false, yes: false, withBass: false, help: false, resume: false, notes: null, notesFile: null };
   const need = (i, flag) => {
     if (i + 1 >= argv.length) throw new Error(`${flag} 缺少值`);
     return argv[i + 1];
@@ -39,6 +40,7 @@ function parseArgs(argv) {
     if (a === '--dry-run') out.dryRun = true;
     else if (a === '--yes' || a === '-y') out.yes = true;
     else if (a === '--with-bass') out.withBass = true;
+    else if (a === '--resume') out.resume = true;
     else if (a === '--help' || a === '-h') out.help = true;
     else if (a === '--notes') { out.notes = need(i, a); i++; }
     else if (a === '--notes-file') { out.notesFile = need(i, a); i++; }
@@ -58,6 +60,7 @@ function helpText() {
     '  --with-bass           打包前先运行 npm run build:bass (默认复用已有 sidecar publish 产物)',
     '  --yes, -y             跳过确认提示 (非交互环境必须加)',
     '  --dry-run             只预检并打印计划, 不写文件、不构建、不推送、不发布',
+    '  --resume              续传同 tag 的 draft release (上传失败后重跑用)',
     '  --help, -h            显示本说明',
     '',
     '发布前要求: 工作区干净 (先 commit/stash), 当前分支等于仓库默认分支, 本地不要落后远端。',
@@ -156,10 +159,50 @@ function makeGitHub(token) {
   };
 }
 
-async function uploadAsset(token, owner, repo, releaseId, file, assetName) {
-  const stat = await fsp.stat(file);
+function curlExecutable() {
+  return process.env.CURL || (process.platform === 'win32' ? 'curl.exe' : 'curl');
+}
+
+function curlUpload(file, url, token, resolveIp) {
+  return new Promise((resolve, reject) => {
+    const args = ['-sS', '--fail-with-body', '--connect-timeout', '30', '--max-time', '1800', '-K', '-'];
+    if (resolveIp) args.push('--resolve', `uploads.github.com:443:${resolveIp}`);
+    args.push('-X', 'POST', '--upload-file', file, url);
+    const p = spawn(curlExecutable(), args, { cwd: ROOT, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '', err = '';
+    p.stdout.on('data', d => { out += d.toString(); });
+    p.stderr.on('data', d => { err += d.toString(); });
+    p.on('error', reject);
+    p.on('close', code => resolve({ code, out, err }));
+    const config = [
+      `header = "Authorization: Bearer ${token}"`,
+      `header = "Accept: application/vnd.github+json"`,
+      `header = "X-GitHub-Api-Version: ${API_VERSION}"`,
+      `header = "User-Agent: ${UA}"`,
+      'header = "Content-Type: application/octet-stream"',
+      '',
+    ].join('\n');
+    p.stdin.end(config);
+  });
+}
+
+async function resolveUploadIps() {
+  const out = [];
+  const envIp = (process.env.OSU_UPLOAD_IP || '').trim();
+  if (envIp) out.push(envIp);
+  for (const server of ['8.8.8.8', '1.1.1.1']) {
+    try {
+      const resolver = new DnsResolver();
+      resolver.setServers([server]);
+      for (const ip of await resolver.resolve4('uploads.github.com')) if (!out.includes(ip)) out.push(ip);
+    } catch { /* 尝试下一个 DNS */ }
+    if (out.length) break;
+  }
+  return out;
+}
+
+async function nodeUploadAsset(token, url, file, assetName, stat) {
   const blob = await openAsBlob(file, { type: 'application/octet-stream' });
-  const url = `https://uploads.github.com/repos/${owner}/${repo}/releases/${releaseId}/assets?name=${encodeURIComponent(assetName)}`;
   let res;
   try {
     res = await fetch(url, {
@@ -172,17 +215,46 @@ async function uploadAsset(token, owner, repo, releaseId, file, assetName) {
       body: blob,
     });
   } catch (e) {
-    const s = String(e && (e.cause?.message || e.message || e));
-    if (/certificate|self.signed|UNABLE_TO_VERIFY|unable to verify/i.test(s)) {
-      throw new Error('上传 GitHub 资产失败 (TLS 证书校验)。请用 `npm run release` 执行 (脚本带 --use-system-ca)。');
-    }
-    throw e;
+    const s = String(e && (e.cause?.message || e.message || e) + ' ' + (e.cause?.code || ''));
+    throw new Error(`上传资产 ${assetName} 失败 (fetch: ${s})；可用 curl 或设置 OSU_UPLOAD_IP 重试`);
   }
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { /* ignore */ }
-  if (!res.ok) {
-    throw new Error(`上传资产 ${assetName} 失败: ${res.status} ${data?.message || text.slice(0, 400)}`);
+  if (!res.ok) throw new Error(`上传资产 ${assetName} 失败: ${res.status} ${data?.message || text.slice(0, 400)}`);
+  if (Number(data.size) !== stat.size) throw new Error(`上传后资产大小不一致: 本地 ${stat.size}, 远端 ${data.size}`);
+  return data;
+}
+
+async function uploadAsset(token, owner, repo, releaseId, file, assetName) {
+  const stat = await fsp.stat(file);
+  const url = `https://uploads.github.com/repos/${owner}/${repo}/releases/${releaseId}/assets?name=${encodeURIComponent(assetName)}`;
+  const envIp = (process.env.OSU_UPLOAD_IP || '').trim();
+  let result;
+  try {
+    result = envIp
+      ? await curlUpload(file, url, token, envIp)
+      : await curlUpload(file, url, token, null);
+    if (result.code !== 0 && !envIp && (result.code === 6 || result.code === 7 || /Could not resolve host|Failed to connect|Could not connect/i.test(result.err))) {
+      // 某些环境 (本机 hosts/HTTPS 代理只映射了 api.github.com) 无法解析 uploads.github.com;
+      // 用外部 DNS 解析真实 IP 后让 curl 直连 GitHub 上传端点。
+      const ips = await resolveUploadIps();
+      for (const ip of ips) {
+        console.warn(`[release] curl 直连 uploads.github.com 失败 (${(result.err || '').trim().split(/\r?\n/).pop()}); 用外部 DNS 解析到 ${ip} 重试...`);
+        result = await curlUpload(file, url, token, ip);
+        if (result.code === 0) break;
+      }
+    }
+  } catch (e) {
+    if (e.code === 'ENOENT') return nodeUploadAsset(token, url, file, assetName, stat);
+    throw e;
+  }
+  if (result.code !== 0) {
+    throw new Error(`上传资产 ${assetName} 失败 (curl exit ${result.code}): ${(result.out || result.err || '').trim().slice(0, 800)}`);
+  }
+  let data;
+  try { data = JSON.parse(result.out); } catch {
+    throw new Error(`上传资产 ${assetName} 返回不是 JSON: ${(result.out || '').slice(0, 300)}`);
   }
   if (Number(data.size) !== stat.size) throw new Error(`上传后资产大小不一致: 本地 ${stat.size}, 远端 ${data.size}`);
   return data;
@@ -222,7 +294,10 @@ async function makePlan(opts) {
   const tag = formatReleaseTag(version, targetBuild);
   if (tags.includes(tag)) throw new Error(`tag ${tag} 已存在，拒绝覆盖`);
   const draftWithTag = releases.find(r => r.draft && r.tag_name === tag);
-  if (draftWithTag) throw new Error(`已存在同 tag 的草稿 release: ${draftWithTag.html_url || tag}；请先处理该草稿`);
+  if (draftWithTag && !opts.resume) {
+    throw new Error(`已存在同 tag 的草稿 release: ${draftWithTag.html_url || tag}；确认续传请加 --resume`);
+  }
+  if (!draftWithTag && opts.resume) throw new Error(`--resume 需要已存在的同 tag 草稿 release (${tag})`);
   const previousTag = releases.find(r => !r.draft)?.tag_name ?? null;
   let body;
   if (opts.notesFile !== null) {
@@ -250,7 +325,7 @@ async function makePlan(opts) {
     pkgPath, pkgText, pkg, version, pkgBuild, targetBuild, tag,
     title: formatReleaseTitle(version, targetBuild), assetName: formatAssetName(version, targetBuild),
     body, owner: repo.owner, repo: repo.repo, branch, defaultBranch: repoInfo.default_branch,
-    token, tokenSource, gh, user, releases, previousTag, dirty, dirtyStatus,
+    token, tokenSource, gh, user, releases, previousTag, dirty, dirtyStatus, existingDraft: draftWithTag || null,
     initialHead: git(['rev-parse', 'HEAD']).stdout.trim(),
   };
 }
@@ -347,21 +422,43 @@ async function publish(plan, artifact) {
   if (push.status !== 0) throw new Error(`git push 失败: ${String(push.stderr || push.stdout || '').trim().slice(0, 600)}`);
   let draft;
   try {
-    draft = await gh('POST', `/repos/${plan.owner}/${plan.repo}/releases`, {
-      tag_name: plan.tag, target_commitish: headSha, name: plan.title, body: plan.body,
-      draft: true, prerelease: false, make_latest: 'true',
-    });
+    if (plan.existingDraft) {
+      // v721: 续传 — 把草稿的 target_commitish 更新到刚推送的提交, 再上传/发布。
+      // 之前失败的草稿若指向旧提交 (例如失败后补了发布脚本修复), 这里保证 tag 最终指向本次发布的提交。
+      draft = await gh('PATCH', `/repos/${plan.owner}/${plan.repo}/releases/${plan.existingDraft.id}`, {
+        tag_name: plan.tag, target_commitish: headSha, name: plan.title, body: plan.body,
+        draft: true, prerelease: false, make_latest: 'true',
+      });
+      console.log(`[release] 续传已有 draft release ${draft.id}: ${plan.tag} (target ${headSha.slice(0, 12)})`);
+    } else {
+      draft = await gh('POST', `/repos/${plan.owner}/${plan.repo}/releases`, {
+        tag_name: plan.tag, target_commitish: headSha, name: plan.title, body: plan.body,
+        draft: true, prerelease: false, make_latest: 'true',
+      });
+      console.log(`[release] draft release ${draft.id}: ${plan.tag}`);
+    }
   } catch (e) {
-    throw new Error(`创建 draft release 失败: ${e.message}`);
+    throw new Error(`${plan.existingDraft ? '更新已有' : '创建'} draft release 失败: ${e.message}`);
   }
-  console.log(`[release] draft release ${draft.id}: ${plan.tag}`);
   try {
-    console.log(`[release] 上传便携 exe ${plan.assetName} (${(artifact.size / 1024 / 1024).toFixed(1)} MB)...`);
-    const asset = await uploadAsset(plan.token, plan.owner, plan.repo, draft.id, artifact.exePath, plan.assetName);
+    const freshDraft = await gh('GET', `/repos/${plan.owner}/${plan.repo}/releases/${draft.id}`);
+    let asset = (freshDraft.assets ?? []).find(a => a.name === plan.assetName) || null;
+    if (asset) {
+      if (Number(asset.size) !== artifact.size) {
+        throw new Error(`草稿已存在同名资产 ${asset.name} 但大小不同 (草稿 ${asset.size}, 本次 ${artifact.size}); 请手动处理该草稿后重试`);
+      }
+      if (asset.digest && asset.digest !== `sha256:${artifact.sha256}`) {
+        throw new Error(`草稿已存在同名资产但摘要不同: 本地 sha256=${artifact.sha256}, 远端 ${asset.digest}`);
+      }
+      console.log(`[release] 草稿已有同名资产且大小一致，跳过上传: ${asset.name}`);
+    } else {
+      console.log(`[release] 上传便携 exe ${plan.assetName} (${(artifact.size / 1024 / 1024).toFixed(1)} MB)...`);
+      asset = await uploadAsset(plan.token, plan.owner, plan.repo, draft.id, artifact.exePath, plan.assetName);
+    }
     if (asset.digest && asset.digest !== `sha256:${artifact.sha256}`) {
       throw new Error(`上传后资产摘要不一致: 本地 sha256=${artifact.sha256}, 远端 ${asset.digest}`);
     }
-    console.log(`[release] 资产上传完成: ${asset.name} ${asset.size} bytes${asset.digest ? ` (${asset.digest})` : ''}`);
+    console.log(`[release] 资产就绪: ${asset.name} ${asset.size} bytes${asset.digest ? ` (${asset.digest})` : ''}`);
     const published = await gh('PATCH', `/repos/${plan.owner}/${plan.repo}/releases/${draft.id}`, { draft: false, make_latest: 'true' });
     const finalTag = published?.tag_name || plan.tag;
     let ref = null;
@@ -408,6 +505,7 @@ async function main() {
   console.log(`  上传资产名: ${plan.assetName}`);
   console.log(`  GitHub 账号: ${plan.user.login} (凭据来源: ${plan.tokenSource})`);
   if (plan.previousTag) console.log(`  上一个 release: ${plan.previousTag}`);
+  if (plan.existingDraft) console.log(`  续传已有草稿: #${plan.existingDraft.id} (${plan.existingDraft.html_url || plan.tag})`);
   console.log(`  发布说明前几行:\n${plan.body.split(/\r?\n/).slice(0, 6).map(s => `    ${s}`).join('\n')}`);
   if (plan.dirty) console.log('  注意: 工作区不干净；--dry-run 允许只查看计划，真正发布会中止。');
   if (opts.dryRun) {
