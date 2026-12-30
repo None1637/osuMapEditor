@@ -7044,3 +7044,8 @@
   - `node verifier/v724/check.mjs` 通过：源码契约；纯函数（首帧排程 2 条；连续 rebuild 后仍 2 条；重复完全相同事件各自排程；重建时新增/改音量/改时间的事件按新表补排；resync 后重排）；真实 Electron（合成 6 个 circle + 假时钟 playing=true；真实 `Input.dispatchMouseEvent` Ctrl+wheel ×3 触发 beatSnap 变化与 dataVersion 5→7→9→11；真实 Alt+wheel ×3 触发 distanceSpacing 变化与 dataVersion 11→15；重建后 sink 调用仍为 2 条；时间推进到 1300 后总数为 4；新一轮 Ctrl/Alt+wheel 仍为 4；`resync()` 后为 6；无渲染异常）。
   - 回归通过：v6、v122、v156、v216、v226、v251、v346、v382、v385、v509、v618、v619、v623、v649、v690、v700、v701、v704、v718、v719、v720、v721、v722、v723、v697、v699、v703、v707、v708、v10、v11、v16、v70、v128、v196、v286、v290、v296、v300。
 - 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 724；`npm run build` 通过。本版尚未发布。
+- 发布（已执行）：执行 `npm run release -- --yes` 一次成功（未使用 `--resume`）：构建包内回读为 `0.1.4 / v724`，push main 到 `b85a718a514fc652b1de11cfc2cc27f88e1569a4`，创建 draft Release #504218051，上传 `osu.Map.Editor.0.1.4-v724.exe` 并发布。
+  - Release：https://github.com/None1637/osuMapEditor/releases/tag/v0.1.4-v724 （id 504218051，draft=false，prerelease=false，`releases/latest` 为 `v0.1.4 · v724`）
+  - tag `v0.1.4-v724` 指向 `b85a718a514fc652b1de11cfc2cc27f88e1569a4`（本地/远端一致）
+  - 资产 `osu.Map.Editor.0.1.4-v724.exe`：192,178,559 bytes，digest `sha256:cb60588ae2f95ed4ec49c68abb7225d60a4723dd7bce91a5d41716b264d400c2`，与本地 `release/osu! Map Editor 0.1.4.exe` 的 sha256 一致
+  - 独立 API 核对：`pickUpdateInfo(latest, '0.1.4', 721/722/723)` 返回 build 724；`(..., 724)` 返回 null
