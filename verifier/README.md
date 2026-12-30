@@ -6985,13 +6985,18 @@
   - 打包后从 `stage/win-unpacked/resources/app.asar` 回读内嵌 `package.json`，断言 version 与 build 等于本次发布值；再把 stage 的便携 exe 复制到 `release/` 原文件名。应用正在运行占用文件时失败并提示关闭，不自动结束进程。
   - 发布：`git push origin HEAD:refs/heads/main`，GitHub API 创建 draft Release（tag `v0.1.4-v721`、`target_commitish` 为实际推送的提交），上传资产 `osu.Map.Editor.0.1.4-v721.exe`（资产名带 build，本地 release 文件仍为 electron-builder 默认名），校验上传大小与返回的 sha256 digest，再 PATCH 发布；发布后回查 tag 指向同一提交、release 非 draft 且资产存在，最后创建本地 tag。
   - 凭据顺序：`GH_TOKEN`/`GITHUB_TOKEN` → `gh auth token`（有 gh 时）→ `git credential fill`（Git Credential Manager，不打印 token）；脚本不要求安装 gh。npm 脚本带 `--use-system-ca` 以适配本机 Node 24 的证书校验。
-  - 发布说明：默认取上一个已发布 Release tag 之后的 commit 标题（最多 60 条）；`--notes` / `--notes-file` 可覆盖。支持 `--dry-run`、`--yes`、`--with-bass`。
+  - 发布说明：默认取上一个已发布 Release tag 之后的 commit 标题（最多 60 条）；`--notes` / `--notes-file` 可覆盖。支持 `--dry-run`、`--yes`、`--with-bass`、`--resume`。
+  - 上传与续传（v721 发布时修复）：上传改用 `curl` 流式发送；本机 `uploads.github.com` 不在 hosts 映射里导致 Node fetch 无法解析，curl 失败后用外部 DNS（8.8.8.8）解析真实 IP 并以 `--resolve` 直连 GitHub 重试（也可 `OSU_UPLOAD_IP` 指定）。`--resume` 复用同 tag 的 draft release，把 `target_commitish` 更新到当前提交，若草稿已有同名且大小一致的资产则跳过上传，否则上传后校验 size/sha256 digest 再发布。
   - 新增 `docs/release.md`（用法、步骤、边界）与 package scripts：`release`、`release:dry`。
 - 边界说明：标签/标题/资产名由命令从同一个 build 生成；不像之前设想的 manifest 方案那样新增更新元数据文件。发布后在 GitHub 网页手动改 tag 或手动新建标签写错的 Release，脚本无法阻止；用命令发布可避免这种人工改错。现有 `updateCheckCore` 仍按 release tag/name 解析 build。
 - 验证：
   - `node verifier/v721/check.mjs` 通过：源码/配置（release 脚本、scripts、docs、无 manifest）；纯函数（repo 解析、ls-remote 标签、草稿不计、build 自动递增/沿用、tag/title/资产名、默认说明）；与现有 `pickUpdateInfo` 的兼容性（命令生成的 `v0.1.4-v721` / `v0.1.4 · v721` 解析为 build 721；当前 build 等于或大于 721 不误报；draft 不触发）。
   - `npm run release:dry` 在当前工作区执行成功：读取 GitHub 账号 None1637（凭据来源 git credential），计划 build 721、tag `v0.1.4-v721`、标题 `v0.1.4 · v721`、资产 `osu.Map.Editor.0.1.4-v721.exe`；检测到工作区脏并提示真正发布会中止；未写文件、未构建、未推送、未发布。
   - 真实打包预检（与脚本同样的 stage 命令、输出到 `tmp/osu-editor-eb-test`）：electron-builder exit 0，生成 `osu! Map Editor 0.1.4.exe` 192,164,998 字节；从 `stage/win-unpacked/resources/app.asar` 回读 `package.json` 为 0.1.4 / 721。`openAsBlob` 读取 192MB 本地 exe 正常。
-  - 未执行真实 GitHub 上传/发布（工作区有大量未提交改动，且发布需要先 commit）；未对远端做任何修改。
+  - 真实发布（已执行）：改动提交为 968310a2 后，首次 `npm run release -- --yes` 成功完成构建（包内 build 721）、push main、创建 draft #504142194，但上传 183.3MB 时因本机 `uploads.github.com` DNS/连接失败中止，草稿保留。提交上传/续传修复 c9361dc0 后执行 `npm run release -- --yes --resume` 成功：再构建并校验包内 0.1.4/721、push main、把 draft target_commitish 更新为 c9361dc0、curl 经外部 DNS（20.205.243.161）上传成功并发布。
+    - Release：https://github.com/None1637/osuMapEditor/releases/tag/v0.1.4-v721 （id 504142194，draft=false，latest）
+    - tag `v0.1.4-v721` 指向 c9361dc0512e6011d4cf1142d8b7f242b68e6805（本地/远端一致）
+    - 资产 `osu.Map.Editor.0.1.4-v721.exe`：192,164,991 bytes，digest `sha256:9c43b16951f1da9ff75afae280e21ec33d6cfa5c291c5cc100f6221ae5870486`，与本地 exe sha256 一致
+    - 独立 API 核对 `releases/latest` 为 `v0.1.4 · v721`；`pickUpdateInfo(latest, '0.1.4', 717)` 与 `(..., 720)` 返回 build 721，`(..., 721)` 返回 null
   - 构建号更新为 721 后：v697、v699、v700、v703、v707、v708 的硬编码同步为 721；`npm run build` 通过。
 - 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 721。
