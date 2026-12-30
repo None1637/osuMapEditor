@@ -17,6 +17,7 @@ import { zhCN as timeline } from './dicts/zh-CN/timeline';
 import { zhCN as panels } from './dicts/zh-CN/panels';
 import { zhCN as backend } from './dicts/zh-CN/backend';
 import { zhCN as uiLayout } from './dicts/zh-CN/uiLayout';
+import { zhCN as aiMod } from './dicts/zh-CN/aiMod'; // v716
 
 export const ZH_CN: Record<string, string> = Object.assign(
   {},
@@ -36,4 +37,5 @@ export const ZH_CN: Record<string, string> = Object.assign(
   panels,
   backend,
   uiLayout,
+  aiMod,
 );

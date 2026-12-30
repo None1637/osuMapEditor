@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 // v181: 图标统一用 Lucide (规范: 界面禁用 emoji 图标, 见 AGENTS.md)
-import { Volume2, Eye, Keyboard, FolderOpen, Palette, Ruler, Lock, LockOpen, Crosshair, Box, Magnet, Settings2, Package, AudioWaveform, Star, Undo2, Redo2, Grid3x3, MousePointer2, Circle, Spline, Disc, Move, Target, RefreshCw, LayoutDashboard } from 'lucide-react'; // v390: Play 移除 (测试游玩按钮挪到底栏)
+import { Volume2, Eye, Keyboard, FolderOpen, Palette, Ruler, Lock, LockOpen, Crosshair, Box, Magnet, Settings2, Package, AudioWaveform, Star, Undo2, Redo2, Grid3x3, MousePointer2, Circle, Spline, Disc, Move, Target, RefreshCw, LayoutDashboard } from 'lucide-react'; // v390: Play 移除 (测试游玩按钮挪到底栏); v716: 侧栏 Align All 按钮移除 (改 AiMod 窗口)
 import { store, useEditor, type Tool } from '@/osu/store';
 import { loadDifficulty } from '@/osu/library'; // v350: 刷新谱面 (从磁盘重载)
 import { seekByBeats } from '@/osu/seekSnapping';
@@ -29,8 +29,10 @@ import { DuplicateDialog } from '@/components/convert/DuplicateDialog';
 import { SymSliderDialog } from '@/components/convert/SymSliderDialog'; // v236: 对称滑条
 import { AnchorStampDialog } from '@/components/convert/AnchorStampDialog'; // v486: 批量插入锚点 (弹簧)
 import { ShapeGenDialog } from '@/components/convert/ShapeGenDialog'; // v690: 在选中点后插入图形
+import { MergeOrderDialog } from '@/components/convert/MergeOrderDialog'; // v719: 自定义锚点顺序合并
 import { SplitDialog } from '@/components/convert/SplitDialog';
 import { SongLibrary } from '@/components/SongLibrary';
+import { BackupBrowserDialog } from '@/components/BackupBrowserDialog'; // v707: 备份列表/预览/恢复
 import { SkinPicker } from '@/components/SkinPicker';
 import { applySkinFromDir } from '@/osu/skin';
 import { asDirLike, collectSampleFiles, rememberSongsDir, restoreSkinDir, restoreSongsDir } from '@/osu/library';
@@ -40,7 +42,7 @@ import { getElectronAPI, isElectron } from '@/osu/electronBridge';
 import { handleMenuCommand, openServerDifficulty } from '@/osu/electronMenu';
 import { dispatchAnchorStampGeometryCommand, dispatchAnchorStampMenuCommand } from '@/osu/convert/anchorStampEditScope'; // v519: 模板局部编辑作用域
 import { b4ConvertSettings, setB4ConvertFitTolerance } from '@/osu/convert/convertB4'; // v587
-import { computeStarRating } from '@/osu/starRating'; // v167: 谱面星数 (lazer 移植)
+import { computeStarRatingSafe } from '@/osu/starRatingSafe'; // v167: 谱面星数 (lazer 移植); v717: 病态谱面跳过
 import { FirstRunWizard } from '@/components/FirstRunWizard';
 import { SkinListPanel } from '@/components/SkinListPanel';
 import { UnsavedDialog } from '@/components/UnsavedDialog'; // v120
@@ -49,6 +51,7 @@ import { UpdatePrompt, manualCheckUpdate } from '@/components/UpdatePrompt'; // 
 import { BpmDetectDialog } from '@/components/BpmDetectDialog'; // v508: 测全曲/bookmark 区间 timing
 import { BookmarkHitSoundDialog } from '@/components/BookmarkHitSoundDialog'; // v585
 import { B4ConvertSettingsDialog } from '@/components/B4ConvertSettingsDialog'; // v589
+import { AiModDialog } from '@/components/AiModDialog'; // v716: AiMod 问题检查窗口
 import { SaveAsDifficultyDialog } from '@/components/SaveAsDifficultyDialog'; // v612
 import { TransformDialog } from '@/components/TransformDialog'; // v209: 旋转/缩放独立窗口
 import { FpsCounter } from '@/components/FpsCounter'; // v220: 右下角帧数显示
@@ -74,7 +77,7 @@ const TOOLS: { id: Tool; labelKey: string; label: string; action: string; icon: 
 
 // v646: 共享命令的快捷键 preventDefault 口径保持迁移前逐 case 行为；copy/paste/nudge/timing 维持原样不拦截。
 const HOTKEY_EDITOR_COMMAND_PREVENT_DEFAULT: ReadonlySet<string> = new Set([
-  'open-rotate', 'open-scale', 'duplicate', 'polygon', 'stream', 'bookmark-add', 'bookmark-remove',
+  'open-rotate', 'open-scale', 'duplicate', 'polygon', 'stream', 'bookmark-add', 'bookmark-remove', 'bookmark-clear',
   'undo', 'redo', 'cut', 'select-all', 'reverse',
 ]);
 // v223: 游玩区平移/缩放数值输入 — 局部文本态 (同 GridSpacingInput): 未聚焦显示 store 值 (中键拖动时实时刷新),
@@ -181,6 +184,8 @@ export default function App() {
   const testPlayRef = useRef(false); testPlayRef.current = testPlay; // v287: 菜单命令门控用 (effect 空依赖)
   const [showShiftAll, setShowShiftAll] = useState(false); // v156: Timing 菜单「整体平移所有物件的时间...」
   const [showSaveAs, setShowSaveAs] = useState(false); // v612: 文件菜单「另存为新难度...」
+  const [showBackups, setShowBackups] = useState(false); // v707: 备份浏览器
+  const showBackupsRef = useRef(false); showBackupsRef.current = showBackups; // v707: 原生菜单命令同样避开预览期
   // 首跑向导完成后自增, 强制重挂载曲库面板 → 用刚保存的配置重新扫描
   // (面板在向导出现前已挂载, 仅靠 setShowLibrary(true) 不会重跑恢复逻辑)
   const [libraryKey, setLibraryKey] = useState(0);
@@ -249,7 +254,7 @@ export default function App() {
     if (!store.beatmap) { store.setStarRating(null); return; }
     const timer = setTimeout(() => {
       try {
-        store.setStarRating(store.beatmap ? computeStarRating(store.beatmap) : null);
+        store.setStarRating(store.beatmap ? computeStarRatingSafe(store.beatmap) : null);
       } catch {
         store.setStarRating(null); // 异常谱面 (坏滑条等) 不阻塞编辑
       }
@@ -301,6 +306,37 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (showLibrary || showSkin || testPlay) return;
+      if (showBackups) {
+        // v718: 备份预览只读 — 屏蔽编辑类快捷键, 但放行播放与时间轴浏览
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        const idPreview = findHotkeyAction(e);
+        if (idPreview === 'play-pause') { e.preventDefault(); store.togglePlay(); return; }
+        if (idPreview === 'seek-left' || idPreview === 'seek-right') {
+          const bm = store.beatmap;
+          if (!bm) return;
+          store.pause();
+          store.seek(seekByBeats(bm.timingPoints, store.beatSnap, store.currentTime, idPreview === 'seek-left' ? -1 : 1, e.shiftKey ? 4 : 1));
+          return;
+        }
+        if (idPreview === 'bookmark-prev') { jumpBookmark(-1); return; }
+        if (idPreview === 'bookmark-next') { jumpBookmark(1); return; }
+        if (idPreview === 'jump-last') {
+          const bm = store.beatmap;
+          if (bm && bm.hitObjects.length) store.seek(Math.max(...bm.hitObjects.map(o => o.time)));
+          return;
+        }
+        if (idPreview === 'ctrl-left' || idPreview === 'ctrl-right') {
+          const bm = store.beatmap;
+          if (!bm) return;
+          store.pause();
+          const dir = idPreview === 'ctrl-left' ? -1 : 1;
+          const times = bm.hitObjects.map(o => o.time).sort((a, b) => a - b);
+          const t = dir < 0 ? [...times].reverse().find(x => x < store.currentTime - 1) : times.find(x => x > store.currentTime + 1);
+          if (t !== undefined) store.seek(t);
+          return;
+        }
+        return;
+      }
       // v538: 布局编辑器的 undo/redo 独立于谱面; 文本框仍保留原生文本撤销
       if (isUiLayoutEditorOpen()) {
         const textEdit = tag === 'TEXTAREA' || (tag === 'INPUT' && !['number', 'checkbox', 'radio', 'range'].includes((e.target as HTMLInputElement).type));
@@ -425,12 +461,13 @@ export default function App() {
         case 'bookmark-next': jumpBookmark(1); return;
         // Timing (Electron 下原生菜单注册 accelerator 先行; 浏览器走这里)
         case 'timing-open-settings': setTab('timing'); return;
+        case 'align-all': e.preventDefault(); store.alignAll(); return; // v711: 一键对齐全部
         default: return;
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showLibrary, showSkin, testPlay]);
+  }, [showLibrary, showSkin, testPlay, showBackups]);
 
   // v77: Electron 原生 "文件" 菜单命令 (保存/打开难度); 非 Electron 无操作
   useEffect(() => {
@@ -438,6 +475,7 @@ export default function App() {
     if (!ed) return;
     return ed.onMenuCommand(async (cmd) => {
       if (testPlayRef.current) return; // v287: 测试游玩期间屏蔽菜单命令 (F6 等 accelerator 不切页签)
+      if (showBackupsRef.current) return; // v707: 备份预览期间屏蔽编辑/换图命令
       // v538: Electron 原生菜单的 undo/redo 同样路由到布局历史
       if (isUiLayoutEditorOpen() && cmd.type === 'edit-undo') { undoUiLayout(); return; }
       if (isUiLayoutEditorOpen() && cmd.type === 'edit-redo') { redoUiLayout(); return; }
@@ -447,7 +485,7 @@ export default function App() {
       if (cmd.type === 'bpm-detect-bookmark') { store.openBpmDetectBookmark(); return; } // v508: 测当前 bookmark 区间
       if (cmd.type === 'timing-shift-all') { setShowShiftAll(true); return; }
       if (cmd.type === 'save-as-difficulty') { if (store.beatmap && store.mapSource) setShowSaveAs(true); return; } // v612
-      if (cmd.type === 'open-backups') { void store.openBackupFolder(); return; } // v185: 文件菜单「查看备份」
+      if (cmd.type === 'open-backups') { if (store.beatmap && store.mapSource) setShowBackups(true); return; } // v707: 备份浏览器
       if (cmd.type === 'reload-map') { void reloadMapRef.current(); return; } // v480: Ctrl+R 菜单命令 → 谱面刷新 (含未保存警告)
       if (cmd.type === 'check-update') { void manualCheckUpdate(); return; } // v493: 关于菜单「检查更新」
       if (!store.transformDialog && dispatchAnchorStampMenuCommand(cmd.type)) return; // v519: 变换窗口优先, 其余几何命令路由到活动模板
@@ -514,9 +552,12 @@ export default function App() {
         hasClipboard: store.hasClipboard(),
         hasSlider: !!bm && bm.hitObjects.some(o => store.selected.has(o.id) && o.type === 'slider'),
         selMulti: selCount >= 2,
+        // v719: 恰好选中 >=2 个物件且全部是滑条 — 自定义锚点顺序合并
+        selMultiSliders: selCount >= 2 && !!bm && bm.hitObjects.filter(o => store.selected.has(o.id)).length >= 2
+          && bm.hitObjects.filter(o => store.selected.has(o.id)).every(o => o.type === 'slider'),
         selSingleSlider: selCount === 1 && !!bm && bm.hitObjects.some(o => store.selected.has(o.id) && o.type === 'slider'),
       };
-      const key = `${s.hasMap}|${s.hasSelection}|${s.hasClipboard}|${s.hasSlider}|${s.selMulti}|${s.selSingleSlider}`;
+      const key = `${s.hasMap}|${s.hasSelection}|${s.hasClipboard}|${s.hasSlider}|${s.selMulti}|${s.selMultiSliders}|${s.selSingleSlider}`;
       if (key === last) return;
       last = key;
       api.menuEditState(s);
@@ -924,7 +965,7 @@ export default function App() {
                 <div>{hotkeyLabel('copy')}/{hotkeyLabel('paste')} {t('app.hk_copy_paste', 'copy/paste (objects / selected anchors)')}</div>
                 <div>{hotkeyLabel('undo')}/{hotkeyLabel('redo')} {t('app.undo', 'Undo')}/{t('app.redo', 'Redo')}</div>
                 <div>{hotkeyLabel('save')} {t('app.hk_save', 'save beatmap')}</div>
-                <div>{hotkeyLabel('bookmark-add')} {t('app.hk_bookmark_add', 'add bookmark')} · {hotkeyLabel('bookmark-remove')} {t('app.hk_bookmark_remove', 'remove bookmark')}</div>
+                <div>{hotkeyLabel('bookmark-add')} {t('app.hk_bookmark_add', 'add bookmark')} · {hotkeyLabel('bookmark-remove')} {t('app.hk_bookmark_remove', 'remove bookmark')} · {hotkeyLabel('bookmark-clear')} {t('app.hk_bookmark_clear', 'remove all bookmarks')}</div>
                 <div>{hotkeyLabel('bookmark-prev')}/{hotkeyLabel('bookmark-next')} {t('app.hk_bookmark_jump', 'jump to previous/next bookmark')}</div>
                 <div>{hotkeyLabel('delete')} {t('app.hk_delete', 'delete selection (objects / selected anchors)')}</div>
                 <div>{t('app.hk_box_select', 'drag on empty area: box select (Shift to add)')}</div>
@@ -992,10 +1033,13 @@ export default function App() {
       {store.conversionDialog === 'symSlider' && <SymSliderDialog />}{/* v236: 对称滑条 */}
       {store.conversionDialog === 'anchorStamp' && <AnchorStampDialog />}{/* v486: 批量插入锚点 (弹簧) */}
       {store.conversionDialog === 'shapeGen' && <ShapeGenDialog />}{/* v690: 在选中点后插入图形 */}
+      {store.conversionDialog === 'mergeOrder' && <MergeOrderDialog />}{/* v719: 自定义锚点顺序合并 */}
       {store.timingPointDialog && <TimingPointDialog />}
       {store.transformDialog && <TransformDialog mode={store.transformDialog} />}{/* v209: 旋转/缩放独立窗口 (编辑菜单 / Ctrl+Shift+R/S) */}
       {showShiftAll && <ShiftAllDialog onClose={() => setShowShiftAll(false)} />}{/* v156 */}
       {showSaveAs && <SaveAsDifficultyDialog onClose={() => setShowSaveAs(false)} onSaved={() => { setShowSaveAs(false); setTab('edit'); }} />}{/* v612 */}
+      {showBackups && <BackupBrowserDialog onClose={() => setShowBackups(false)} />}{/* v707 */}
+      {store.aiModOpen && <AiModDialog />}{/* v716: AiMod 问题检查窗口 (File > Open AiMod) */}
       <UiLayoutEditor />{/* v524: 自定义控件布局 */}
       {/* v120: 未保存改动提示 (z 层级最高, 盖住曲库等弹窗) */}
       <UnsavedDialog />

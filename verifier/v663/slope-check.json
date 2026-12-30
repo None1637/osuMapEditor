@@ -1,0 +1,957 @@
+{
+  "version": "v663-slope-crossfit-v1",
+  "segments": [
+    {
+      "index": 7,
+      "timeMs": 11490,
+      "durationMs": 10795,
+      "bpm": 177.89999999999984,
+      "fits": {
+        "gridAll": {
+          "count": 33,
+          "slopeMsPerMs": 0.00011614679915691636,
+          "interceptMs": 0.7010501182742399,
+          "driftMs": 1.253804696898912,
+          "correctedBpm": 177.87933988403617
+        },
+        "gridEven": {
+          "count": 17,
+          "slopeMsPerMs": 0.0003127060842950977,
+          "interceptMs": 0.8772803431104796,
+          "driftMs": 3.3756621799655795,
+          "correctedBpm": 177.84438697813403
+        },
+        "gridOdd": {
+          "count": 16,
+          "slopeMsPerMs": -0.00018962367173974473,
+          "interceptMs": 0.020292379266948157,
+          "driftMs": -2.0469875364305445,
+          "correctedBpm": 177.9337404491902
+        },
+        "objectAll": null,
+        "objectEven": null,
+        "objectOdd": null
+      },
+      "gridFoldDriftDeltaMs": 5.4226497163961245,
+      "objectFoldDriftDeltaMs": null,
+      "gridObjectDriftDeltaMs": null
+    },
+    {
+      "index": 15,
+      "timeMs": 30873,
+      "durationMs": 9728,
+      "bpm": 185.0000000000002,
+      "fits": {
+        "gridAll": {
+          "count": 30,
+          "slopeMsPerMs": -0.00015033232319993948,
+          "interceptMs": 0.6030488402057407,
+          "driftMs": -1.4624328400890112,
+          "correctedBpm": 185.02781566138518
+        },
+        "gridEven": {
+          "count": 15,
+          "slopeMsPerMs": -0.00030140687093430237,
+          "interceptMs": 1.4136951825143382,
+          "driftMs": -2.9320860404488935,
+          "correctedBpm": 185.055777082719
+        },
+        "gridOdd": {
+          "count": 15,
+          "slopeMsPerMs": 0.00012717995977672204,
+          "interceptMs": -2.351221717024041,
+          "driftMs": 1.237206648707952,
+          "correctedBpm": 184.97647469938832
+        },
+        "objectAll": {
+          "count": 13,
+          "slopeMsPerMs": -7.420390545291071e-05,
+          "interceptMs": -1.1064356157458433,
+          "driftMs": -0.7218555922459153,
+          "correctedBpm": 185.01372874123518
+        },
+        "objectEven": {
+          "count": 7,
+          "slopeMsPerMs": -0.0009278284075755207,
+          "interceptMs": 2.017011965321305,
+          "driftMs": -9.025914748894666,
+          "correctedBpm": 185.17180766343245
+        },
+        "objectOdd": {
+          "count": 6,
+          "slopeMsPerMs": 0.00032698161878715574,
+          "interceptMs": -2.0369878138194455,
+          "driftMs": 3.180877187561451,
+          "correctedBpm": 184.9395281737002
+        }
+      },
+      "gridFoldDriftDeltaMs": 4.169292689156846,
+      "objectFoldDriftDeltaMs": 12.206791936456117,
+      "gridObjectDriftDeltaMs": 0.7405772478430959
+    },
+    {
+      "index": 28,
+      "timeMs": 58431,
+      "durationMs": 5382,
+      "bpm": 189.49999999999997,
+      "fits": {
+        "gridAll": {
+          "count": 17,
+          "slopeMsPerMs": 0.0014794706980840698,
+          "interceptMs": -4.533811967328075,
+          "driftMs": 7.962511297088463,
+          "correctedBpm": 189.22005447391595
+        },
+        "gridEven": {
+          "count": 9,
+          "slopeMsPerMs": 0.00118013353030104,
+          "interceptMs": -4.622635404747727,
+          "driftMs": 6.351478660080197,
+          "correctedBpm": 189.27662830443558
+        },
+        "gridOdd": {
+          "count": 8,
+          "slopeMsPerMs": 0.0021131898066265075,
+          "interceptMs": -5.34507574861691,
+          "driftMs": 11.373187539263863,
+          "correctedBpm": 189.1003949729142
+        },
+        "objectAll": null,
+        "objectEven": null,
+        "objectOdd": null
+      },
+      "gridFoldDriftDeltaMs": 5.021708879183667,
+      "objectFoldDriftDeltaMs": null,
+      "gridObjectDriftDeltaMs": null
+    },
+    {
+      "index": 36,
+      "timeMs": 72060,
+      "durationMs": 14654,
+      "bpm": 130.99999999999986,
+      "fits": {
+        "gridAll": {
+          "count": 32,
+          "slopeMsPerMs": -0.00015079404198541058,
+          "interceptMs": 3.42767785197057,
+          "driftMs": -2.2097358912542067,
+          "correctedBpm": 131.01975699873765
+        },
+        "gridEven": {
+          "count": 16,
+          "slopeMsPerMs": -0.00024072377779066242,
+          "interceptMs": 3.6681219274250902,
+          "driftMs": -3.5275662397443672,
+          "correctedBpm": 131.03154240789803
+        },
+        "gridOdd": {
+          "count": 16,
+          "slopeMsPerMs": 2.7018433558165854e-05,
+          "interceptMs": 1.5642099398617573,
+          "driftMs": 0.3959281253613624,
+          "correctedBpm": 130.99646068083058
+        },
+        "objectAll": {
+          "count": 20,
+          "slopeMsPerMs": -7.438263466032639e-05,
+          "interceptMs": 2.4904299029105017,
+          "driftMs": -1.090003128312423,
+          "correctedBpm": 131.00974484998798
+        },
+        "objectEven": {
+          "count": 10,
+          "slopeMsPerMs": -0.00018495436777424395,
+          "interceptMs": 1.5525180663987868,
+          "driftMs": -2.7103213053637707,
+          "correctedBpm": 131.02423350427074
+        },
+        "objectOdd": {
+          "count": 10,
+          "slopeMsPerMs": -1.3662908504381096e-05,
+          "interceptMs": 2.0190758594742095,
+          "driftMs": -0.20021626122320058,
+          "correctedBpm": 131.0017898654687
+        }
+      },
+      "gridFoldDriftDeltaMs": 3.9234943651057295,
+      "objectFoldDriftDeltaMs": 2.51010504414057,
+      "gridObjectDriftDeltaMs": 1.1197327629417837
+    },
+    {
+      "index": 46,
+      "timeMs": 97092,
+      "durationMs": 5282,
+      "bpm": 170.5000000000001,
+      "fits": {
+        "gridAll": {
+          "count": 16,
+          "slopeMsPerMs": 0.00030811829079274494,
+          "interceptMs": -1.8800060966999808,
+          "driftMs": 1.6274808119672788,
+          "correctedBpm": 170.4474820131723
+        },
+        "gridEven": {
+          "count": 8,
+          "slopeMsPerMs": 0.00035923676762233595,
+          "interceptMs": -3.3020998424675785,
+          "driftMs": 1.8974886065811785,
+          "correctedBpm": 170.43877212642388
+        },
+        "gridOdd": {
+          "count": 8,
+          "slopeMsPerMs": 0.0004052850460477801,
+          "interceptMs": 0.23446201091004076,
+          "driftMs": 2.1407156132243745,
+          "correctedBpm": 170.43092689394592
+        },
+        "objectAll": null,
+        "objectEven": null,
+        "objectOdd": null
+      },
+      "gridFoldDriftDeltaMs": 0.24322700664319608,
+      "objectFoldDriftDeltaMs": null,
+      "gridObjectDriftDeltaMs": null
+    },
+    {
+      "index": 48,
+      "timeMs": 102734,
+      "durationMs": 4186,
+      "bpm": 171.99999999999977,
+      "fits": {
+        "gridAll": {
+          "count": 12,
+          "slopeMsPerMs": 0.0005080660382159756,
+          "interceptMs": -1.145447070351497,
+          "driftMs": 2.1267644359720737,
+          "correctedBpm": 171.91265701742975
+        },
+        "gridEven": {
+          "count": 6,
+          "slopeMsPerMs": 0.0016997048296873373,
+          "interceptMs": -3.223886822917823,
+          "driftMs": 7.114964417071194,
+          "correctedBpm": 171.70814683353015
+        },
+        "gridOdd": {
+          "count": 6,
+          "slopeMsPerMs": -0.002083053726180217,
+          "interceptMs": 6.390667927700251,
+          "driftMs": -8.71966289779039,
+          "correctedBpm": 172.3590331261941
+        },
+        "objectAll": null,
+        "objectEven": null,
+        "objectOdd": null
+      },
+      "gridFoldDriftDeltaMs": 15.834627314861583,
+      "objectFoldDriftDeltaMs": null,
+      "gridObjectDriftDeltaMs": null
+    },
+    {
+      "index": 52,
+      "timeMs": 108396,
+      "durationMs": 54145,
+      "bpm": 194.9999999999998,
+      "fits": {
+        "gridAll": {
+          "count": 175,
+          "slopeMsPerMs": -3.0038916215219002e-05,
+          "interceptMs": 0.5150562685191076,
+          "driftMs": -1.6264571184730328,
+          "correctedBpm": 195.00585776462268
+        },
+        "gridEven": {
+          "count": 88,
+          "slopeMsPerMs": -4.5340641205348484e-05,
+          "interceptMs": 1.0827481749108707,
+          "driftMs": -2.4549690180635935,
+          "correctedBpm": 195.0088418259289
+        },
+        "gridOdd": {
+          "count": 87,
+          "slopeMsPerMs": -1.607457366538953e-05,
+          "interceptMs": -0.026789743490382267,
+          "driftMs": -0.8703577911125161,
+          "correctedBpm": 195.00313459225177
+        },
+        "objectAll": {
+          "count": 402,
+          "slopeMsPerMs": -9.030539337982192e-06,
+          "interceptMs": 0.5137149659844461,
+          "driftMs": -0.48895855245504577,
+          "correctedBpm": 195.00176097107322
+        },
+        "objectEven": {
+          "count": 201,
+          "slopeMsPerMs": -1.7591110697406148e-05,
+          "interceptMs": 0.6616166882894592,
+          "driftMs": -0.9524706887110559,
+          "correctedBpm": 195.00343032692905
+        },
+        "objectOdd": {
+          "count": 201,
+          "slopeMsPerMs": -1.3569508287163267e-06,
+          "interceptMs": 0.37187075012260057,
+          "driftMs": -0.07347210262084551,
+          "correctedBpm": 195.00026460577047
+        }
+      },
+      "gridFoldDriftDeltaMs": 1.5846112269510773,
+      "objectFoldDriftDeltaMs": 0.8789985860902104,
+      "gridObjectDriftDeltaMs": 1.137498566017987
+    },
+    {
+      "index": 73,
+      "timeMs": 174985,
+      "durationMs": 15003,
+      "bpm": 180.0000000000002,
+      "fits": {
+        "gridAll": {
+          "count": 46,
+          "slopeMsPerMs": -2.266621130547719e-05,
+          "interceptMs": -0.34822611280105775,
+          "driftMs": -0.3400611682160743,
+          "correctedBpm": 180.00408001051355
+        },
+        "gridEven": {
+          "count": 23,
+          "slopeMsPerMs": -6.0215922537151596e-05,
+          "interceptMs": 0.9789492163482859,
+          "driftMs": -0.9034194858248854,
+          "correctedBpm": 180.0108395187685
+        },
+        "gridOdd": {
+          "count": 23,
+          "slopeMsPerMs": -1.5888181788166285e-05,
+          "interceptMs": -1.7944479682370842,
+          "driftMs": -0.23837039136785876,
+          "correctedBpm": 180.00285991816096
+        },
+        "objectAll": {
+          "count": 42,
+          "slopeMsPerMs": -4.628873282434562e-06,
+          "interceptMs": -1.4755249643834136,
+          "driftMs": -0.06944698585636573,
+          "correctedBpm": 180.0008332010478
+        },
+        "objectEven": {
+          "count": 21,
+          "slopeMsPerMs": -9.309878810885848e-05,
+          "interceptMs": -0.17964636631669437,
+          "driftMs": -1.396761117997204,
+          "correctedBpm": 180.01675934213424
+        },
+        "objectOdd": {
+          "count": 21,
+          "slopeMsPerMs": 4.3645864924077285e-05,
+          "interceptMs": -2.43424718696351,
+          "driftMs": 0.6548189114559315,
+          "correctedBpm": 179.99214408719197
+        }
+      },
+      "gridFoldDriftDeltaMs": 0.6650490944570266,
+      "objectFoldDriftDeltaMs": 2.0515800294531354,
+      "gridObjectDriftDeltaMs": 0.2706141823597086
+    },
+    {
+      "index": 89,
+      "timeMs": 203968,
+      "durationMs": 10968,
+      "bpm": 174.99999999999991,
+      "fits": {
+        "gridAll": {
+          "count": 32,
+          "slopeMsPerMs": -1.7095588738392054e-05,
+          "interceptMs": -0.2957649893041189,
+          "driftMs": -0.18750441728268405,
+          "correctedBpm": 175.00299177917537
+        },
+        "gridEven": {
+          "count": 16,
+          "slopeMsPerMs": -0.000401162687289295,
+          "interceptMs": 2.8702882032569974,
+          "driftMs": -4.399952354188988,
+          "correctedBpm": 175.07023164459082
+        },
+        "gridOdd": {
+          "count": 16,
+          "slopeMsPerMs": 0.00024303326284310262,
+          "interceptMs": -2.4685254073941834,
+          "driftMs": 2.6655888268631496,
+          "correctedBpm": 174.95747951289508
+        },
+        "objectAll": {
+          "count": 85,
+          "slopeMsPerMs": -0.0002134512951890582,
+          "interceptMs": 0.4879304801627419,
+          "driftMs": -2.34113380563359,
+          "correctedBpm": 175.03736195161497
+        },
+        "objectEven": {
+          "count": 43,
+          "slopeMsPerMs": -5.436949727742727e-05,
+          "interceptMs": 0.07893117773193872,
+          "driftMs": -0.5963246461388223,
+          "correctedBpm": 175.009515179359
+        },
+        "objectOdd": {
+          "count": 42,
+          "slopeMsPerMs": -0.00046998216908199393,
+          "interceptMs": 1.0231518501275998,
+          "driftMs": -5.154764430491309,
+          "correctedBpm": 175.08228555233163
+        }
+      },
+      "gridFoldDriftDeltaMs": 7.065541181052138,
+      "objectFoldDriftDeltaMs": 4.558439784352487,
+      "gridObjectDriftDeltaMs": 2.153629388350906
+    },
+    {
+      "index": 90,
+      "timeMs": 214936,
+      "durationMs": 4116,
+      "bpm": 174.99999999999991,
+      "fits": {
+        "gridAll": {
+          "count": 13,
+          "slopeMsPerMs": -8.447620473695396e-05,
+          "interceptMs": -1.6974526204750868,
+          "driftMs": -0.34770405869730253,
+          "correctedBpm": 175.0147845847745
+        },
+        "gridEven": {
+          "count": 7,
+          "slopeMsPerMs": -4.5542761448208196e-05,
+          "interceptMs": -2.0922954786510672,
+          "driftMs": -0.18745400612082494,
+          "correctedBpm": 175.00797034624492
+        },
+        "gridOdd": {
+          "count": 6,
+          "slopeMsPerMs": -0.0002575107405209549,
+          "interceptMs": 2.765542776876824,
+          "driftMs": -1.0599142079842503,
+          "correctedBpm": 175.0450759871419
+        },
+        "objectAll": {
+          "count": 18,
+          "slopeMsPerMs": 0.000499626072067056,
+          "interceptMs": -0.5797265281367395,
+          "driftMs": 2.0564609126280025,
+          "correctedBpm": 174.91260910016018
+        },
+        "objectEven": {
+          "count": 9,
+          "slopeMsPerMs": -0.0006716678711862088,
+          "interceptMs": 3.1407315054099922,
+          "driftMs": -2.7645849578024353,
+          "correctedBpm": 175.11762087962333
+        },
+        "objectOdd": {
+          "count": 9,
+          "slopeMsPerMs": 0.0011118212131497052,
+          "interceptMs": -3.9238021488950183,
+          "driftMs": 4.576256113324186,
+          "correctedBpm": 174.80564737307216
+        }
+      },
+      "gridFoldDriftDeltaMs": 0.8724602018634253,
+      "objectFoldDriftDeltaMs": 7.340841071126622,
+      "gridObjectDriftDeltaMs": 2.404164971325305
+    },
+    {
+      "index": 92,
+      "timeMs": 220428,
+      "durationMs": 4116,
+      "bpm": 174.99999999999991,
+      "fits": {
+        "gridAll": {
+          "count": 13,
+          "slopeMsPerMs": -0.00010271832127727918,
+          "interceptMs": -0.34129542575101646,
+          "driftMs": -0.4227886103772811,
+          "correctedBpm": 175.0179775528475
+        },
+        "gridEven": {
+          "count": 7,
+          "slopeMsPerMs": -0.0009535925009367871,
+          "interceptMs": 2.136054421775043,
+          "driftMs": -3.9249867338558158,
+          "correctedBpm": 175.16703797382306
+        },
+        "gridOdd": {
+          "count": 6,
+          "slopeMsPerMs": 0.0006530426693128256,
+          "interceptMs": -2.3568857779609873,
+          "driftMs": 2.6879236268915903,
+          "correctedBpm": 174.88579211549194
+        },
+        "objectAll": {
+          "count": 22,
+          "slopeMsPerMs": -0.00036601494845219,
+          "interceptMs": 1.8709199459586847,
+          "driftMs": -1.506517527829214,
+          "correctedBpm": 175.06407606877806
+        },
+        "objectEven": {
+          "count": 11,
+          "slopeMsPerMs": -0.0005108717267084737,
+          "interceptMs": 2.136054421775043,
+          "driftMs": -2.1027480271320775,
+          "correctedBpm": 175.0894482487552
+        },
+        "objectOdd": {
+          "count": 11,
+          "slopeMsPerMs": -0.00011349810578457847,
+          "interceptMs": 1.5734468963116046,
+          "driftMs": -0.467158203409325,
+          "correctedBpm": 175.0198644230866
+        }
+      },
+      "gridFoldDriftDeltaMs": 6.6129103607474065,
+      "objectFoldDriftDeltaMs": 1.6355898237227526,
+      "gridObjectDriftDeltaMs": 1.083728917451933
+    },
+    {
+      "index": 93,
+      "timeMs": 224544,
+      "durationMs": 10967,
+      "bpm": 174.99999999999991,
+      "fits": {
+        "gridAll": {
+          "count": 32,
+          "slopeMsPerMs": 0.00024599453237972963,
+          "interceptMs": 0.10391118256848442,
+          "driftMs": 2.697822036608495,
+          "correctedBpm": 174.9569615440583
+        },
+        "gridEven": {
+          "count": 16,
+          "slopeMsPerMs": 0.0007168276461115145,
+          "interceptMs": -2.5178353233972004,
+          "driftMs": 7.861448794904979,
+          "correctedBpm": 174.87464501984573
+        },
+        "gridOdd": {
+          "count": 16,
+          "slopeMsPerMs": -0.00041468845408383485,
+          "interceptMs": 3.9245381289026,
+          "driftMs": -4.547888275937416,
+          "correctedBpm": 175.0726005860894
+        },
+        "objectAll": {
+          "count": 56,
+          "slopeMsPerMs": 0.00021149298912606743,
+          "interceptMs": -1.45746955913497,
+          "driftMs": 2.3194436117455814,
+          "correctedBpm": 174.96299655287248
+        },
+        "objectEven": {
+          "count": 28,
+          "slopeMsPerMs": 0.0003341841475964751,
+          "interceptMs": -2.4929552665655743,
+          "driftMs": 3.6649975466905422,
+          "correctedBpm": 174.94153731147424
+        },
+        "objectOdd": {
+          "count": 28,
+          "slopeMsPerMs": 6.331378756217447e-05,
+          "interceptMs": -0.5290943482690444,
+          "driftMs": 0.6943623081943675,
+          "correctedBpm": 174.98892078864338
+        }
+      },
+      "gridFoldDriftDeltaMs": 12.409337070842396,
+      "objectFoldDriftDeltaMs": 2.9706352384961745,
+      "gridObjectDriftDeltaMs": 0.3783784248629134
+    },
+    {
+      "index": 94,
+      "timeMs": 235511,
+      "durationMs": 5482,
+      "bpm": 174.99999999999991,
+      "fits": {
+        "gridAll": {
+          "count": 16,
+          "slopeMsPerMs": -0.00038991429789045123,
+          "interceptMs": 4.473096674797749,
+          "driftMs": -2.1375101810354535,
+          "correctedBpm": 175.06826161831174
+        },
+        "gridEven": {
+          "count": 8,
+          "slopeMsPerMs": 0.0006225586063081034,
+          "interceptMs": 0.9895594704430509,
+          "driftMs": 3.412866279781023,
+          "correctedBpm": 174.8911200280596
+        },
+        "gridOdd": {
+          "count": 8,
+          "slopeMsPerMs": -0.0012089794138738425,
+          "interceptMs": 5.377896412404256,
+          "driftMs": -6.6276251468564045,
+          "correctedBpm": 175.21182749250556
+        },
+        "objectAll": {
+          "count": 30,
+          "slopeMsPerMs": -0.0006909587978235696,
+          "interceptMs": 2.5535405604342936,
+          "driftMs": -3.787836129668808,
+          "correctedBpm": 175.12100139659856
+        },
+        "objectEven": {
+          "count": 15,
+          "slopeMsPerMs": -0.0006513750309888515,
+          "interceptMs": 2.008861279231496,
+          "driftMs": -3.570837919880884,
+          "correctedBpm": 175.11406492946995
+        },
+        "objectOdd": {
+          "count": 15,
+          "slopeMsPerMs": -0.0010417624752670758,
+          "interceptMs": 4.495679591398485,
+          "driftMs": -5.7109418894141095,
+          "correctedBpm": 175.1824985533163
+        }
+      },
+      "gridFoldDriftDeltaMs": 10.040491426637427,
+      "objectFoldDriftDeltaMs": 2.1401039695332256,
+      "gridObjectDriftDeltaMs": 1.6503259486333546
+    },
+    {
+      "index": 107,
+      "timeMs": 249561,
+      "durationMs": 6212,
+      "bpm": 289.9999999999999,
+      "fits": {
+        "gridAll": {
+          "count": 31,
+          "slopeMsPerMs": -0.0005463321058952683,
+          "interceptMs": 0.8932038028607883,
+          "driftMs": -3.393815041821407,
+          "correctedBpm": 290.15852291686855
+        },
+        "gridEven": {
+          "count": 16,
+          "slopeMsPerMs": -0.0007787963260555767,
+          "interceptMs": 2.1617122161086066,
+          "driftMs": -4.837882777457243,
+          "correctedBpm": 290.2260269635248
+        },
+        "gridOdd": {
+          "count": 15,
+          "slopeMsPerMs": -0.0003767090277258162,
+          "interceptMs": -0.12453466615592435,
+          "driftMs": -2.34011648023277,
+          "correctedBpm": 290.1092867873598
+        },
+        "objectAll": {
+          "count": 43,
+          "slopeMsPerMs": -1.165616200615629e-05,
+          "interceptMs": -0.953069337150012,
+          "driftMs": -0.07240807838224286,
+          "correctedBpm": 290.0033803263833
+        },
+        "objectEven": {
+          "count": 22,
+          "slopeMsPerMs": 0.00022845666890442012,
+          "interceptMs": 0.6368393901328371,
+          "driftMs": 1.4191728272342579,
+          "correctedBpm": 289.9337626983709
+        },
+        "objectOdd": {
+          "count": 21,
+          "slopeMsPerMs": -0.0002931857067468218,
+          "interceptMs": -0.6256745920298905,
+          "driftMs": -1.8212696103112571,
+          "correctedBpm": 290.0850487900461
+        }
+      },
+      "gridFoldDriftDeltaMs": 2.497766297224473,
+      "objectFoldDriftDeltaMs": 3.240442437545515,
+      "gridObjectDriftDeltaMs": 3.321406963439164
+    },
+    {
+      "index": 155,
+      "timeMs": 291988,
+      "durationMs": 12994,
+      "bpm": 180.0000000000002,
+      "fits": {
+        "gridAll": {
+          "count": 39,
+          "slopeMsPerMs": -0.00011661772356550875,
+          "interceptMs": 0.1475544669766644,
+          "driftMs": -1.5153307000102207,
+          "correctedBpm": 180.02099363847233
+        },
+        "gridEven": {
+          "count": 20,
+          "slopeMsPerMs": -0.00014220692816399193,
+          "interceptMs": 0.7633269676117859,
+          "driftMs": -1.847836824562911,
+          "correctedBpm": 180.02560088769332
+        },
+        "gridOdd": {
+          "count": 19,
+          "slopeMsPerMs": 2.666178075014629e-05,
+          "interceptMs": -1.6764539908326694,
+          "driftMs": 0.3464431790674009,
+          "correctedBpm": 179.99520100741486
+        },
+        "objectAll": null,
+        "objectEven": null,
+        "objectOdd": null
+      },
+      "gridFoldDriftDeltaMs": 2.194280003630312,
+      "objectFoldDriftDeltaMs": null,
+      "gridObjectDriftDeltaMs": null
+    },
+    {
+      "index": 161,
+      "timeMs": 308258,
+      "durationMs": 13004,
+      "bpm": 180.0000000000002,
+      "fits": {
+        "gridAll": {
+          "count": 40,
+          "slopeMsPerMs": 0.00014814100664048343,
+          "interceptMs": -1.3323197998283702,
+          "driftMs": 1.9264256503528465,
+          "correctedBpm": 179.97333856845623
+        },
+        "gridEven": {
+          "count": 20,
+          "slopeMsPerMs": 0.00021600820481398902,
+          "interceptMs": -2.456359844785769,
+          "driftMs": 2.808970695401113,
+          "correctedBpm": 179.9611269200379
+        },
+        "gridOdd": {
+          "count": 20,
+          "slopeMsPerMs": 9.95312853701763e-05,
+          "interceptMs": -1.0916239668731582,
+          "driftMs": 1.2943048349537725,
+          "correctedBpm": 179.98208615162193
+        },
+        "objectAll": {
+          "count": 52,
+          "slopeMsPerMs": 5.82193671278964e-05,
+          "interceptMs": -1.3372668822495153,
+          "driftMs": 0.7570846501311648,
+          "correctedBpm": 179.9895211239907
+        },
+        "objectEven": {
+          "count": 26,
+          "slopeMsPerMs": 1.6019125055602423e-05,
+          "interceptMs": -0.4272152037794049,
+          "driftMs": 0.2083127022230539,
+          "correctedBpm": 179.99711660367967
+        },
+        "objectOdd": {
+          "count": 26,
+          "slopeMsPerMs": 0.0001014591732819099,
+          "interceptMs": -2.3411697801784612,
+          "driftMs": 1.3193750893579563,
+          "correctedBpm": 179.98173920153496
+        }
+      },
+      "gridFoldDriftDeltaMs": 1.5146658604473406,
+      "objectFoldDriftDeltaMs": 1.1110623871349024,
+      "gridObjectDriftDeltaMs": 1.1693410002216817
+    },
+    {
+      "index": 165,
+      "timeMs": 323552,
+      "durationMs": 13989,
+      "bpm": 180.0000000000002,
+      "fits": {
+        "gridAll": {
+          "count": 42,
+          "slopeMsPerMs": -8.665329561335903e-05,
+          "interceptMs": -1.0977082425379239,
+          "driftMs": -1.2121929523352795,
+          "correctedBpm": 180.01559894491058
+        },
+        "gridEven": {
+          "count": 21,
+          "slopeMsPerMs": -0.0005464469998252789,
+          "interceptMs": 2.5518632921138202,
+          "driftMs": -7.644247080555827,
+          "correctedBpm": 180.09841423813393
+        },
+        "gridOdd": {
+          "count": 21,
+          "slopeMsPerMs": 0.00021396420045930397,
+          "interceptMs": -3.152018059670807,
+          "driftMs": 2.9931452002252033,
+          "correctedBpm": 179.96149468267697
+        },
+        "objectAll": {
+          "count": 61,
+          "slopeMsPerMs": -0.00012529245581161896,
+          "interceptMs": -0.12750306164853642,
+          "driftMs": -1.7527161643487377,
+          "correctedBpm": 180.02255546807626
+        },
+        "objectEven": {
+          "count": 31,
+          "slopeMsPerMs": -0.00032722684331644355,
+          "interceptMs": 1.3183555868860362,
+          "driftMs": -4.577576311153729,
+          "correctedBpm": 180.05892011203943
+        },
+        "objectOdd": {
+          "count": 30,
+          "slopeMsPerMs": 0.00014523100386833597,
+          "interceptMs": -0.9308549201425533,
+          "driftMs": 2.031636513114152,
+          "correctedBpm": 179.97386221532062
+        }
+      },
+      "gridFoldDriftDeltaMs": 10.63739228078103,
+      "objectFoldDriftDeltaMs": 6.609212824267881,
+      "gridObjectDriftDeltaMs": 0.5405232120134582
+    },
+    {
+      "index": 179,
+      "timeMs": 346263,
+      "durationMs": 9018,
+      "bpm": 179.50000000000023,
+      "fits": {
+        "gridAll": {
+          "count": 27,
+          "slopeMsPerMs": -0.0001289028844613735,
+          "interceptMs": 1.4936535449582116,
+          "driftMs": -1.1624462120726662,
+          "correctedBpm": 179.52314105070923
+        },
+        "gridEven": {
+          "count": 14,
+          "slopeMsPerMs": 0.00013083866665625972,
+          "interceptMs": 0.6641684020214673,
+          "driftMs": 1.17990309590615,
+          "correctedBpm": 179.47651753175026
+        },
+        "gridOdd": {
+          "count": 13,
+          "slopeMsPerMs": -0.00037128095224774787,
+          "interceptMs": 1.3794480644100906,
+          "driftMs": -3.34821162737019,
+          "correctedBpm": 179.5666696841125
+        },
+        "objectAll": null,
+        "objectEven": null,
+        "objectOdd": null
+      },
+      "gridFoldDriftDeltaMs": 4.528114723276341,
+      "objectFoldDriftDeltaMs": null,
+      "gridObjectDriftDeltaMs": null
+    },
+    {
+      "index": 181,
+      "timeMs": 355601,
+      "durationMs": 102674,
+      "bpm": 180.0000000000002,
+      "fits": {
+        "gridAll": {
+          "count": 307,
+          "slopeMsPerMs": -5.956421529970556e-06,
+          "interceptMs": -0.1343119309729383,
+          "driftMs": -0.6115696241681968,
+          "correctedBpm": 180.00107216226186
+        },
+        "gridEven": {
+          "count": 154,
+          "slopeMsPerMs": -3.580279191977894e-07,
+          "interceptMs": -0.472103742123576,
+          "driftMs": -0.03676015857571383,
+          "correctedBpm": 180.00006444504874
+        },
+        "gridOdd": {
+          "count": 153,
+          "slopeMsPerMs": -1.1583113004149426e-05,
+          "interceptMs": 0.1604230595542704,
+          "driftMs": -1.1892845445880382,
+          "correctedBpm": 180.00208498449157
+        },
+        "objectAll": {
+          "count": 701,
+          "slopeMsPerMs": -6.284165291634648e-06,
+          "interceptMs": 0.537058465143249,
+          "driftMs": -0.6452203871532959,
+          "correctedBpm": 180.00113115686105
+        },
+        "objectEven": {
+          "count": 351,
+          "slopeMsPerMs": -5.716395341615016e-06,
+          "interceptMs": 0.4983689072191627,
+          "driftMs": -0.5869251753049801,
+          "correctedBpm": 180.00102895704362
+        },
+        "objectOdd": {
+          "count": 350,
+          "slopeMsPerMs": -6.262716487981379e-06,
+          "interceptMs": 0.605309522357129,
+          "driftMs": -0.643018152687,
+          "correctedBpm": 180.00112729602796
+        }
+      },
+      "gridFoldDriftDeltaMs": 1.1525243860123244,
+      "objectFoldDriftDeltaMs": 0.056092977382019904,
+      "gridObjectDriftDeltaMs": 0.03365076298509906
+    },
+    {
+      "index": 183,
+      "timeMs": 458941,
+      "durationMs": 38065.78004535148,
+      "bpm": 180.0000000000002,
+      "fits": {
+        "gridAll": {
+          "count": 98,
+          "slopeMsPerMs": 6.293785015312867e-06,
+          "interceptMs": -0.3881798473234729,
+          "driftMs": 0.23957783604562868,
+          "correctedBpm": 179.9988671258275
+        },
+        "gridEven": {
+          "count": 49,
+          "slopeMsPerMs": 1.2813564744729721e-05,
+          "interceptMs": 0.004217017334006035,
+          "driftMs": 0.4877583371697518,
+          "correctedBpm": 179.9976935878995
+        },
+        "gridOdd": {
+          "count": 49,
+          "slopeMsPerMs": 6.054193949738897e-06,
+          "interceptMs": -1.0380828599537302,
+          "driftMs": 0.23045761524265856,
+          "correctedBpm": 179.9989102516868
+        },
+        "objectAll": {
+          "count": 20,
+          "slopeMsPerMs": -0.0004925658012945335,
+          "interceptMs": 0.40030124012969015,
+          "driftMs": -18.749901449940015,
+          "correctedBpm": 180.08870553754738
+        },
+        "objectEven": {
+          "count": 10,
+          "slopeMsPerMs": 0.0007697430859173064,
+          "interceptMs": -2.5205840250887217,
+          "driftMs": 29.30087099995827,
+          "correctedBpm": 179.86155281329982
+        },
+        "objectOdd": {
+          "count": 10,
+          "slopeMsPerMs": -0.0007470936571562413,
+          "interceptMs": 0.6678713447835163,
+          "driftMs": -28.43870282658671,
+          "correctedBpm": 180.13457740021042
+        }
+      },
+      "gridFoldDriftDeltaMs": 0.25730072192709325,
+      "objectFoldDriftDeltaMs": 57.739573826544984,
+      "gridObjectDriftDeltaMs": 18.989479285985645
+    }
+  ]
+}

@@ -40,7 +40,7 @@ section('EditorCanvas.tsx: 标记渲染 + 拖拽');
 {
   const src = readSrc('src/components/EditorCanvas.tsx');
   assert(src.includes('originDragRef'), 'originDragRef');
-  assert(/originMarkerVisible[\s\S]{0,120}originMode === 'custom'/.test(src), '可见条件: 自定义模式');
+  assert(/originMarkerVisible[\s\S]{0,260}originMode === 'custom'/.test(src), '可见条件: 自定义模式 (v704: 还须旋转/缩放窗口打开)');
   assert(src.includes("'#ffaa00'"), '标记颜色 #ffaa00');
   // mousedown: 标记命中优先于物件/控制点, 且不进 undo (无 beginDrag/pushUndo)
   // v166 适配: 命中改走 activeCustomOrigin() (批量复制窗口打开时 = 弹窗独立原点)

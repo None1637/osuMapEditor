@@ -1,0 +1,25 @@
+{
+  "version": "v668-opening-human-reference-v1",
+  "referenceSource": "用户人工测量：21649 ms前全是178 BPM，21649–27042 ms有变速",
+  "validRangeMs": [
+    2098,
+    21649
+  ],
+  "bpm": 178,
+  "beatLengthMs": 337.07865168539325,
+  "removedV667LinesMs": [
+    6959,
+    8537,
+    12884,
+    17268,
+    19030,
+    21123
+  ],
+  "v667Status": "superseded_opening_conclusions",
+  "failureMode": "把更响的切分/旋律音的局部周期误认为主拍相位或BPM变化；包络优势不是主拍反证。",
+  "variableRangeMs": [
+    21649,
+    27042
+  ],
+  "warning": "该文件只冻结人工确认的开头参照，不是21649后的完整timing答案。"
+}

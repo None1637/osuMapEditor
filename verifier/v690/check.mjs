@@ -30,13 +30,13 @@ fs.unlinkSync(out);
   assert(/parseBSplineType\(type\) !== null\) return \{ error: 'bspline' \}/.test(sg), 'B4 明确报错不损坏');
 
   const dlg = read('src/components/convert/ShapeGenDialog.tsx');
-  assert(/generateShapeAfterNode\(slider, nodeIndex, params, \{ useAnchorEdge: true \}\)/.test(dlg), '弹窗调用纯函数生成预览 (v700: useAnchorEdge=true 按两点距离取尺寸)');
+  assert(/generateShapeBetweenAnchors\(slider, firstIdx, secondIdx, params\)/.test(dlg), '弹窗调用纯函数生成预览 (v719: 两个选中锚点之间替换)');
   assert(/useConversionPreview\(slider && previewObject \? \{ hideIds: \[slider\.id\], objects: \[previewObject\] \} : null, \[previewObject\]\)/.test(dlg), '实时预览: 隐藏原滑条 + 幽灵显示新滑条');
   assert(/store\.applyConversion\(\[slider\.id\], \[result\.object\]\)/.test(dlg), '应用: applyConversion 一次 undo 替换源滑条');
-  assert(/store\.setSelectedNodes\(\[\[newId, result\.handleIndex\]\]\)/.test(dlg), '应用后自动选中白点手柄, 可直接拖动');
-  assert(/data-conv="shape-kind"/.test(dlg) && /testid="shape-radius"/.test(dlg) && /data-conv="shape-direction"/.test(dlg), '弹窗字段: 类型/半径/转向');
+  assert(/store\.clearNodeSelection\(\)/.test(dlg), '应用后清旧节点选区, 新红锚点可直接拖动');
+  assert(/data-conv="shape-kind"/.test(dlg) && /data-conv="shape-anchor-count"/.test(dlg) && /data-conv="shape-direction"/.test(dlg), '弹窗字段: 类型/已选锚点 2/2/转向');
   assert(/testid="shape-sides"/.test(dlg) && /data-conv="shape-star"/.test(dlg) && /testid="shape-star-step"/.test(dlg), '正多边形字段: 边数/n角星/隔点数');
-  assert(/testid="shape-rotate"/.test(dlg), '起始旋转角字段');
+  assert(!/testid="shape-rotate"/.test(dlg) && !/testid="shape-radius"/.test(dlg), 'v719: 两点图形由 AB 决定, 无手动半径/旋转分支');
 
   const insp = read('src/components/Inspector.tsx');
   assert(/data-conv-open="shapeGen"/.test(insp) && /executeEditorCommand\('shape-gen'\)/.test(insp), 'Inspector 单选滑条分支: 新按钮接线');
@@ -60,7 +60,7 @@ fs.unlinkSync(out);
   assert(/if \(p\.slider\) \{[\s\S]{0,800}const segs = seq\.slice\(0, -1\)\.map\([\s\S]{0,400}type: 'slider'[\s\S]{0,200}curveType: 'B'/.test(poly), 'slider 输出: 闭合折线 → B 滑条, 经过全部顶点并回到首点');
   assert(/const seq = \[\.\.\.pts, \{ x: pts\[0\]\.x, y: pts\[0\]\.y \}\]/.test(poly), '闭合回首个顶点');
   const zh = read('src/i18n/dicts/zh-CN/convert.ts');
-  for (const k of ['shape_title', 'shape_kind', 'shape_arc', 'shape_polygon', 'shape_radius', 'shape_dir', 'shape_arc_hint', 'shape_polygon_hint', 'shape_summary', 'shape_need_node', 'shape_err_bspline', 'polygon_output', 'polygon_output_slider', 'polygon_output_circles', 'polygon_summary_slider'])
+  for (const k of ['shape_title', 'shape_kind', 'shape_arc', 'shape_polygon', 'shape_selection', 'shape_anchor_order', 'shape_dir', 'shape_arc_hint', 'shape_polygon_hint', 'shape_summary', 'shape_need_two_nodes', 'shape_err_bspline', 'polygon_output', 'polygon_output_slider', 'polygon_output_circles', 'polygon_summary_slider'])
     assert(new RegExp(`'convert\\.${k}'`).test(zh), `zh-CN 文案 convert.${k}`);
   assert(/'inspector\.shape_gen'/.test(read('src/i18n/dicts/zh-CN/inspector.ts')), 'zh-CN inspector.shape_gen');
 }

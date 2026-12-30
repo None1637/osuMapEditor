@@ -4,8 +4,7 @@
 //                       传入缓存即增量 reconcile (size+lastModified 比对, 新增/变更才重解析, 删除项剔除)
 //   runStarQueue        后台星级队列: 仅 mode=0 且无 star 的条目, 每个 macrotask 算 1 张, 节流落库
 // IndexedDB 持久化在 library.ts (DB_VERSION 3, store 'libraryIndex', key=rootName)
-import { parseOsu } from './parser';
-import { computeStarRating } from './starRating';
+import { computeStarRatingFromText } from './starRatingSafe'; // v717
 import type { FsDirLike, FsFileLike } from './fsTypes'; // v644: 索引层不依赖曲库或 renderer
 import { tNow } from '@/i18n'; // v346: 多语言
 
@@ -48,6 +47,16 @@ function sectionOf(text: string, name: string): string {
 
 function getKey(section: string, k: string): string {
   return section.match(new RegExp(`^${k}:(.*)$`, 'm'))?.[1]?.trim() ?? '';
+}
+
+/**
+ * v717: 把 V8 切片字符串从原始 .osu 全文上摘下来。
+ *   sectionOf/getKey 的返回值是 text 的子串 (SlicedString), 会通过 parent 指针让整份 .osu 文本常驻;
+ *   53k 曲库逐条保留这些元数据字段时, 源文本累计可达数 GB, 直接把曲库 worker/renderer 推到 OOM。
+ *   split('') + join('') 产生独立字符串, 只复制字段本身 (通常几百字节以内)。
+ */
+function detachString(s: string): string {
+  return s.length ? s.split('').join('') : s;
 }
 
 /** v323: 首个非空非注释行 (逐行扫描, 碰线即返 — 不 split 全文, 巨型故事板谱友好) */
@@ -118,17 +127,17 @@ export function parseIndexEntry(text: string, dirName: string, fileName: string,
 
   return {
     dirName, fileName,
-    title: getKey(meta, 'Title'),
-    titleUnicode: getKey(meta, 'TitleUnicode'),
-    artist: getKey(meta, 'Artist'),
-    artistUnicode: getKey(meta, 'ArtistUnicode'),
-    creator: getKey(meta, 'Creator'),
-    version: getKey(meta, 'Version'),
+    title: detachString(getKey(meta, 'Title')),
+    titleUnicode: detachString(getKey(meta, 'TitleUnicode')),
+    artist: detachString(getKey(meta, 'Artist')),
+    artistUnicode: detachString(getKey(meta, 'ArtistUnicode')),
+    creator: detachString(getKey(meta, 'Creator')),
+    version: detachString(getKey(meta, 'Version')),
     mode: parseInt(getKey(sectionOf(text, 'General'), 'Mode') || '0') || 0,
-    tags: getKey(meta, 'Tags'),
-    source: getKey(meta, 'Source'),
-    beatmapID: getKey(meta, 'BeatmapID') || '0',
-    beatmapSetID: getKey(meta, 'BeatmapSetID') || '-1',
+    tags: detachString(getKey(meta, 'Tags')),
+    source: detachString(getKey(meta, 'Source')),
+    beatmapID: detachString(getKey(meta, 'BeatmapID')) || '0',
+    beatmapSetID: detachString(getKey(meta, 'BeatmapSetID')) || '-1',
     hp: num(getKey(diff, 'HPDrainRate'), 5),
     cs: num(getKey(diff, 'CircleSize'), 4),
     od,
@@ -394,8 +403,7 @@ export async function runStarQueue(
     if (isCancelled()) return;
     try {
       const text = await readText(e);
-      if (text != null) e.star = computeStarRating(parseOsu(text));
-      else e.star = null;
+      e.star = text != null ? computeStarRatingFromText(text) : null;
     } catch { e.star = null; /* 解析失败不留假数据, 下轮重试 */ }
     done++; sinceFlush++;
     onTick(done, total);

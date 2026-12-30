@@ -92,6 +92,7 @@ export const HOTKEY_ACTIONS: HotkeyAction[] = [
   { id: 'ctrl-down', label: '下移选中1px (无选区: 跳到后一条书签)', en: 'Move Selected 1px Down (No Selection: Jump to Next Bookmark)', category: '导航', defaults: ['Ctrl+ArrowDown'] },
   { id: 'bookmark-add', label: '当前位置添加书签', en: 'Add Bookmark at Current Position', category: '导航', defaults: ['Ctrl+B'] },
   { id: 'bookmark-remove', label: '删除最近的书签', en: 'Remove Nearest Bookmark', category: '导航', defaults: ['Ctrl+Shift+B'] },
+  { id: 'bookmark-clear', label: '删除所有书签', en: 'Remove All Bookmarks', category: '导航', defaults: ['Ctrl+Alt+B'] }, // v712
   { id: 'bookmark-prev', label: '跳到前一条书签', en: 'Jump to Previous Bookmark', category: '导航', defaults: ['ArrowUp'] },
   { id: 'bookmark-next', label: '跳到后一条书签', en: 'Jump to Next Bookmark', category: '导航', defaults: ['ArrowDown'] },
   // 测试游玩 (v288: 击打键可改; v289: 鼠标按键可绑 — 默认左键同 Z 一起是击打键 1)
@@ -103,13 +104,16 @@ export const HOTKEY_ACTIONS: HotkeyAction[] = [
   { id: 'timing-add-green', label: '添加绿线 (继承区间)', en: 'Add Inherited Timing Point (Green Line)', category: 'Timing', defaults: ['Ctrl+Shift+P'], menuId: 'timing-add-green' },
   { id: 'timing-delete-current', label: '删除当前Timing区间', en: 'Delete Current Timing Section', category: 'Timing', defaults: ['Ctrl+I'], menuId: 'timing-delete-current' },
   { id: 'timing-open-settings', label: 'Timing设置', en: 'Timing Settings', category: 'Timing', defaults: ['F6'], menuId: 'timing-open-settings' },
+  { id: 'align-all', label: '一键对齐全部', en: 'Align All (Timing / Objects / Sliders)', category: 'Timing', defaults: ['Ctrl+Shift+A'], menuId: 'timing-align-all' }, // v711
   // 游玩区 (v330: 原固定键位改可改键; 滚轮组合方向不入键, 增减由动作内部按 deltaY 决定。
   // v358: Alt+Wheel 三动作语境互斥 — 游玩区平移开=缩放游玩区 / 平移关=锁定间距 / 上方时间轴=缩放时间轴, 故允许同键)
   { id: 'playfield-pan-drag', label: '平移游玩区 (按住拖动, 需开启平移)', en: 'Pan Playfield (Hold & Drag, Pan Mode Required)', category: '游玩区', defaults: ['MouseMiddle'] },
   { id: 'playfield-zoom-wheel', label: '缩放游玩区 (滚轮, 需开启平移)', en: 'Zoom Playfield (Wheel, Pan Mode Required)', category: '游玩区', defaults: ['Alt+Wheel'], conflictOk: ['distance-lock-wheel', 'timeline-zoom-wheel'] },
   { id: 'distance-lock-wheel', label: '锁定间距调整 (滚轮, 未开平移的游玩区)', en: 'Adjust Distance Snap (Wheel, Playfield with Pan Off)', category: '游玩区', defaults: ['Alt+Wheel'], conflictOk: ['playfield-zoom-wheel', 'timeline-zoom-wheel'] },
-  // v358: 上方时间轴缩放 (stable 同款 Alt+滚轮; Ctrl+滚轮保留为第二默认键)
-  { id: 'timeline-zoom-wheel', label: '缩放上方时间轴 (滚轮)', en: 'Zoom Upper Timeline (Wheel)', category: '导航', defaults: ['Alt+Wheel', 'Ctrl+Wheel'], conflictOk: ['distance-lock-wheel', 'playfield-zoom-wheel'] },
+  // v718: Ctrl+滚轮 = 调整节拍吸附细分 (stable 语义; 游玩区与物件时间轴共用, 可改键)
+  { id: 'beat-snap-wheel', label: '调整节拍吸附细分 (滚轮)', en: 'Adjust Beat Snap Divisor (Wheel)', category: '导航', defaults: ['Ctrl+Wheel'], conflictOk: ['timeline-zoom-wheel'] },
+  // v358: 上方时间轴缩放 (stable 同款 Alt+滚轮; v718 移除 Ctrl+滚轮缩放默认键)
+  { id: 'timeline-zoom-wheel', label: '缩放上方时间轴 (滚轮)', en: 'Zoom Upper Timeline (Wheel)', category: '导航', defaults: ['Alt+Wheel'], conflictOk: ['distance-lock-wheel', 'playfield-zoom-wheel', 'beat-snap-wheel'] },
 ];
 
 const LS_KEY = 'osu-editor:hotkeys';

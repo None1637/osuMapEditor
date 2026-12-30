@@ -28,6 +28,7 @@ const WHITELIST = [
   { path: 'data-ui-id=timeline.top.zoom-', kind: 'tiny', reason: '上时间轴缩放 +/- 图标按钮 0.6 档视觉 9.6px (同上)' },
   { path: 'data-speed-input', kind: 'clipped', reason: '底栏速度按钮 1280×720 下控制行横向超宽被裁 (底栏非左/右栏)' },
   { path: 'data-testplay-btn', kind: 'clipped', reason: '底栏 Test Play 按钮同上 (底栏非左/右栏)' },
+  { path: 'data-ui-id=timeline.bottom.play', kind: 'clipped', reason: '底栏播放按钮 1280×720 下控制行横向超宽被裁 (底栏非左/右栏)' },
 ];
 
 const AUDIT_JS = `(() => {

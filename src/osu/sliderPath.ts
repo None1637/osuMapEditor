@@ -267,6 +267,17 @@ export function preserveArcsForBezier(curveType: string, controlPoints: Vec2[]):
 export const BEAT_SNAP_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16];
 
 /**
+ * v718: 滚轮调整节拍吸附细分 — 上滚 (deltaY<0) ×2 更密, 下滚 ÷2 更疏;
+ *   目标不在配置中时, 上滚取最近更大值, 下滚取最近更小值 (与游玩区 v334 原逻辑一致)。
+ */
+export function nextBeatSnapDivisor(cur: number, up: boolean): number {
+  const target = up ? cur * 2 : cur / 2;
+  return up
+    ? (BEAT_SNAP_OPTIONS.find(v => v >= target) ?? BEAT_SNAP_OPTIONS[BEAT_SNAP_OPTIONS.length - 1])
+    : ([...BEAT_SNAP_OPTIONS].reverse().find(v => v <= target) ?? BEAT_SNAP_OPTIONS[0]);
+}
+
+/**
  * v218: 滑条长度吸附细分 = 当前节拍细分的 1/2 (分母 ×2, 如 1/4 -> 1/8);
  * 仅当 ×2 后的细分存在于配置项 (BEAT_SNAP_OPTIONS) 中, 否则退回当前细分 (如 1/12 -> 1/12, 1/16 -> 1/16)。
  * 仅作用于长度吸附; 放置时刻 (snapPlacementTime) 与控制点位置仍按原规则, 不参与此对齐。

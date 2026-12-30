@@ -1,6 +1,6 @@
 // 编辑器核心状态: 谱面数据 + 撤销/重做 + 剪贴板 + 选择 + 音频时钟
 import { useSyncExternalStore } from 'react';
-import type { Beatmap, HitObject, TimingPoint } from './parser';
+import { parseOsu, type Beatmap, type HitObject, type TimingPoint } from './parser'; // v707: parseOsu 用于备份预览
 import { genId, timingAt, serializeOsu, snapAcrossRedLine, stableTimestamp } from './parser'; // v335b: stableTimestamp (复制文本 = lazer "mm:ss:fff (combo号) - ")
 import { invalidatePath, computeCombos } from './renderer'; // v335b: computeCombos (复制文本 combo 序号)
 import { selectionCenter, rotateObjects, flipObjects, scaleObjects, reflectObjectsAcrossLine, type Pt } from './transform';
@@ -34,6 +34,9 @@ import { beginLifecycleFrame } from './lifecycle'; // v197: 每帧推进滑条�
 import { toggleEdgesHitSound, setEdgeSoundBitAll } from './edgeSounds'; // v213: 滑条 per-edge hitsound
 import { dropSpectroCols } from './waveformData'; // v447: 离开频谱模式释放 mono+列缓存
 import { tNow } from '@/i18n'; // v346: 多语言
+import { analyzeAlignment, analyzeAlignmentEnds, applyAlignment, applyAlignmentEnds, type AlignmentReport } from './alignAll'; // v711: 一键对齐全部; v715: 只对齐物件尾
+import { adjustObjectsForBpmChange } from './timingAdjust'; // v713: 编辑红线 BPM 时按 lazer 默认行为重算区间内物件
+import { normalizeStableTimes } from './stableTime'; // v718: 对齐后把时间归一化到旧格式整数毫秒
 
 type Snapshot = BeatmapSnapshot; // v647: 类型移至 beatmapDocument，store 内部签名不变
 
@@ -163,7 +166,14 @@ class EditorStore {
   }
   geoPanelOpen = false;
   setGeoFlag(k: 'geoCenter' | 'geoCircle' | 'geoLines' | 'geoDist', v: boolean) { this[k] = v; this.emitSelection(); }
+  // v702: 当前放置 note 的预览也作为辅助线来源 (几何辅助 + 视觉间距辅助线); 辅助线面板可单独关闭
+  geoPreview = true;
+  setGeoPreview(b: boolean) { this.geoPreview = b; this.emitSelection(); }
   setGeoPanelOpen(b: boolean) { this.geoPanelOpen = b; this.emitSelection(); }
+
+  // v716: AiMod 独立浮动检查窗口
+  aiModOpen = false;
+  setAiModOpen(b: boolean) { this.aiModOpen = b; this.emit(); }
   // v88: 辅助显示范围 (面板互斥勾选项): all = 当前可见所有物件; selection = 当前选中 + 上次选中
   // v90: 显示/隐藏总开关移到工具栏「辅助线」按钮 (none 勾选项撤销)
   // v96: 默认关, localStorage 记忆上次开关
@@ -460,6 +470,7 @@ class EditorStore {
   mapSource: MapSource | null = null;
   saveMessage: string | null = null;
   saveFlashSeq = 0; // v460: stable 风「地图已保存」中央横条 — 保存成功自增, SavedFlash 据此重播动画
+  private alignReportCache: { version: number; beatSnap: number; report: AlignmentReport } | null = null; // v711: 对齐检测缓存
   lastSave: SaveOutcome | null = null; // 测试挂钩: 最近一次保存的路由/文件名/全文
   // v120: 未保存改动 (脏标记) — pushUndo 时置位, load/save 成功时清除; 切换谱面/关闭前弹窗提示
   dirty = false;
@@ -502,6 +513,12 @@ class EditorStore {
   /** Ctrl+S (lazer Editor Save): 序列化写回来源文件; 无来源时兜底下载 .osu; 返回是否成功 (v120: 保存后清脏标记) */
   async save(): Promise<boolean> {
     if (!this.beatmap) return false;
+    // v707: 备份预览期间禁止直接保存, 必须经确认写回
+    if (this.backupPreviewState) {
+      this.saveMessage = tNow('store.backup_preview_save_guard', 'Backup preview is open — confirm restore or cancel preview before saving');
+      this.emit();
+      return false;
+    }
     // v345: 变换预览会话中先回滚到基准再保存 — 否则 savedFingerprint 存成预览态,
     //   关窗回滚后当前态永远 ≠ 保存指纹 (「不能撤销到上次保存」+ 脏标记卡死)
     if (this.tfBackup) this.restoreTransformBackup();
@@ -526,6 +543,7 @@ class EditorStore {
 
   /** v612: 另存为新难度 — 新文件写入成功后才切换当前谱面; 媒体与采样复用, 原文件不覆盖 */
   async saveAsDifficulty(draft: Beatmap, clearObjects: boolean): Promise<boolean> {
+    if (this.backupPreviewState) return false; // v707
     const source = this.mapSource;
     if (!this.beatmap || !source) return false;
     const { beatmap, fileName } = createDifficultyCopy(draft, clearObjects);
@@ -562,7 +580,7 @@ class EditorStore {
   // 主进程写 exe 同目录 backup_beatmaps/<艺术家_歌曲名>/<原名_时间戳>.osu, 内容与上次相同则改名去重
   async backupNow(_trigger: 'save' | 'auto' = 'auto', content?: string): Promise<void> {
     const bm = this.beatmap;
-    if (!bm) return;
+    if (!bm || this.backupPreviewState) return; // v707: 预览内容不能自动写入备份历史
     const api = getElectronAPI();
     if (!api?.backupBeatmap) return; // 浏览器/无备份能力 (dev)
     try {
@@ -584,6 +602,111 @@ class EditorStore {
     const m = bm.metadata;
     try { await api.openBackupFolder({ artist: m.artist || m.artistUnicode, title: m.title || m.titleUnicode }); }
     catch { /* 忽略 */ }
+  }
+
+  // v707: 备份浏览器预览 — 只切换内存中的 beatmap, 当前 .osu 完全不写; 取消时恢复原编辑状态 (含撤销栈/脏标记/选区/时间)
+  private backupPreviewState: {
+    beatmap: Beatmap; mapSource: MapSource | null;
+    dirty: boolean; savedFingerprint: string | null;
+    undoStack: Snapshot[]; redoStack: Snapshot[]; lastSave: SaveOutcome | null;
+    currentTime: number; selected: Set<number>; selectedNodes: Map<number, Set<number>>;
+    selectedGreenLines: Set<number>; selectedEdges: Map<number, Set<number>>;
+    gridSpacing: number | null; manualCurveType: Set<number>; historySeq: number; saveMessage: string | null;
+    fileName: string;
+  } | null = null;
+
+  get backupPreviewActive(): boolean { return !!this.backupPreviewState; }
+  get backupPreviewFileName(): string | null { return this.backupPreviewState?.fileName ?? null; }
+
+  /** 只加载备份文本到编辑器预览; 不写磁盘。首份预览保存当前完整状态, 切换其他备份时保留最初状态。 */
+  previewBackup(content: string, fileName: string): { ok: boolean; error?: string } {
+    if (!this.beatmap || !this.mapSource) return { ok: false, error: tNow('store.backup_preview_no_map', 'Open a saved difficulty before browsing backups') };
+    if (this.transformDialog || this.conversionDialog) return { ok: false, error: tNow('store.backup_preview_busy', 'Close the open tool window before previewing a backup') };
+    let parsed: Beatmap;
+    try { parsed = parseOsu(content); } catch { return { ok: false, error: tNow('store.backup_preview_invalid', 'This backup file cannot be parsed') }; }
+    if (!this.backupPreviewState) {
+      this.pause();
+      this.backupPreviewState = {
+        beatmap: this.beatmap, mapSource: this.mapSource,
+        dirty: this.dirty, savedFingerprint: this.savedFingerprint,
+        undoStack: this.undoStack, redoStack: this.redoStack, lastSave: this.lastSave,
+        currentTime: this.currentTime, selected: this.selected, selectedNodes: this.selectedNodes,
+        selectedGreenLines: this.selectedGreenLines, selectedEdges: this.selectedEdges,
+        gridSpacing: this.gridSpacing, manualCurveType: this.manualCurveType,
+        historySeq: this.historySeq, saveMessage: this.saveMessage, fileName,
+      };
+    } else this.backupPreviewState.fileName = fileName;
+    invalidatePath();
+    this.resetWheelGesture();
+    this.beatmap = parsed;
+    this.selected = new Set();
+    this.selectedNodes = new Map();
+    this.selectedGreenLines = new Set();
+    this.selectedEdges = new Map();
+    this.undoStack = []; this.redoStack = [];
+    this.gridSpacing = null; this.manualCurveType = new Set();
+    this.saveMessage = null;
+    this.lastSave = null;
+    const t = parsed.general.previewTime > 0 ? parsed.general.previewTime : (parsed.hitObjects[0]?.time ?? 0) - 1000;
+    this.seek(Math.max(0, t));
+    this.savedFingerprint = this.fingerprint();
+    this.setDirty(false);
+    this.historySeq++;
+    this.emit();
+    return { ok: true };
+  }
+
+  /** 取消备份预览: 精确恢复预览前的内存编辑状态, 磁盘未改 */
+  cancelBackupPreview(): void {
+    const p = this.backupPreviewState;
+    if (!p) return;
+    invalidatePath();
+    this.resetWheelGesture();
+    this.beatmap = p.beatmap;
+    this.mapSource = p.mapSource;
+    this.undoStack = p.undoStack; this.redoStack = p.redoStack;
+    this.savedFingerprint = p.savedFingerprint;
+    this.lastSave = p.lastSave;
+    this.selected = p.selected; this.selectedNodes = p.selectedNodes;
+    this.selectedGreenLines = p.selectedGreenLines; this.selectedEdges = p.selectedEdges;
+    this.gridSpacing = p.gridSpacing; this.manualCurveType = p.manualCurveType;
+    this.historySeq = p.historySeq;
+    this.saveMessage = p.saveMessage;
+    this.backupPreviewState = null;
+    this.setDirty(p.dirty);
+    this.seek(p.currentTime);
+    this.emit();
+  }
+
+  /** 确认恢复: 先把当前编辑态备份到备份目录, 再把预览内容写回当前 .osu; 任一步失败不改磁盘 */
+  async confirmBackupPreview(): Promise<{ ok: boolean; error?: string }> {
+    const p = this.backupPreviewState;
+    if (!p || !this.beatmap || !p.mapSource) return { ok: false, error: tNow('store.backup_preview_inactive', 'No backup preview is active') };
+    const api = getElectronAPI();
+    if (!api?.backupBeatmap) return { ok: false, error: tNow('store.backup_preview_unavailable', 'Backup restore is unavailable in this environment') };
+    try {
+      const m = p.beatmap.metadata;
+      const r = await api.backupBeatmap({
+        artist: m.artist || m.artistUnicode, title: m.title || m.titleUnicode,
+        origFile: p.mapSource.fileName, content: serializeOsu(p.beatmap),
+      });
+      if (!r.ok) return { ok: false, error: r.error || tNow('store.backup_preview_safety_failed', 'Could not back up the current version; restore cancelled') };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+    try {
+      const r = await saveBeatmap(this.beatmap, p.mapSource);
+      this.lastSave = r;
+      this.backupPreviewState = null;
+      this.setDirty(false);
+      this.savedFingerprint = this.fingerprint();
+      this.saveFlashSeq++;
+      this.saveMessage = null;
+      this.emit();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
   }
 
   private beatmapDocument = new BeatmapDocument(); // v647: 数据所有者下移，以下兼容访问器保持既有 store 内部/测试入口
@@ -649,6 +772,7 @@ class EditorStore {
   }
 
   load(bm: Beatmap, audioUrl: string | null, backgroundUrl: string | null = null, samples?: Map<string, File>, source: MapSource | null = null, audioKey: string | null = null, initialDirty = false, preservePlayback = false) {
+    this.backupPreviewState = null; // v707: 主动换谱时结束备份预览 (不写盘)
     if (this.playing && !preservePlayback) this.pause(); // v584/v600: 换图必暂停; 仅右上角刷新显式保留播放
     // v600: preservePlayback=true 时 playing 保持 true, App 随后的 seek 会在新谱面上重锚定音频/hitsound
     this.bassUnavailable = false; // v599: 单个文件/设备失败只回退当前谱面, 换图允许重试原生 BASS
@@ -1266,6 +1390,14 @@ class EditorStore {
     this.emit();
   }
 
+  /** v712: 删除所有书签 (一次 undo; 没有书签时不产生撤销步) */
+  clearBookmarks() {
+    const bm = this.beatmap; if (!bm || !bm.editor.bookmarks.length) return;
+    this.pushUndo();
+    bm.editor.bookmarks = [];
+    this.emit();
+  }
+
   // ---- v156: 原生 Timing 菜单命令 (electronMenu.handleMenuCommand 路由至此) ----
   /** 添加红/绿线 (克隆生效点默认值, 弹编辑窗确认; 与上时间轴 +红/+绿 一致) */
   timingAddPoint(uninherited: boolean) {
@@ -1377,6 +1509,52 @@ class EditorStore {
     this.pushUndo();
     for (const o of sliders) { resnapSliderLength(bm, o, bm.editor.beatDivisor); invalidatePath(o.id); }
     this.emit();
+  }
+
+  /** v711: 一键对齐检测 (同一数据版本 + 同一节拍细分只计算一次; App 用它自动显示/隐藏对齐按钮) */
+  alignmentReport(): AlignmentReport | null {
+    const bm = this.beatmap; if (!bm) return null;
+    const version = this.dataVersion;
+    const cache = this.alignReportCache;
+    if (cache && cache.version === version && cache.beatSnap === this.beatSnap) return cache.report;
+    const report = analyzeAlignment(bm, this.beatSnap);
+    this.alignReportCache = { version, beatSnap: this.beatSnap, report };
+    return report;
+  }
+
+  /**
+   * v712: 一键对齐全部 — 物件起点对齐 1/48 拍；转盘终点对齐当前节拍细分；
+   * 滑条尾对齐当前节拍细分 (在滑条头自动计算/写入绿线 SV，不改长度、不移动 timing 点)。
+   * 合并为一次 undo；已对齐时不修改谱面、不产生撤销步。
+   */
+  alignAll(): boolean {
+    const bm = this.beatmap; if (!bm) return false;
+    const report = analyzeAlignment(bm, this.beatSnap);
+    if (report.aligned) return false;
+    this.pushUndo();
+    applyAlignment(bm, this.beatSnap);
+    normalizeStableTimes(bm); // v718: 与 stable 相同整数毫秒落盘, 避免一键对齐把绿线写到 .692 后显示成晚 1ms
+    // 绿线 SV 变化会改变滑条 tick/节点几何; 选区以 time 为键且不移动 timing 点, 无需清空
+    for (const o of bm.hitObjects) if (o.type === 'slider') invalidatePath(o.id);
+    this.emit();
+    return true;
+  }
+
+  /**
+   * v715: 只对齐物件尾 (滑条尾 / 转盘尾) — 不移动物件起点, 不移动 timing 点时间。
+   * 与 alignAll 共用尾部/转盘公式; 两类尾部都已对齐时不产生撤销步。
+   */
+  alignObjectEnds(): boolean {
+    const bm = this.beatmap; if (!bm) return false;
+    const report = analyzeAlignmentEnds(bm, this.beatSnap);
+    if (report.spinnerEnds === 0 && report.sliders === 0) return false;
+    this.pushUndo();
+    applyAlignmentEnds(bm, this.beatSnap);
+    normalizeStableTimes(bm); // v718
+    // 绿线 SV 变化会改变滑条 tick/节点几何
+    for (const o of bm.hitObjects) if (o.type === 'slider') invalidatePath(o.id);
+    this.emit();
+    return true;
   }
 
   /** 删除所有 Timing 区间 (红+绿; 无红线时解析/渲染有时钟兜底) */
@@ -1498,7 +1676,7 @@ class EditorStore {
 
   // ---- 物件转换 (F1-F4: 转连打/拆分/合并/多边形/批量复制; v141: 曲线互转窗口已废弃) ----
   /** 当前打开的转换参数窗口 (null = 无) */
-  conversionDialog: 'stream' | 'split' | 'merge' | 'polygon' | 'duplicate' | 'symSlider' | 'anchorStamp' | 'shapeGen' | null = null; // v236: +'symSlider' 对称滑条; v486: +'anchorStamp' 批量插入锚点; v690: +'shapeGen' 在选中点后插入图形
+  conversionDialog: 'stream' | 'split' | 'merge' | 'mergeOrder' | 'polygon' | 'duplicate' | 'symSlider' | 'anchorStamp' | 'shapeGen' | null = null; // v236: +'symSlider' 对称滑条; v486: +'anchorStamp' 批量插入锚点; v690: +'shapeGen' 在选中点后插入图形; v719: +'mergeOrder' 自定义锚点顺序合并
   /** 转换实时预览: hideIds = 被替换的源物件 (渲染时隐藏), objects = 转换结果 (幽灵渲染); timingPoints = v68 绿线副本预览; 预览不碰谱面数据 */
   conversionPreview: { hideIds: number[]; objects: HitObject[]; timingPoints?: TimingPoint[] } | null = null;
   // ---- v68: 批量复制向量箭头 (DuplicateDialog 写入, 画布绘制/拖拽; 非响应式, 画布每帧读取) ----
@@ -1554,9 +1732,24 @@ class EditorStore {
     const bm = this.beatmap; const dlg = this.timingPointDialog;
     if (!bm || !dlg) return;
     this.pushUndo();
-    if (dlg.mode === 'edit' && dlg.index >= 0 && dlg.index < bm.timingPoints.length) bm.timingPoints[dlg.index] = { ...draft };
-    else bm.timingPoints.push({ ...draft });
+    let volumeChanged = true;
+    let redBpmChange: { tp: TimingPoint; oldBeatLength: number } | null = null;
+    let replaced: TimingPoint | null = null;
+    if (dlg.mode === 'edit' && dlg.index >= 0 && dlg.index < bm.timingPoints.length) {
+      const old = bm.timingPoints[dlg.index]!;
+      volumeChanged = old.volume !== draft.volume || old.time !== draft.time;
+      replaced = { ...draft };
+      if (old.uninherited && replaced.uninherited && old.time === replaced.time && old.beatLength !== replaced.beatLength) {
+        redBpmChange = { tp: replaced, oldBeatLength: old.beatLength };
+      }
+      bm.timingPoints[dlg.index] = replaced;
+    } else {
+      replaced = { ...draft };
+      bm.timingPoints.push(replaced);
+    }
     bm.timingPoints.sort((a, b) => a.time - b.time);
+    if (redBpmChange) adjustObjectsForBpmChange(bm, replaced!, redBpmChange.oldBeatLength); // v713
+    if (volumeChanged) this.inheritObjectVolumeAt([draft.time]); // v712: 弹窗改音量/插入 timing 后让该区间物件跟随
     this.timingPointDialog = null;
     this.emit();
   }
@@ -1969,8 +2162,33 @@ class EditorStore {
     const ts = new Set(times);
     if (!ts.size) return;
     this.pushUndo();
-    for (const tp of bm.timingPoints) if (!tp.uninherited && ts.has(tp.time)) Object.assign(tp, patch);
+    const volumeChanged: number[] = [];
+    for (const tp of bm.timingPoints) {
+      if (tp.uninherited || !ts.has(tp.time)) continue;
+      if (patch.volume !== undefined && tp.volume !== patch.volume) volumeChanged.push(tp.time);
+      Object.assign(tp, patch);
+    }
+    // v712: 批量改音量后清除受影响区间内物件的逐物件音量覆盖, 让新的 timing 音量在播放时生效
+    if (volumeChanged.length) this.inheritObjectVolumeAt(volumeChanged);
     this.emit();
+  }
+
+  /**
+   * v712: 让 timing 点时间集合对应区间内的物件改用 timing point 音量。
+   * 只处理当前生效音量来源 (绿线优先, 否则红线) 属于这些 time 的物件; 不改动其他区间。
+   * 调用方负责 pushUndo / emit (通常紧跟 timing.volume 修改之后)。
+   */
+  inheritObjectVolumeAt(times: Iterable<number>) {
+    const bm = this.beatmap; if (!bm) return;
+    const ts = new Set(times); if (!ts.size) return;
+    for (const o of bm.hitObjects) {
+      const { green, red } = timingAt(bm.timingPoints, o.time);
+      const src = green ?? red;
+      if (!ts.has(src.time)) continue;
+      const hs = parseHitSample(o.hitSampleRaw);
+      if (hs.volume === 0) continue;
+      o.hitSampleRaw = buildHitSampleRaw({ ...hs, volume: 0 }, hitSampleFilename(o.hitSampleRaw));
+    }
   }
 
   // ---- v372: timing 面板文件管理器式多选 (红绿线通用; 集合复用 selectedGreenLines, 语义扩为「选中的 timing 点」) ----
@@ -1993,13 +2211,27 @@ class EditorStore {
     this.emitSelection();
   }
 
-  /** v372: 批量修改选中 timing 点 (红绿通用; patch 不含 time/uninherited/beatLength; 一次 undo) */
+  /** v372/v713: 批量修改选中红线 (仅红线; 可含 BPM; 一次 undo)。绿线批量用 updateGreenLinesAt。 */
   updateTimingPointsAt(times: Iterable<number>, patch: Partial<TimingPoint>) {
     const bm = this.beatmap; if (!bm) return;
     const ts = new Set(times);
     if (!ts.size) return;
     this.pushUndo();
-    for (const tp of bm.timingPoints) if (ts.has(tp.time)) Object.assign(tp, patch);
+    const volumeChanged: number[] = [];
+    const redBpmChanges: { tp: TimingPoint; oldBeatLength: number; oldTime: number }[] = [];
+    // v713: 红线批量修改只动红线; 同刻绿线保留自己的 SV (否则 BPM/SV 会写进正数 beatLength 互相破坏)
+    for (const tp of bm.timingPoints) {
+      if (!ts.has(tp.time) || !tp.uninherited) continue;
+      if (patch.volume !== undefined && tp.volume !== patch.volume) volumeChanged.push(tp.time);
+      if (patch.beatLength !== undefined && tp.uninherited) redBpmChanges.push({ tp, oldBeatLength: tp.beatLength, oldTime: tp.time });
+      Object.assign(tp, patch);
+    }
+    // v713: 修改红线 BPM 后按拍位保持重算该红线区间内物件 (从后往前, 避免跨红线区间重入)
+    for (const c of redBpmChanges.sort((a, b) => b.tp.time - a.tp.time)) {
+      if (c.tp.time !== c.oldTime) continue; // 同时改时间时不混合处理, 避免错位
+      adjustObjectsForBpmChange(bm, c.tp, c.oldBeatLength);
+    }
+    if (volumeChanged.length) this.inheritObjectVolumeAt(volumeChanged); // v712: 批量改音量同样清除覆盖
     this.emit();
   }
 
@@ -2082,13 +2314,13 @@ class EditorStore {
     this.emit();
   }
 
-  /** v372: 批量删除选中 timing 点 (红绿通用; 一次 undo) */
+  /** v372/v713: 批量删除选中红线 (同刻绿线保留; 绿线另有 deleteGreenLinesAt; 一次 undo) */
   deleteTimingPointsAt(times: Iterable<number>) {
     const bm = this.beatmap; if (!bm) return;
     const ts = new Set(times);
     if (!ts.size) return;
     this.pushUndo();
-    bm.timingPoints = bm.timingPoints.filter(tp => !ts.has(tp.time));
+    bm.timingPoints = bm.timingPoints.filter(tp => !(tp.uninherited && ts.has(tp.time)));
     for (const t of ts) this.selectedGreenLines.delete(t);
     this.emit();
   }

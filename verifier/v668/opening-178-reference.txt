@@ -1,0 +1,4 @@
+# v668 HUMAN-CHECKED OPENING REFERENCE; 178 BPM continuously through 21649 ms.
+# This supersedes v667 lines at 6959/8537/12884/17268/19030/21123 for this opening.
+# timeMs,beatLength,meter,sampleSet,sampleIndex,volume,uninherited,effects
+2098,337.078651685393,4,2,0,100,1,0

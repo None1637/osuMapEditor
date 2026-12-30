@@ -2,7 +2,7 @@
   "name": "osu-map-editor",
   "private": true,
   "version": "0.1.4",
-  "osuMapEditorBuild": 700,
+  "osuMapEditorBuild": 721,
   "description": "对标 osu!lazer 的 osu!standard 谱面编辑器 (Web / Windows 桌面版, 非官方粉丝作品)",
   "author": "osu! Map Editor contributors",
   "license": "MIT",
@@ -15,7 +15,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "dev:electron": "npm run build && npm run build:bass && electron .",
-    "dist:exe": "npm run build && npm run build:bass && electron-builder --win portable"
+    "dist:exe": "npm run build && npm run build:bass && electron-builder --win portable",
+    "release": "node --use-system-ca scripts/release.mjs",
+    "release:dry": "node --use-system-ca scripts/release.mjs --dry-run"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",

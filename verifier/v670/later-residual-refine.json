@@ -1,0 +1,1092 @@
+{
+  "version": "v670-later-residual-refine-v1",
+  "summary": {
+    "rangeMs": [
+      21649.0,
+      27042.0
+    ],
+    "band": "low",
+    "status": "cross_validation_diagnostic_not_timing_output",
+    "warning": "匹配峰本身由候选网格选取，交叉验证只能暴露不稳定，不能独立证明BPM。"
+  },
+  "models": {
+    "candidate2": {
+      "original": {
+        "bpm": 178.11999999999824,
+        "offsetMs": 21846.299999999977
+      },
+      "initialMatchCount": 13,
+      "fitEvenTestOdd": {
+        "model": {
+          "bpm": 178.06809740629845,
+          "offsetMs": 21847.2861727245
+        },
+        "testResiduals": {
+          "count": 8,
+          "medianAbsMs": 1.7780313980219944,
+          "p90AbsMs": 3.7665584809874417,
+          "within3": 6,
+          "within6": 7,
+          "meanSignedMs": -0.10406396380949445
+        }
+      },
+      "fitOddTestEven": {
+        "model": {
+          "bpm": 178.2594699696338,
+          "offsetMs": 21848.666143480517
+        },
+        "testResiduals": {
+          "count": 5,
+          "medianAbsMs": 2.8580806245117856,
+          "p90AbsMs": 2.95825283924205,
+          "within3": 4,
+          "within6": 4,
+          "meanSignedMs": -0.2691438985813875
+        }
+      },
+      "refined": {
+        "bpm": 178.35415215075545,
+        "offsetMs": 21850.673907270895
+      },
+      "finalMatchCount": 13,
+      "finalResiduals": {
+        "count": 13,
+        "medianAbsMs": 1.2076831909398607,
+        "p90AbsMs": 3.7059338974831917,
+        "within3": 8,
+        "within6": 13,
+        "meanSignedMs": 1.1457672700097856
+      },
+      "matches": [
+        {
+          "beat": 0.0,
+          "peakMs": 21855.482737305905,
+          "strength": 0.26075857877731323,
+          "residualMs": 4.808830035010033,
+          "finalResidualMs": 4.808830035010033
+        },
+        {
+          "beat": 1.0,
+          "peakMs": 22192.95837866913,
+          "strength": 0.1977255493402481,
+          "residualMs": 5.8751460393032175,
+          "finalResidualMs": 5.8751460393032175
+        },
+        {
+          "beat": 2.0,
+          "peakMs": 22524.7002411797,
+          "strength": 0.23293830454349518,
+          "residualMs": 1.2076831909398607,
+          "finalResidualMs": 1.2076831909398607
+        },
+        {
+          "beat": 3.0,
+          "peakMs": 22856.195949450208,
+          "strength": 0.2228010594844818,
+          "residualMs": -3.7059338974831917,
+          "finalResidualMs": -3.7059338974831917
+        },
+        {
+          "beat": 4.0,
+          "peakMs": 23195.085152417036,
+          "strength": 0.21924486756324768,
+          "residualMs": -1.2260562895899056,
+          "finalResidualMs": -1.2260562895899056
+        },
+        {
+          "beat": 5.0,
+          "peakMs": 23533.65150209252,
+          "strength": 0.18926548957824707,
+          "residualMs": 0.9309680269652745,
+          "finalResidualMs": 0.9309680269652745
+        },
+        {
+          "beat": 6.0,
+          "peakMs": 23869.129859424487,
+          "strength": 0.37529677152633667,
+          "residualMs": 0.0,
+          "finalResidualMs": 0.0
+        },
+        {
+          "beat": 7.0,
+          "peakMs": 24204.38889777972,
+          "strength": 0.3750273287296295,
+          "residualMs": -1.150287003700214,
+          "finalResidualMs": -1.150287003700214
+        },
+        {
+          "beat": 9.0,
+          "peakMs": 24878.351525778682,
+          "strength": 0.4396025538444519,
+          "residualMs": -0.006309722604783019,
+          "finalResidualMs": -0.006309722604783019
+        },
+        {
+          "beat": 11.0,
+          "peakMs": 25551.33789466639,
+          "strength": 0.21566267311573029,
+          "residualMs": 0.1614084472421382,
+          "finalResidualMs": 0.1614084472421382
+        },
+        {
+          "beat": 13.0,
+          "peakMs": 26227.590608638915,
+          "strength": 0.3127584159374237,
+          "residualMs": 3.5954717019012605,
+          "finalResidualMs": 3.5954717019012605
+        },
+        {
+          "beat": 14.0,
+          "peakMs": 26563.856515842454,
+          "strength": 0.23522713780403137,
+          "residualMs": 3.45205354650534,
+          "finalResidualMs": 3.45205354650534
+        },
+        {
+          "beat": 15.0,
+          "peakMs": 26897.765788090517,
+          "strength": 0.2717132866382599,
+          "residualMs": 0.9520004356381833,
+          "finalResidualMs": 0.9520004356381833
+        }
+      ]
+    },
+    "candidate3": {
+      "original": {
+        "bpm": 194.49999999999733,
+        "offsetMs": 21765.449999999964
+      },
+      "initialMatchCount": 17,
+      "fitEvenTestOdd": {
+        "model": {
+          "bpm": 194.3889635693988,
+          "offsetMs": 21762.04064997966
+        },
+        "testResiduals": {
+          "count": 8,
+          "medianAbsMs": 1.3719674524600123,
+          "p90AbsMs": 3.522436525043304,
+          "within3": 5,
+          "within6": 8,
+          "meanSignedMs": 0.990844168539752
+        }
+      },
+      "fitOddTestEven": {
+        "model": {
+          "bpm": 194.47590500173374,
+          "offsetMs": 21765.043750944566
+        },
+        "testResiduals": {
+          "count": 9,
+          "medianAbsMs": 1.9743264518037904,
+          "p90AbsMs": 4.40616001978924,
+          "within3": 5,
+          "within6": 9,
+          "meanSignedMs": -0.9397378635682495
+        }
+      },
+      "refined": {
+        "bpm": 194.4647498255197,
+        "offsetMs": 21763.00296928225
+      },
+      "finalMatchCount": 17,
+      "finalResiduals": {
+        "count": 17,
+        "medianAbsMs": 2.153065106853319,
+        "p90AbsMs": 3.7722462246129,
+        "within3": 13,
+        "within6": 17,
+        "meanSignedMs": 0.563952052675364
+      },
+      "matches": [
+        {
+          "beat": 0.0,
+          "peakMs": 21765.156034389103,
+          "strength": 0.26969513297080994,
+          "residualMs": 2.153065106853319,
+          "finalResidualMs": 2.153065106853319
+        },
+        {
+          "beat": 1.0,
+          "peakMs": 22071.47403928939,
+          "strength": 0.2528471052646637,
+          "residualMs": -0.06813853236963041,
+          "finalResidualMs": -0.06813853236963041
+        },
+        {
+          "beat": 2.0,
+          "peakMs": 22378.583160060774,
+          "strength": 0.25059324502944946,
+          "residualMs": -1.4982263005003915,
+          "finalResidualMs": -1.4982263005003915
+        },
+        {
+          "beat": 3.0,
+          "peakMs": 22689.821439687286,
+          "strength": 0.18522465229034424,
+          "residualMs": 1.2008447865009657,
+          "finalResidualMs": 1.2008447865009657
+        },
+        {
+          "beat": 4.0,
+          "peakMs": 22994.129951764262,
+          "strength": 0.38040679693222046,
+          "residualMs": -3.0298516760340135,
+          "finalResidualMs": -3.0298516760340135
+        },
+        {
+          "beat": 5.0,
+          "peakMs": 23309.66719753062,
+          "strength": 0.2823677361011505,
+          "residualMs": 3.9681855508097215,
+          "finalResidualMs": 3.9681855508097215
+        },
+        {
+          "beat": 6.0,
+          "peakMs": 23615.762136341524,
+          "strength": 0.19350044429302216,
+          "residualMs": 1.52391582220298,
+          "finalResidualMs": 1.52391582220298
+        },
+        {
+          "beat": 7.0,
+          "peakMs": 23922.768184502987,
+          "strength": 0.2886873185634613,
+          "residualMs": -0.00924455584390671,
+          "finalResidualMs": -0.00924455584390671
+        },
+        {
+          "beat": 8.0,
+          "peakMs": 24231.316637598346,
+          "strength": 0.33444005250930786,
+          "residualMs": 3.637978807091713e-12,
+          "finalResidualMs": 3.637978807091713e-12
+        },
+        {
+          "beat": 10.0,
+          "peakMs": 24846.199688556448,
+          "strength": 0.21697187423706055,
+          "residualMs": -2.1953661209190614,
+          "finalResidualMs": -2.1953661209190614
+        },
+        {
+          "beat": 11.0,
+          "peakMs": 25160.70650944149,
+          "strength": 0.25342994928359985,
+          "residualMs": 3.7722462246129,
+          "finalResidualMs": 3.7722462246129
+        },
+        {
+          "beat": 12.0,
+          "peakMs": 25469.276205433267,
+          "strength": 0.26838961243629456,
+          "residualMs": 3.802733676875505,
+          "finalResidualMs": 3.802733676875505
+        },
+        {
+          "beat": 13.0,
+          "peakMs": 25775.555770414325,
+          "strength": 0.19366568326950073,
+          "residualMs": 1.5430901184226968,
+          "finalResidualMs": 1.5430901184226968
+        },
+        {
+          "beat": 14.0,
+          "peakMs": 26079.938740301157,
+          "strength": 0.2898603677749634,
+          "residualMs": -2.6131485342557426,
+          "finalResidualMs": -2.6131485342557426
+        },
+        {
+          "beat": 15.0,
+          "peakMs": 26388.410690239652,
+          "strength": 0.22152672708034515,
+          "residualMs": -2.680407135274436,
+          "finalResidualMs": -2.680407135274436
+        },
+        {
+          "beat": 16.0,
+          "peakMs": 26702.18529618477,
+          "strength": 0.2509341835975647,
+          "residualMs": 2.554990270331473,
+          "finalResidualMs": 2.554990270331473
+        },
+        {
+          "beat": 17.0,
+          "peakMs": 27009.332010648013,
+          "strength": 0.19958293437957764,
+          "residualMs": 1.1624961940651701,
+          "finalResidualMs": 1.1624961940651701
+        }
+      ]
+    },
+    "candidate4": {
+      "original": {
+        "bpm": 194.9949999999973,
+        "offsetMs": 21774.84999999998
+      },
+      "initialMatchCount": 16,
+      "fitEvenTestOdd": {
+        "model": {
+          "bpm": 195.11026149579288,
+          "offsetMs": 21771.169250576622
+        },
+        "testResiduals": {
+          "count": 7,
+          "medianAbsMs": 5.859633363666944,
+          "p90AbsMs": 6.834601709997514,
+          "within3": 2,
+          "within6": 4,
+          "meanSignedMs": 5.305920495556555
+        }
+      },
+      "fitOddTestEven": {
+        "model": {
+          "bpm": 194.82091084679675,
+          "offsetMs": 21772.979816596846
+        },
+        "testResiduals": {
+          "count": 9,
+          "medianAbsMs": 3.854426311689167,
+          "p90AbsMs": 5.464410158241662,
+          "within3": 4,
+          "within6": 8,
+          "meanSignedMs": -0.17957442403834042
+        }
+      },
+      "refined": {
+        "bpm": 194.85006230525016,
+        "offsetMs": 21767.88401499011
+      },
+      "finalMatchCount": 17,
+      "finalResiduals": {
+        "count": 17,
+        "medianAbsMs": 2.1377934103620646,
+        "p90AbsMs": 5.602638365056919,
+        "within3": 10,
+        "within6": 15,
+        "meanSignedMs": 0.5030715121760937
+      },
+      "matches": [
+        {
+          "beat": 0.0,
+          "peakMs": 21765.156034389103,
+          "strength": 0.26969513297080994,
+          "residualMs": -2.727980601008312,
+          "finalResidualMs": -2.727980601008312
+        },
+        {
+          "beat": 1.0,
+          "peakMs": 22071.47403928939,
+          "strength": 0.2528471052646637,
+          "residualMs": -4.339053526749922,
+          "finalResidualMs": -4.339053526749922
+        },
+        {
+          "beat": 2.0,
+          "peakMs": 22378.583160060774,
+          "strength": 0.25059324502944946,
+          "residualMs": -5.159010581395705,
+          "finalResidualMs": -5.159010581395705
+        },
+        {
+          "beat": 3.0,
+          "peakMs": 22689.821439687286,
+          "strength": 0.18522465229034424,
+          "residualMs": -1.8498087809130084,
+          "finalResidualMs": -1.8498087809130084
+        },
+        {
+          "beat": 4.0,
+          "peakMs": 22994.129951764262,
+          "strength": 0.38040679693222046,
+          "residualMs": -5.470374529966648,
+          "finalResidualMs": -5.470374529966648
+        },
+        {
+          "beat": 5.0,
+          "peakMs": 23309.66719753062,
+          "strength": 0.2823677361011505,
+          "residualMs": 2.1377934103620646,
+          "finalResidualMs": 2.1377934103620646
+        },
+        {
+          "beat": 6.0,
+          "peakMs": 23615.762136341524,
+          "strength": 0.19350044429302216,
+          "residualMs": 0.3036543952366628,
+          "finalResidualMs": 0.3036543952366628
+        },
+        {
+          "beat": 7.0,
+          "peakMs": 23922.768184502987,
+          "strength": 0.2886873185634613,
+          "residualMs": -0.6193752693288843,
+          "finalResidualMs": -0.6193752693288843
+        },
+        {
+          "beat": 8.0,
+          "peakMs": 24231.316637598346,
+          "strength": 0.33444005250930786,
+          "residualMs": 0.0,
+          "finalResidualMs": 0.0
+        },
+        {
+          "beat": 10.0,
+          "peakMs": 24846.199688556448,
+          "strength": 0.21697187423706055,
+          "residualMs": -0.9751046939563821,
+          "finalResidualMs": -0.9751046939563821
+        },
+        {
+          "beat": 11.0,
+          "peakMs": 25160.70650944149,
+          "strength": 0.25342994928359985,
+          "residualMs": 5.602638365056919,
+          "finalResidualMs": 5.602638365056919
+        },
+        {
+          "beat": 12.0,
+          "peakMs": 25469.276205433267,
+          "strength": 0.26838961243629456,
+          "residualMs": 6.243256530804501,
+          "finalResidualMs": 6.243256530804501
+        },
+        {
+          "beat": 13.0,
+          "peakMs": 25775.555770414325,
+          "strength": 0.19366568326950073,
+          "residualMs": 4.593743685833033,
+          "finalResidualMs": 4.593743685833033
+        },
+        {
+          "beat": 14.0,
+          "peakMs": 26079.938740301157,
+          "strength": 0.2898603677749634,
+          "residualMs": 1.0476357466395712,
+          "finalResidualMs": 1.0476357466395712
+        },
+        {
+          "beat": 15.0,
+          "peakMs": 26388.410690239652,
+          "strength": 0.22152672708034515,
+          "residualMs": 1.5905078591022175,
+          "finalResidualMs": 1.5905078591022175
+        },
+        {
+          "beat": 16.0,
+          "peakMs": 26696.26928128845,
+          "strength": 0.2143285721540451,
+          "residualMs": 1.520021081872983,
+          "finalResidualMs": 1.520021081872983
+        },
+        {
+          "beat": 17.0,
+          "peakMs": 27009.332010648013,
+          "strength": 0.19958293437957764,
+          "residualMs": 6.653672615404503,
+          "finalResidualMs": 6.653672615404503
+        }
+      ]
+    },
+    "candidate5": {
+      "original": {
+        "bpm": 192.79499999999743,
+        "offsetMs": 21755.24999999998
+      },
+      "initialMatchCount": 14,
+      "fitEvenTestOdd": {
+        "model": {
+          "bpm": 192.66780984092432,
+          "offsetMs": 21756.184142172482
+        },
+        "testResiduals": {
+          "count": 7,
+          "medianAbsMs": 3.8730597659341583,
+          "p90AbsMs": 7.57332737869001,
+          "within3": 2,
+          "within6": 5,
+          "meanSignedMs": -2.6113681610243344
+        }
+      },
+      "fitOddTestEven": {
+        "model": {
+          "bpm": 193.08608221576532,
+          "offsetMs": 21762.292522479012
+        },
+        "testResiduals": {
+          "count": 7,
+          "medianAbsMs": 4.585057744694495,
+          "p90AbsMs": 6.332122552976216,
+          "within3": 3,
+          "within6": 5,
+          "meanSignedMs": -4.082356995904514
+        }
+      },
+      "refined": {
+        "bpm": 192.97758574666574,
+        "offsetMs": 21761.069577113216
+      },
+      "finalMatchCount": 15,
+      "finalResiduals": {
+        "count": 15,
+        "medianAbsMs": 4.086457275887369,
+        "p90AbsMs": 6.626929784430104,
+        "within3": 7,
+        "within6": 12,
+        "meanSignedMs": -0.9423808851914752
+      },
+      "matches": [
+        {
+          "beat": 0.0,
+          "peakMs": 21765.156034389103,
+          "strength": 0.26969513297080994,
+          "residualMs": 4.086457275887369,
+          "finalResidualMs": 4.086457275887369
+        },
+        {
+          "beat": 1.0,
+          "peakMs": 22071.47403928939,
+          "strength": 0.2528471052646637,
+          "residualMs": -0.5124754974349344,
+          "finalResidualMs": -0.5124754974349344
+        },
+        {
+          "beat": 2.0,
+          "peakMs": 22378.583160060774,
+          "strength": 0.25059324502944946,
+          "residualMs": -4.32029239966505,
+          "finalResidualMs": -4.32029239966505
+        },
+        {
+          "beat": 3.0,
+          "peakMs": 22695.80423146465,
+          "strength": 0.2527901828289032,
+          "residualMs": 1.983841330598807,
+          "finalResidualMs": 1.983841330598807
+        },
+        {
+          "beat": 4.0,
+          "peakMs": 23011.57381440925,
+          "strength": 0.2024984508752823,
+          "residualMs": 6.836486601590877,
+          "finalResidualMs": 6.836486601590877
+        },
+        {
+          "beat": 5.0,
+          "peakMs": 23309.66719753062,
+          "strength": 0.2823677361011505,
+          "residualMs": -5.987067950653,
+          "finalResidualMs": -5.987067950653
+        },
+        {
+          "beat": 6.0,
+          "peakMs": 23624.68516627834,
+          "strength": 0.3000529408454895,
+          "residualMs": -1.886036876541766,
+          "finalResidualMs": -1.886036876541766
+        },
+        {
+          "beat": 7.0,
+          "peakMs": 23937.488140828493,
+          "strength": 0.23296046257019043,
+          "residualMs": 0.0,
+          "finalResidualMs": 0.0
+        },
+        {
+          "beat": 8.0,
+          "peakMs": 24255.032008286533,
+          "strength": 0.20882248878479004,
+          "residualMs": 6.626929784430104,
+          "finalResidualMs": 6.626929784430104
+        },
+        {
+          "beat": 10.0,
+          "peakMs": 24865.129776662146,
+          "strength": 0.24933889508247375,
+          "residualMs": -5.109177187179739,
+          "finalResidualMs": -5.109177187179739
+        },
+        {
+          "beat": 11.0,
+          "peakMs": 25174.120584687316,
+          "strength": 0.2597845494747162,
+          "residualMs": -7.035306835619849,
+          "finalResidualMs": -7.035306835619849
+        },
+        {
+          "beat": 12.0,
+          "peakMs": 25493.1861903842,
+          "strength": 0.4544246792793274,
+          "residualMs": 1.1133611876502982,
+          "finalResidualMs": 1.1133611876502982
+        },
+        {
+          "beat": 13.0,
+          "peakMs": 25800.500695302366,
+          "strength": 0.23204776644706726,
+          "residualMs": -2.4890715677938715,
+          "finalResidualMs": -2.4890715677938715
+        },
+        {
+          "beat": 14.0,
+          "peakMs": 26111.423610559566,
+          "strength": 0.27498742938041687,
+          "residualMs": -2.483093984203151,
+          "finalResidualMs": -2.483093984203151
+        },
+        {
+          "beat": 15.0,
+          "peakMs": 26419.86337505844,
+          "strength": 0.22382813692092896,
+          "residualMs": -4.960267158938223,
+          "finalResidualMs": -4.960267158938223
+        }
+      ]
+    },
+    "integer185": {
+      "original": {
+        "bpm": 185,
+        "offsetMs": 21913.75
+      },
+      "initialMatchCount": 15,
+      "fitEvenTestOdd": {
+        "model": {
+          "bpm": 185.1081858494063,
+          "offsetMs": 21915.432768280003
+        },
+        "testResiduals": {
+          "count": 7,
+          "medianAbsMs": 2.4551365697625442,
+          "p90AbsMs": 4.279930583328678,
+          "within3": 5,
+          "within6": 7,
+          "meanSignedMs": -0.9501799370612259
+        }
+      },
+      "fitOddTestEven": {
+        "model": {
+          "bpm": 185.00161353747765,
+          "offsetMs": 21918.405647853746
+        },
+        "testResiduals": {
+          "count": 8,
+          "medianAbsMs": 3.646115851795912,
+          "p90AbsMs": 7.920817925274605,
+          "within3": 3,
+          "within6": 6,
+          "meanSignedMs": -4.27733559100534
+        }
+      },
+      "refined": {
+        "bpm": 185.18006778179316,
+        "offsetMs": 21919.170572900806
+      },
+      "finalMatchCount": 16,
+      "finalResiduals": {
+        "count": 16,
+        "medianAbsMs": 2.3783116335525847,
+        "p90AbsMs": 5.563839090282272,
+        "within3": 9,
+        "within6": 14,
+        "meanSignedMs": -0.6579259741517944
+      },
+      "matches": [
+        {
+          "beat": 0.0,
+          "peakMs": 21917.32058841951,
+          "strength": 0.24010738730430603,
+          "residualMs": -1.8499844812977244,
+          "finalResidualMs": -1.8499844812977244
+        },
+        {
+          "beat": 1.0,
+          "peakMs": 22239.330951803375,
+          "strength": 0.22714723646640778,
+          "residualMs": -3.8485747538325086,
+          "finalResidualMs": -3.8485747538325086
+        },
+        {
+          "beat": 2.0,
+          "peakMs": 22567.022735184368,
+          "strength": 0.25262367725372314,
+          "residualMs": -0.1657450292368594,
+          "finalResidualMs": -0.1657450292368594
+        },
+        {
+          "beat": 3.0,
+          "peakMs": 22895.049187124256,
+          "strength": 0.2202240526676178,
+          "residualMs": 3.8517532542500703,
+          "finalResidualMs": 3.8517532542500703
+        },
+        {
+          "beat": 4.0,
+          "peakMs": 23213.849631401004,
+          "strength": 0.34819379448890686,
+          "residualMs": -1.3567561254021712,
+          "finalResidualMs": -1.3567561254021712
+        },
+        {
+          "beat": 5.0,
+          "peakMs": 23533.65150209252,
+          "strength": 0.18926548957824707,
+          "residualMs": -5.563839090282272,
+          "finalResidualMs": -5.563839090282272
+        },
+        {
+          "beat": 6.0,
+          "peakMs": 23858.933040381307,
+          "strength": 0.28024980425834656,
+          "residualMs": -4.291254457897594,
+          "finalResidualMs": -4.291254457897594
+        },
+        {
+          "beat": 7.0,
+          "peakMs": 24188.656117398525,
+          "strength": 0.3227326571941376,
+          "residualMs": 1.422868902918708,
+          "finalResidualMs": 1.422868902918708
+        },
+        {
+          "beat": 8.0,
+          "peakMs": 24509.819333249085,
+          "strength": 0.29875752329826355,
+          "residualMs": -1.422868902918708,
+          "finalResidualMs": -1.422868902918708
+        },
+        {
+          "beat": 9.0,
+          "peakMs": 24838.15779459421,
+          "strength": 0.23980742692947388,
+          "residualMs": 2.906638785807445,
+          "finalResidualMs": 2.906638785807445
+        },
+        {
+          "beat": 10.0,
+          "peakMs": 25160.70650944149,
+          "strength": 0.25342994928359985,
+          "residualMs": 1.4463999766849156,
+          "finalResidualMs": 1.4463999766849156
+        },
+        {
+          "beat": 11.0,
+          "peakMs": 25493.1861903842,
+          "strength": 0.4544246792793274,
+          "residualMs": 9.917127262997383,
+          "finalResidualMs": 9.917127262997383
+        },
+        {
+          "beat": 12.0,
+          "peakMs": 25800.500695302366,
+          "strength": 0.23204776644706726,
+          "residualMs": -6.777321475237841,
+          "finalResidualMs": -6.777321475237841
+        },
+        {
+          "beat": 13.0,
+          "peakMs": 26127.282713048582,
+          "strength": 0.3030991852283478,
+          "residualMs": -4.004257385422534,
+          "finalResidualMs": -4.004257385422534
+        },
+        {
+          "beat": 14.0,
+          "peakMs": 26454.7726350384,
+          "strength": 0.2975451946258545,
+          "residualMs": -0.5232890520019282,
+          "finalResidualMs": -0.5232890520019282
+        },
+        {
+          "beat": 15.0,
+          "peakMs": 26779.037164731246,
+          "strength": 0.27844464778900146,
+          "residualMs": -0.26771301555709215,
+          "finalResidualMs": -0.26771301555709215
+        }
+      ]
+    },
+    "continuous162_425_fixed21649": {
+      "original": {
+        "bpm": 162.425,
+        "offsetMs": 21649.0
+      },
+      "initialMatchCount": 13,
+      "fitEvenTestOdd": {
+        "model": {
+          "bpm": 162.60498012740422,
+          "offsetMs": 21649.068484178064
+        },
+        "testResiduals": {
+          "count": 6,
+          "medianAbsMs": 0.9019589940162405,
+          "p90AbsMs": 3.445932463338977,
+          "within3": 4,
+          "within6": 5,
+          "meanSignedMs": 1.5955559953824074
+        }
+      },
+      "fitOddTestEven": {
+        "model": {
+          "bpm": 162.59051158079964,
+          "offsetMs": 21647.903839076826
+        },
+        "testResiduals": {
+          "count": 7,
+          "medianAbsMs": 3.8284418624825776,
+          "p90AbsMs": 4.36046180064659,
+          "within3": 2,
+          "within6": 6,
+          "meanSignedMs": 3.7161183590422815
+        }
+      },
+      "refined": {
+        "bpm": 162.61882346838516,
+        "offsetMs": 21649.319775503114
+      },
+      "finalMatchCount": 13,
+      "finalResiduals": {
+        "count": 13,
+        "medianAbsMs": 1.7937104942575388,
+        "p90AbsMs": 3.351698216443765,
+        "within3": 8,
+        "within6": 13,
+        "meanSignedMs": 0.6401357396179475
+      },
+      "matches": [
+        {
+          "beat": 2.0,
+          "peakMs": 22390.314749414047,
+          "strength": 0.327471524477005,
+          "residualMs": 3.0730197324264736,
+          "finalResidualMs": 3.0730197324264736
+        },
+        {
+          "beat": 3.0,
+          "peakMs": 22755.741093953144,
+          "strength": 0.25482362508773804,
+          "residualMs": -0.46161281772583607,
+          "finalResidualMs": -0.46161281772583607
+        },
+        {
+          "beat": 4.0,
+          "peakMs": 23127.833178012454,
+          "strength": 0.21578983962535858,
+          "residualMs": 2.6694941523310263,
+          "finalResidualMs": 2.6694941523310263
+        },
+        {
+          "beat": 5.0,
+          "peakMs": 23497.47635916582,
+          "strength": 0.33108919858932495,
+          "residualMs": 3.351698216443765,
+          "finalResidualMs": 3.351698216443765
+        },
+        {
+          "beat": 6.0,
+          "peakMs": 23858.933040381307,
+          "strength": 0.28024980425834656,
+          "residualMs": -4.1525976573211665,
+          "finalResidualMs": -4.1525976573211665
+        },
+        {
+          "beat": 7.0,
+          "peakMs": 24231.316637598346,
+          "strength": 0.33444005250930786,
+          "residualMs": -0.7299775295323343,
+          "finalResidualMs": -0.7299775295323343
+        },
+        {
+          "beat": 8.0,
+          "peakMs": 24601.00759221713,
+          "strength": 0.3443315923213959,
+          "residualMs": 0.0,
+          "finalResidualMs": 0.0
+        },
+        {
+          "beat": 9.0,
+          "peakMs": 24968.894628847887,
+          "strength": 0.2303268313407898,
+          "residualMs": -1.0739404584965087,
+          "finalResidualMs": -1.0739404584965087
+        },
+        {
+          "beat": 10.0,
+          "peakMs": 25340.304730233187,
+          "strength": 0.1885795146226883,
+          "residualMs": 1.3751838375501393,
+          "finalResidualMs": 1.3751838375501393
+        },
+        {
+          "beat": 11.0,
+          "peakMs": 25707.41753467149,
+          "strength": 0.1911723017692566,
+          "residualMs": -0.4729888133952045,
+          "finalResidualMs": -0.4729888133952045
+        },
+        {
+          "beat": 12.0,
+          "peakMs": 26079.938740301157,
+          "strength": 0.2898603677749634,
+          "residualMs": 3.0872397270177316,
+          "finalResidualMs": 3.0872397270177316
+        },
+        {
+          "beat": 13.0,
+          "peakMs": 26444.018767169135,
+          "strength": 0.20502977073192596,
+          "residualMs": -1.7937104942575388,
+          "finalResidualMs": -1.7937104942575388
+        },
+        {
+          "beat": 14.0,
+          "peakMs": 26818.22341147265,
+          "strength": 0.23504427075386047,
+          "residualMs": 3.4499567200036836,
+          "finalResidualMs": 3.4499567200036836
+        }
+      ]
+    },
+    "continuous161_925_freePhase": {
+      "original": {
+        "bpm": 161.925,
+        "offsetMs": 21634.858082445542
+      },
+      "initialMatchCount": 14,
+      "fitEvenTestOdd": {
+        "model": {
+          "bpm": 162.17281198313256,
+          "offsetMs": 21641.201974183423
+        },
+        "testResiduals": {
+          "count": 7,
+          "medianAbsMs": 3.5171643082794617,
+          "p90AbsMs": 7.395218088666297,
+          "within3": 3,
+          "within6": 5,
+          "meanSignedMs": -3.4839073490194488
+        }
+      },
+      "fitOddTestEven": {
+        "model": {
+          "bpm": 161.6797982542704,
+          "offsetMs": 21633.589497071644
+        },
+        "testResiduals": {
+          "count": 7,
+          "medianAbsMs": 2.7859085529307777,
+          "p90AbsMs": 6.89728338769055,
+          "within3": 4,
+          "within6": 5,
+          "meanSignedMs": -2.831400968780924
+        }
+      },
+      "refined": {
+        "bpm": 162.08246992099455,
+        "offsetMs": 21639.552227957374
+      },
+      "finalMatchCount": 13,
+      "finalResiduals": {
+        "count": 13,
+        "medianAbsMs": 1.7965340458540595,
+        "p90AbsMs": 3.875703939298546,
+        "within3": 10,
+        "within6": 13,
+        "meanSignedMs": -0.7128617200029951
+      },
+      "matches": [
+        {
+          "beat": 2.0,
+          "peakMs": 22378.583160060774,
+          "strength": 0.25059324502944946,
+          "residualMs": -1.3329089615399425,
+          "finalResidualMs": -1.3329089615399425
+        },
+        {
+          "beat": 3.0,
+          "peakMs": 22755.741093953144,
+          "strength": 0.25482362508773804,
+          "residualMs": 5.643104398361174,
+          "finalResidualMs": 5.643104398361174
+        },
+        {
+          "beat": 4.0,
+          "peakMs": 23120.13312226745,
+          "strength": 0.4017953872680664,
+          "residualMs": -0.14678781980182976,
+          "finalResidualMs": -0.14678781980182976
+        },
+        {
+          "beat": 5.0,
+          "peakMs": 23488.56516941974,
+          "strength": 0.23463088274002075,
+          "residualMs": -1.8966611999821907,
+          "finalResidualMs": -1.8966611999821907
+        },
+        {
+          "beat": 6.0,
+          "peakMs": 23858.933040381307,
+          "strength": 0.28024980425834656,
+          "residualMs": -1.710710770883452,
+          "finalResidualMs": -1.710710770883452
+        },
+        {
+          "beat": 7.0,
+          "peakMs": 24231.316637598346,
+          "strength": 0.33444005250930786,
+          "residualMs": 0.490965913682885,
+          "finalResidualMs": 0.490965913682885
+        },
+        {
+          "beat": 8.0,
+          "peakMs": 24601.00759221713,
+          "strength": 0.3443315923213959,
+          "residualMs": 0.0,
+          "finalResidualMs": 0.0
+        },
+        {
+          "beat": 9.0,
+          "peakMs": 24968.894628847887,
+          "strength": 0.2303268313407898,
+          "residualMs": -2.294883901711728,
+          "finalResidualMs": -2.294883901711728
+        },
+        {
+          "beat": 10.0,
+          "peakMs": 25340.304730233187,
+          "strength": 0.1885795146226883,
+          "residualMs": -1.0667030488839373,
+          "finalResidualMs": -1.0667030488839373
+        },
+        {
+          "beat": 11.0,
+          "peakMs": 25707.41753467149,
+          "strength": 0.1911723017692566,
+          "residualMs": -4.135819143048138,
+          "finalResidualMs": -4.135819143048138
+        },
+        {
+          "beat": 12.0,
+          "peakMs": 26079.938740301157,
+          "strength": 0.2898603677749634,
+          "residualMs": -1.7965340458540595,
+          "finalResidualMs": -1.7965340458540595
+        },
+        {
+          "beat": 13.0,
+          "peakMs": 26454.7726350384,
+          "strength": 0.2975451946258545,
+          "residualMs": 2.8554401589208283,
+          "finalResidualMs": 2.8554401589208283
+        },
+        {
+          "beat": 14.0,
+          "peakMs": 26818.22341147265,
+          "strength": 0.23504427075386047,
+          "residualMs": -3.875703939298546,
+          "finalResidualMs": -3.875703939298546
+        }
+      ]
+    }
+  }
+}

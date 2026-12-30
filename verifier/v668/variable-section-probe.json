@@ -1,0 +1,474 @@
+{
+  "version": "v668-variable-section-probe-v1",
+  "summary": {
+    "regionMs": [
+      21649,
+      27042
+    ],
+    "note": "这里仅生成tempo候选；必须检查折间一致性、主拍乐器和连续性，不能按最高包络分自动插红线。"
+  },
+  "regions": [
+    {
+      "region": "full",
+      "startMs": 21649.0,
+      "endMs": 27042.0,
+      "free": {
+        "coarse": {
+          "bpm": 161.8999999999999,
+          "phaseMs": 22005.0,
+          "score": 0.10079193786420314,
+          "halfBeatScore": 0.03371989442423489,
+          "advantage": 0.06707204343996825,
+          "beats": 14
+        },
+        "selected": {
+          "bpm": 161.92499999999978,
+          "phaseMs": 22005.399999999965,
+          "score": 0.10666097721078849,
+          "halfBeatScore": 0.04060061690580297,
+          "advantage": 0.06606036030498552,
+          "beats": 14
+        }
+      },
+      "fixed178": {
+        "coarse": {
+          "bpm": 178.0,
+          "phaseMs": 21847.0,
+          "score": 0.08681486915141796,
+          "halfBeatScore": 0.04689730757141654,
+          "advantage": 0.039917561580001426,
+          "beats": 16
+        },
+        "selected": {
+          "bpm": 178.0,
+          "phaseMs": 21847.0,
+          "score": 0.08681486915141796,
+          "halfBeatScore": 0.04689730757141654,
+          "advantage": 0.039917561580001426,
+          "beats": 16
+        }
+      },
+      "fixed185": {
+        "coarse": {
+          "bpm": 185.0,
+          "phaseMs": 21703.0,
+          "score": 0.08136449494325564,
+          "halfBeatScore": 0.06988505206639985,
+          "advantage": 0.011479442876855789,
+          "beats": 17
+        },
+        "selected": {
+          "bpm": 185.0,
+          "phaseMs": 21703.0,
+          "score": 0.08136449494325564,
+          "halfBeatScore": 0.06988505206639985,
+          "advantage": 0.011479442876855789,
+          "beats": 17
+        }
+      },
+      "fixed162": {
+        "coarse": {
+          "bpm": 162.0,
+          "phaseMs": 22007.0,
+          "score": 0.09563778782062135,
+          "halfBeatScore": 0.046450980930965925,
+          "advantage": 0.049186806889655425,
+          "beats": 14
+        },
+        "selected": {
+          "bpm": 162.0,
+          "phaseMs": 22007.0,
+          "score": 0.09563778782062135,
+          "halfBeatScore": 0.046450980930965925,
+          "advantage": 0.049186806889655425,
+          "beats": 14
+        }
+      }
+    },
+    {
+      "region": "firstHalf",
+      "startMs": 21649.0,
+      "endMs": 24345.5,
+      "free": {
+        "coarse": {
+          "bpm": 167.69999999999956,
+          "phaseMs": 21927.0,
+          "score": 0.11262718594246544,
+          "halfBeatScore": 0.06211952778731137,
+          "advantage": 0.050507658155154074,
+          "beats": 7
+        },
+        "selected": {
+          "bpm": 167.71999999999946,
+          "phaseMs": 21926.99999999997,
+          "score": 0.1184529083899734,
+          "halfBeatScore": 0.061131983928136784,
+          "advantage": 0.05732092446183661,
+          "beats": 7
+        }
+      },
+      "fixed178": {
+        "coarse": {
+          "bpm": 178.0,
+          "phaseMs": 21847.0,
+          "score": 0.11113164537535192,
+          "halfBeatScore": 0.05268242205822684,
+          "advantage": 0.05844922331712508,
+          "beats": 8
+        },
+        "selected": {
+          "bpm": 178.0,
+          "phaseMs": 21847.0,
+          "score": 0.11113164537535192,
+          "halfBeatScore": 0.05268242205822684,
+          "advantage": 0.05844922331712508,
+          "beats": 8
+        }
+      },
+      "fixed185": {
+        "coarse": {
+          "bpm": 185.0,
+          "phaseMs": 21703.0,
+          "score": 0.08552930069873858,
+          "halfBeatScore": 0.05342118909324621,
+          "advantage": 0.03210811160549237,
+          "beats": 9
+        },
+        "selected": {
+          "bpm": 185.0,
+          "phaseMs": 21703.0,
+          "score": 0.08552930069873858,
+          "halfBeatScore": 0.05342118909324621,
+          "advantage": 0.03210811160549237,
+          "beats": 9
+        }
+      },
+      "fixed162": {
+        "coarse": {
+          "bpm": 162.0,
+          "phaseMs": 21768.0,
+          "score": 0.0932727152414508,
+          "halfBeatScore": 0.03832519005064985,
+          "advantage": 0.05494752519080095,
+          "beats": 7
+        },
+        "selected": {
+          "bpm": 162.0,
+          "phaseMs": 21768.0,
+          "score": 0.0932727152414508,
+          "halfBeatScore": 0.03832519005064985,
+          "advantage": 0.05494752519080095,
+          "beats": 7
+        }
+      }
+    },
+    {
+      "region": "secondHalf",
+      "startMs": 24345.5,
+      "endMs": 27042.0,
+      "free": {
+        "coarse": {
+          "bpm": 160.59999999999997,
+          "phaseMs": 24586.5,
+          "score": 0.1326138885964065,
+          "halfBeatScore": 0.051778669803168795,
+          "advantage": 0.0808352187932377,
+          "beats": 7
+        },
+        "selected": {
+          "bpm": 160.5799999999999,
+          "phaseMs": 24586.49999999997,
+          "score": 0.13978572200193348,
+          "halfBeatScore": 0.06037319245793852,
+          "advantage": 0.07941252954399497,
+          "beats": 7
+        }
+      },
+      "fixed178": {
+        "coarse": {
+          "bpm": 178.0,
+          "phaseMs": 24456.5,
+          "score": 0.09641147035426717,
+          "halfBeatScore": 0.052831051182188955,
+          "advantage": 0.043580419172078215,
+          "beats": 8
+        },
+        "selected": {
+          "bpm": 178.0,
+          "phaseMs": 24456.5,
+          "score": 0.09641147035426717,
+          "halfBeatScore": 0.052831051182188955,
+          "advantage": 0.043580419172078215,
+          "beats": 8
+        }
+      },
+      "fixed185": {
+        "coarse": {
+          "bpm": 185.0,
+          "phaseMs": 24459.5,
+          "score": 0.10259657279831706,
+          "halfBeatScore": 0.0680118570802701,
+          "advantage": 0.03458471571804696,
+          "beats": 8
+        },
+        "selected": {
+          "bpm": 185.0,
+          "phaseMs": 24459.5,
+          "score": 0.10259657279831706,
+          "halfBeatScore": 0.0680118570802701,
+          "advantage": 0.03458471571804696,
+          "beats": 8
+        }
+      },
+      "fixed162": {
+        "coarse": {
+          "bpm": 162.0,
+          "phaseMs": 24599.5,
+          "score": 0.12527943623214252,
+          "halfBeatScore": 0.037346986136866725,
+          "advantage": 0.0879324500952758,
+          "beats": 7
+        },
+        "selected": {
+          "bpm": 162.0,
+          "phaseMs": 24599.5,
+          "score": 0.12527943623214252,
+          "halfBeatScore": 0.037346986136866725,
+          "advantage": 0.0879324500952758,
+          "beats": 7
+        }
+      }
+    },
+    {
+      "region": "firstThird",
+      "startMs": 21649.0,
+      "endMs": 23446.67,
+      "free": {
+        "coarse": {
+          "bpm": 176.29999999999907,
+          "phaseMs": 21826.0,
+          "score": 0.14071931765362505,
+          "halfBeatScore": 0.04972996460883646,
+          "advantage": 0.09098935304478858,
+          "beats": 5
+        },
+        "selected": {
+          "bpm": 176.3949999999989,
+          "phaseMs": 21826.499999999964,
+          "score": 0.1482077379686287,
+          "halfBeatScore": 0.054165542944313375,
+          "advantage": 0.09404219502431534,
+          "beats": 5
+        }
+      },
+      "fixed178": {
+        "coarse": {
+          "bpm": 178.0,
+          "phaseMs": 21769.0,
+          "score": 0.11793735475941229,
+          "halfBeatScore": 0.07712007660806512,
+          "advantage": 0.04081727815134717,
+          "beats": 5
+        },
+        "selected": {
+          "bpm": 178.0,
+          "phaseMs": 21769.0,
+          "score": 0.11793735475941229,
+          "halfBeatScore": 0.07712007660806512,
+          "advantage": 0.04081727815134717,
+          "beats": 5
+        }
+      },
+      "fixed185": {
+        "coarse": {
+          "bpm": 185.0,
+          "phaseMs": 21703.0,
+          "score": 0.10893033175482375,
+          "halfBeatScore": 0.06301686052558671,
+          "advantage": 0.04591347122923704,
+          "beats": 6
+        },
+        "selected": {
+          "bpm": 185.0,
+          "phaseMs": 21703.0,
+          "score": 0.10893033175482375,
+          "halfBeatScore": 0.06301686052558671,
+          "advantage": 0.04591347122923704,
+          "beats": 6
+        }
+      },
+      "fixed162": {
+        "coarse": {
+          "bpm": 162.0,
+          "phaseMs": 21927.0,
+          "score": 0.10667939440783805,
+          "halfBeatScore": 0.03833546648409671,
+          "advantage": 0.06834392792374133,
+          "beats": 5
+        },
+        "selected": {
+          "bpm": 162.0,
+          "phaseMs": 21927.0,
+          "score": 0.10667939440783805,
+          "halfBeatScore": 0.03833546648409671,
+          "advantage": 0.06834392792374133,
+          "beats": 5
+        }
+      }
+    },
+    {
+      "region": "middleThird",
+      "startMs": 23446.67,
+      "endMs": 25244.33,
+      "free": {
+        "coarse": {
+          "bpm": 178.89999999999893,
+          "phaseMs": 23533.67,
+          "score": 0.13365818888947203,
+          "halfBeatScore": 0.06707380269963034,
+          "advantage": 0.0665843861898417,
+          "beats": 6
+        },
+        "selected": {
+          "bpm": 178.91999999999882,
+          "phaseMs": 23533.769999999968,
+          "score": 0.13530759391576108,
+          "halfBeatScore": 0.06788710834227561,
+          "advantage": 0.06742048557348547,
+          "beats": 6
+        }
+      },
+      "fixed178": {
+        "coarse": {
+          "bpm": 178.0,
+          "phaseMs": 23588.67,
+          "score": 0.09562435052409483,
+          "halfBeatScore": 0.03691814910834747,
+          "advantage": 0.05870620141574737,
+          "beats": 5
+        },
+        "selected": {
+          "bpm": 178.0,
+          "phaseMs": 23588.67,
+          "score": 0.09562435052409483,
+          "halfBeatScore": 0.03691814910834747,
+          "advantage": 0.05870620141574737,
+          "beats": 5
+        }
+      },
+      "fixed185": {
+        "coarse": {
+          "bpm": 185.0,
+          "phaseMs": 23588.67,
+          "score": 0.08652043436848034,
+          "halfBeatScore": 0.026532320984249253,
+          "advantage": 0.05998811338423109,
+          "beats": 6
+        },
+        "selected": {
+          "bpm": 185.0,
+          "phaseMs": 23588.67,
+          "score": 0.08652043436848034,
+          "halfBeatScore": 0.026532320984249253,
+          "advantage": 0.05998811338423109,
+          "beats": 6
+        }
+      },
+      "fixed162": {
+        "coarse": {
+          "bpm": 162.0,
+          "phaseMs": 23574.67,
+          "score": 0.0985850390248066,
+          "halfBeatScore": 0.07114382051759646,
+          "advantage": 0.02744121850721014,
+          "beats": 5
+        },
+        "selected": {
+          "bpm": 162.0,
+          "phaseMs": 23574.67,
+          "score": 0.0985850390248066,
+          "halfBeatScore": 0.07114382051759646,
+          "advantage": 0.02744121850721014,
+          "beats": 5
+        }
+      }
+    },
+    {
+      "region": "lastThird",
+      "startMs": 25244.33,
+      "endMs": 27042.0,
+      "free": {
+        "coarse": {
+          "bpm": 160.49999999999997,
+          "phaseMs": 25333.33,
+          "score": 0.1648203854200569,
+          "halfBeatScore": 0.048899826711940306,
+          "advantage": 0.11592055870811659,
+          "beats": 5
+        },
+        "selected": {
+          "bpm": 160.5849999999998,
+          "phaseMs": 25333.829999999965,
+          "score": 0.17949672419984664,
+          "halfBeatScore": 0.05811611209174761,
+          "advantage": 0.12138061210809903,
+          "beats": 5
+        }
+      },
+      "fixed178": {
+        "coarse": {
+          "bpm": 178.0,
+          "phaseMs": 25407.33,
+          "score": 0.1120891973584954,
+          "halfBeatScore": 0.04637026956283251,
+          "advantage": 0.0657189277956629,
+          "beats": 5
+        },
+        "selected": {
+          "bpm": 178.0,
+          "phaseMs": 25407.33,
+          "score": 0.1120891973584954,
+          "halfBeatScore": 0.04637026956283251,
+          "advantage": 0.0657189277956629,
+          "beats": 5
+        }
+      },
+      "fixed185": {
+        "coarse": {
+          "bpm": 185.0,
+          "phaseMs": 25432.33,
+          "score": 0.12877879350364657,
+          "halfBeatScore": 0.04968026691902487,
+          "advantage": 0.0790985265846217,
+          "beats": 5
+        },
+        "selected": {
+          "bpm": 185.0,
+          "phaseMs": 25432.33,
+          "score": 0.12877879350364657,
+          "halfBeatScore": 0.04968026691902487,
+          "advantage": 0.0790985265846217,
+          "beats": 5
+        }
+      },
+      "fixed162": {
+        "coarse": {
+          "bpm": 162.0,
+          "phaseMs": 25341.33,
+          "score": 0.12273446089863427,
+          "halfBeatScore": 0.055477278361829994,
+          "advantage": 0.06725718253680427,
+          "beats": 5
+        },
+        "selected": {
+          "bpm": 162.0,
+          "phaseMs": 25341.33,
+          "score": 0.12273446089863427,
+          "halfBeatScore": 0.055477278361829994,
+          "advantage": 0.06725718253680427,
+          "beats": 5
+        }
+      }
+    }
+  ]
+}

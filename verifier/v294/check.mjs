@@ -38,7 +38,7 @@ assert(/osu-editor:testplay-mods/.test(mods), 'mods.ts: localStorage 持久化')
 
 const sess = readSrc('src/osu/gameplay/testPlaySession.ts');
 assert(/update\(time: number, cursor: Vec2, keyHeld: boolean, relax = false\)/.test(sess), 'session: update relax 参数');
-assert(/if \(relax\) this\.hit\(time, cursor\)/.test(sess), 'session: Relax 自动击打');
+assert(/if \(relax\) this\.relaxHit\(time, cursor\)/.test(sess), 'session: Relax 自动击打 (v709: 经 RELAX_LENIENCY 时机判断)');
 assert(/keyHeld \|\| relax/.test(sess), 'session: Relax 滑条免按键跟随');
 assert(/autoCursorPos\(time: number\)/.test(sess), 'session: autoCursorPos (AP)');
 

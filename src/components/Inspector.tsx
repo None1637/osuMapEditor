@@ -6,6 +6,7 @@ import { parseHitSample, hitSampleFilename } from '@/osu/clock/hitSounds';
 import { executeEditorCommand } from '@/osu/editorCommands'; // v646: 与快捷键/菜单共享命令门控
 import { sliderToBezierSegments, segmentsToPoints } from '@/osu/convert/bezierPath';
 import { genId, type HitObject } from '@/osu/parser';
+import { stableMs } from '@/osu/stableTime'; // v718: stable 整数毫秒显示
 import { parseBSplineType } from '@/osu/sliderPath'; // v387: B<n> (B 样条) curveType 识别
 import { hotkeyLabel } from '@/osu/hotkeys'; // v321 (F21): 快捷键提示随改键同步
 import { useT } from '@/i18n';
@@ -268,6 +269,11 @@ export function Inspector() {
               <UiControl id="inspector.merge"><Btn data-conv-apply="merge" onClick={onMerge}>
                 <UiText id="inspector.merge" textKey="inspector.merge_to_slider">Merge into Slider</UiText>
               </Btn></UiControl>
+              {selSliders.length >= 2 && selSliders.length === sel.length && (
+                <UiControl id="inspector.merge-order"><Btn data-conv-open="mergeOrder" onClick={() => executeEditorCommand('merge-order')}>
+                  <UiText id="inspector.merge-order" textKey="inspector.merge_order_to_slider">Merge with Custom Anchor Order…</UiText>
+                </Btn></UiControl>
+              )}
               {/* v409: 在选中锚点处分割 (多选时同样可用 — 各滑条按各自节点选区分割) */}
               {store.nodeSelectionCount > 0 && (
                 <UiControl id="inspector.split-anchors"><Btn data-conv-apply="split-anchors" onClick={() => store.splitSelectedSliderNodes()}>
@@ -310,7 +316,7 @@ export function Inspector() {
       <div className="font-bold text-white/90 mb-2">
         {o.type === 'circle' ? t('inspector.type_circle', 'Hit Circle') : o.type === 'slider' ? t('inspector.type_slider', 'Slider') : t('inspector.type_spinner', 'Spinner')}
       </div>
-      <Num id="time" label={t('inspector.time', 'Time')} value={Math.round(o.time)} onChange={v => upd({ time: v })} />
+      <Num id="time" label={t('inspector.time', 'Time')} value={stableMs(o.time)} onChange={v => upd({ time: v })} />
       {o.type !== 'spinner' && <>
         <Num id="x" label="X" value={Math.round(o.x)} onChange={v => upd({ x: v })} />
         <Num id="y" label="Y" value={Math.round(o.y)} onChange={v => upd({ y: v })} />
@@ -337,7 +343,7 @@ export function Inspector() {
         <Num id="length" label={t('inspector.length', 'Length')} value={Math.round(o.length ?? 0)} onChange={v => upd({ length: v })} />
         <Num id="repeats" label={t('inspector.repeats', 'Repeats')} value={o.slides ?? 1} onChange={v => upd({ slides: Math.max(1, Math.round(v)) })} />
       </>}
-      {o.type === 'spinner' && <Num id="end-time" label={t('inspector.end_time', 'End Time')} value={Math.round(o.endTime ?? 0)} onChange={v => upd({ endTime: v })} />}
+      {o.type === 'spinner' && <Num id="end-time" label={t('inspector.end_time', 'End Time')} value={stableMs(o.endTime ?? 0)} onChange={v => upd({ endTime: v })} />}
       <label className="flex items-center gap-2 text-white/70 pt-1">
         <UiControl id="inspector.new-combo"><input type="checkbox" checked={!!o.newCombo} onChange={e => upd({ newCombo: e.target.checked })} /></UiControl>
         <UiText id="inspector.new-combo" textKey="inspector.new_combo">New Combo</UiText>
@@ -378,9 +384,9 @@ export function Inspector() {
         <div className="font-bold text-white/60">{t('inspector.generate_title', 'Generate')}</div>
         <div className="flex flex-col gap-1">
           {/* v690: 在选中控制点后插入正圆弧/正多边形环 (保留前后所有锚点) */}
-          <UiControl id="inspector.shape-gen"><Btn data-conv-open="shapeGen" onClick={() => executeEditorCommand('shape-gen')}
-            title={t('inspector.shape_gen_tip', 'Insert a circular arc or regular polygon after the selected control point (all existing anchors kept)')}>
-            <UiText id="inspector.shape-gen" textKey="inspector.shape_gen">Generate Shape After Point</UiText>
+            <UiControl id="inspector.shape-gen"><Btn data-conv-open="shapeGen" onClick={() => executeEditorCommand('shape-gen')}
+              title={t('inspector.shape_gen_tip', 'Insert a circular arc or regular polygon between the two selected anchors (the segment between them is replaced)')}>
+              <UiText id="inspector.shape-gen" textKey="inspector.shape_gen">Generate Shape Between Anchors</UiText>
           </Btn></UiControl>
           <UiControl id="inspector.polygon"><Btn data-conv-open="polygon" onClick={() => executeEditorCommand('polygon')} title={t('inspector.polygon_tip', 'Generate a polygon of circles ({key})', { key: hotkeyLabel('polygon') })}>
             <UiText id="inspector.polygon" textKey="inspector.polygon_generate">Polygon Generator</UiText>

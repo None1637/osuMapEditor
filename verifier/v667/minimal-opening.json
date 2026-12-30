@@ -1,0 +1,453 @@
+{
+  "version": "v667-minimal-opening-phase-v1",
+  "summary": {
+    "candidateStatus": "rejected",
+    "candidateReturnPhaseMs": 8502.402084145644,
+    "candidateDescription": "8537改为8502/178并删除第4根",
+    "rejectionReason": "12884之前包络0.04248低于当前179.3968的0.06275；合并区间也劣于提前返回178的模型。",
+    "keptLine2Reason": "同为178 BPM但有独立相位重置证据；不能仅按BPM相同合并。",
+    "preferredModel": "moveReturnTo12883"
+  },
+  "models": {
+    "current": [
+      [
+        2098.0,
+        178.0
+      ],
+      [
+        6959.0,
+        178.0
+      ],
+      [
+        8537.0,
+        179.39682876314612
+      ],
+      [
+        13559.0,
+        178.0
+      ]
+    ],
+    "minimalPhase": [
+      [
+        2097.907702123173,
+        178.0
+      ],
+      [
+        6959.0,
+        178.0
+      ],
+      [
+        8502.402084145644,
+        178.0
+      ]
+    ],
+    "single178": [
+      [
+        2097.907702123173,
+        178.0
+      ]
+    ],
+    "moveReturnTo12883": [
+      [
+        2098.0,
+        178.0
+      ],
+      [
+        6959.0,
+        178.0
+      ],
+      [
+        8537.0,
+        179.39682876314612
+      ],
+      [
+        12884.424556055757,
+        178.0
+      ]
+    ]
+  },
+  "results": [
+    {
+      "region": "line2",
+      "model": "current",
+      "gridCount": 5,
+      "envelopeScore": 0.10626598239848553,
+      "envelopeSum": 0.5313299119924276,
+      "highCount": 6,
+      "highWithin3Weighted": 0.457784542959267,
+      "highConcentration6": 0.5438769341964218
+    },
+    {
+      "region": "line2",
+      "model": "minimalPhase",
+      "gridCount": 6,
+      "envelopeScore": 0.09692577224835214,
+      "envelopeSum": 0.5815546334901128,
+      "highCount": 6,
+      "highWithin3Weighted": 0.457784542959267,
+      "highConcentration6": 0.5438769341964218
+    },
+    {
+      "region": "line2",
+      "model": "single178",
+      "gridCount": 5,
+      "envelopeScore": 0.047091920657368946,
+      "envelopeSum": 0.23545960328684473,
+      "highCount": 6,
+      "highWithin3Weighted": 0.0,
+      "highConcentration6": 0.053834113781608475
+    },
+    {
+      "region": "line2",
+      "model": "moveReturnTo12883",
+      "gridCount": 5,
+      "envelopeScore": 0.10626598239848553,
+      "envelopeSum": 0.5313299119924276,
+      "highCount": 6,
+      "highWithin3Weighted": 0.457784542959267,
+      "highConcentration6": 0.5438769341964218
+    },
+    {
+      "region": "line3",
+      "model": "current",
+      "gridCount": 16,
+      "envelopeScore": 0.07049165675322946,
+      "envelopeSum": 1.1278665080516714,
+      "highCount": 34,
+      "highWithin3Weighted": 0.13471930410119282,
+      "highConcentration6": 0.18455017817289954
+    },
+    {
+      "region": "line3",
+      "model": "minimalPhase",
+      "gridCount": 15,
+      "envelopeScore": 0.07656782256275149,
+      "envelopeSum": 1.1485173384412724,
+      "highCount": 34,
+      "highWithin3Weighted": 0.1308225692342402,
+      "highConcentration6": 0.16946785993291524
+    },
+    {
+      "region": "line3",
+      "model": "single178",
+      "gridCount": 15,
+      "envelopeScore": 0.07656782256273802,
+      "envelopeSum": 1.1485173384410703,
+      "highCount": 34,
+      "highWithin3Weighted": 0.1308225692342402,
+      "highConcentration6": 0.16946785993291447
+    },
+    {
+      "region": "line3",
+      "model": "moveReturnTo12883",
+      "gridCount": 16,
+      "envelopeScore": 0.09090525217523615,
+      "envelopeSum": 1.4544840348037784,
+      "highCount": 34,
+      "highWithin3Weighted": 0.17740146532012813,
+      "highConcentration6": 0.1961085253214665
+    },
+    {
+      "region": "line4",
+      "model": "current",
+      "gridCount": 12,
+      "envelopeScore": 0.14308991865069914,
+      "envelopeSum": 1.7170790238083897,
+      "highCount": 7,
+      "highWithin3Weighted": 1.0,
+      "highConcentration6": 0.9906435096068797
+    },
+    {
+      "region": "line4",
+      "model": "minimalPhase",
+      "gridCount": 11,
+      "envelopeScore": 0.12431642602616538,
+      "envelopeSum": 1.3674806862878193,
+      "highCount": 7,
+      "highWithin3Weighted": 1.0,
+      "highConcentration6": 0.9888785357276766
+    },
+    {
+      "region": "line4",
+      "model": "single178",
+      "gridCount": 11,
+      "envelopeScore": 0.12431642602613556,
+      "envelopeSum": 1.367480686287491,
+      "highCount": 7,
+      "highWithin3Weighted": 1.0,
+      "highConcentration6": 0.9888785357276576
+    },
+    {
+      "region": "line4",
+      "model": "moveReturnTo12883",
+      "gridCount": 11,
+      "envelopeScore": 0.12431642602630597,
+      "envelopeSum": 1.3674806862893656,
+      "highCount": 7,
+      "highWithin3Weighted": 1.0,
+      "highConcentration6": 0.9888785357276878
+    },
+    {
+      "region": "pre12884",
+      "model": "current",
+      "gridCount": 13,
+      "envelopeScore": 0.06274796130202663,
+      "envelopeSum": 0.8157234969263462,
+      "highCount": 33,
+      "highWithin3Weighted": 0.14072578473282024,
+      "highConcentration6": 0.16026690516093536
+    },
+    {
+      "region": "pre12884",
+      "model": "minimalPhase",
+      "gridCount": 12,
+      "envelopeScore": 0.04247973338030367,
+      "envelopeSum": 0.509756800563644,
+      "highCount": 33,
+      "highWithin3Weighted": 0.09207016149154024,
+      "highConcentration6": 0.13243846166042322
+    },
+    {
+      "region": "pre12884",
+      "model": "single178",
+      "gridCount": 12,
+      "envelopeScore": 0.04247973338030317,
+      "envelopeSum": 0.509756800563638,
+      "highCount": 33,
+      "highWithin3Weighted": 0.09207016149154024,
+      "highConcentration6": 0.13243846166042242
+    },
+    {
+      "region": "pre12884",
+      "model": "moveReturnTo12883",
+      "gridCount": 13,
+      "envelopeScore": 0.06274796130202663,
+      "envelopeSum": 0.8157234969263462,
+      "highCount": 33,
+      "highWithin3Weighted": 0.14072578473282024,
+      "highConcentration6": 0.16026690516093536
+    },
+    {
+      "region": "post12884",
+      "model": "current",
+      "gridCount": 15,
+      "envelopeScore": 0.13528146899558097,
+      "envelopeSum": 2.0292220349337144,
+      "highCount": 8,
+      "highWithin3Weighted": 0.8860510782314025,
+      "highConcentration6": 0.9608522473470538
+    },
+    {
+      "region": "post12884",
+      "model": "minimalPhase",
+      "gridCount": 14,
+      "envelopeScore": 0.14330294458324624,
+      "envelopeSum": 2.0062412241654473,
+      "highCount": 8,
+      "highWithin3Weighted": 1.0,
+      "highConcentration6": 0.9901458061156331
+    },
+    {
+      "region": "post12884",
+      "model": "single178",
+      "gridCount": 14,
+      "envelopeScore": 0.1433029445832088,
+      "envelopeSum": 2.0062412241649232,
+      "highCount": 8,
+      "highWithin3Weighted": 1.0,
+      "highConcentration6": 0.9901458061156163
+    },
+    {
+      "region": "post12884",
+      "model": "moveReturnTo12883",
+      "gridCount": 14,
+      "envelopeScore": 0.1433029445833427,
+      "envelopeSum": 2.0062412241667977,
+      "highCount": 8,
+      "highWithin3Weighted": 1.0,
+      "highConcentration6": 0.9901458061156431
+    },
+    {
+      "region": "combined",
+      "model": "current",
+      "gridCount": 33,
+      "envelopeScore": 0.10231137708643905,
+      "envelopeSum": 3.3762754438524887,
+      "highCount": 47,
+      "highWithin3Weighted": 0.33805937257850677,
+      "highConcentration6": 0.3688018618909852
+    },
+    {
+      "region": "combined",
+      "model": "minimalPhase",
+      "gridCount": 32,
+      "envelopeScore": 0.09679852056935015,
+      "envelopeSum": 3.097552658219205,
+      "highCount": 47,
+      "highWithin3Weighted": 0.33549556141567466,
+      "highConcentration6": 0.35849322094283576
+    },
+    {
+      "region": "combined",
+      "model": "single178",
+      "gridCount": 31,
+      "envelopeScore": 0.08875669767791633,
+      "envelopeSum": 2.751457628015406,
+      "highCount": 47,
+      "highWithin3Weighted": 0.3044367157236619,
+      "highConcentration6": 0.33409183811819726
+    },
+    {
+      "region": "combined",
+      "model": "moveReturnTo12883",
+      "gridCount": 32,
+      "envelopeScore": 0.10479045728392411,
+      "envelopeSum": 3.3532946330855715,
+      "highCount": 47,
+      "highWithin3Weighted": 0.3661416017070395,
+      "highConcentration6": 0.3760211353738903
+    },
+    {
+      "region": "returnCombined",
+      "model": "current",
+      "gridCount": 28,
+      "envelopeScore": 0.10160519756643074,
+      "envelopeSum": 2.844945531860061,
+      "highCount": 41,
+      "highWithin3Weighted": 0.3503365052192994,
+      "highConcentration6": 0.3854186232769742
+    },
+    {
+      "region": "returnCombined",
+      "model": "minimalPhase",
+      "gridCount": 27,
+      "envelopeScore": 0.09504528689728804,
+      "envelopeSum": 2.566222746226777,
+      "highCount": 41,
+      "highWithin3Weighted": 0.3474107882769278,
+      "highConcentration6": 0.3736548218269835
+    },
+    {
+      "region": "returnCombined",
+      "model": "single178",
+      "gridCount": 27,
+      "envelopeScore": 0.0950452868972684,
+      "envelopeSum": 2.566222746226247,
+      "highCount": 41,
+      "highWithin3Weighted": 0.3474107882769278,
+      "highConcentration6": 0.37365482182697835
+    },
+    {
+      "region": "returnCombined",
+      "model": "moveReturnTo12883",
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "highCount": 41,
+      "highWithin3Weighted": 0.38238280204958214,
+      "highConcentration6": 0.39365696432437725
+    }
+  ],
+  "boundaryPeaks": {
+    "full": [
+      {
+        "timeMs": 8473.187478774988,
+        "strength": 0.3090468943119049
+      },
+      {
+        "timeMs": 8484.356058031293,
+        "strength": 0.20982925593852997
+      },
+      {
+        "timeMs": 8516.090191743335,
+        "strength": 0.12037234753370285
+      },
+      {
+        "timeMs": 8537.73951245722,
+        "strength": 0.19914725422859192
+      },
+      {
+        "timeMs": 8550.193347153092,
+        "strength": 0.14780370891094208
+      }
+    ],
+    "low": [
+      {
+        "timeMs": 8465.411927963283,
+        "strength": 0.17416873574256897
+      },
+      {
+        "timeMs": 8470.870514662449,
+        "strength": 0.14701196551322937
+      },
+      {
+        "timeMs": 8478.67775060113,
+        "strength": 0.1225118562579155
+      },
+      {
+        "timeMs": 8488.832691467078,
+        "strength": 0.319140762090683
+      },
+      {
+        "timeMs": 8500.572578369452,
+        "strength": 0.264468789100647
+      },
+      {
+        "timeMs": 8507.531818890775,
+        "strength": 0.3566490411758423
+      },
+      {
+        "timeMs": 8521.292529635726,
+        "strength": 0.23488591611385345
+      },
+      {
+        "timeMs": 8528.323204355293,
+        "strength": 0.21279595792293549
+      },
+      {
+        "timeMs": 8534.787844588409,
+        "strength": 0.14672578871250153
+      },
+      {
+        "timeMs": 8547.706159189085,
+        "strength": 0.22437910735607147
+      },
+      {
+        "timeMs": 8555.929208345551,
+        "strength": 0.21096643805503845
+      }
+    ],
+    "mid": [
+      {
+        "timeMs": 8473.362991022657,
+        "strength": 0.13005022704601288
+      },
+      {
+        "timeMs": 8486.879490094416,
+        "strength": 0.14412935078144073
+      },
+      {
+        "timeMs": 8494.065421752008,
+        "strength": 0.16472308337688446
+      },
+      {
+        "timeMs": 8516.537108294107,
+        "strength": 0.12557585537433624
+      },
+      {
+        "timeMs": 8527.544107698837,
+        "strength": 0.1492428481578827
+      }
+    ],
+    "high": [
+      {
+        "timeMs": 8473.461532728474,
+        "strength": 0.22530288994312286
+      },
+      {
+        "timeMs": 8537.465869889036,
+        "strength": 0.19776315987110138
+      }
+    ]
+  }
+}

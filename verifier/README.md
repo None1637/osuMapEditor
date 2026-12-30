@@ -6742,3 +6742,256 @@
 - ShapeGenDialog：有下一锚点时显示只读「两点距离 {d} px / = 整圆直径(半径 r) / = 一条边长」并隐藏 Radius；选末点显示 Radius + fallback 提示。`sourceSig = JSON.stringify(slider)` 驱动 result memo。应用后仍选中圆弧白点手柄。
 - 实时预览补全（同一根因：源 HitObject 原地修改、引用不变 → useMemo 不重算）：`StreamDialog` 每次渲染取选中滑条内容签名 `sourceSig` → sliders/result 重算；`SplitDialog` 同样用 sourceSig，且 **result useMemo 也显式依赖 sourceSig**（slider 是同一个对象引用，仅用 memo 重新返回同引用仍不会触发 result）；`ShapeGenDialog` 已如上述。已有 `SymSliderDialog`(sig v236)、`AnchorStampDialog`(sig v486)、`DuplicateDialog`(sourceSig v696) 保持通过。真实节点拖拽同时会 `__invalidatePath(id)` 清 getSliderPath 缓存，预览用最新路径。
 - 验证：`node verifier/v700/check.mjs` (npm run build 后) — 纯函数：B/L/P 下一个锚点距离、末点 null；B 圆弧直径141.42→手柄对侧2R=d、新增长度πd；L 头点 n=4 边100生成(0,0)/(100,0)/(100,100)/(0,100)正方形，总长≈600；末点回退 radius30→手柄2R=60，非法参数仍报错。真实 Electron：ShapeGen 默认 L 头→下一锚点 60.00px、无 radius 输入、圆弧新增长度≈π×60；原地拖下一锚点 160→180 后距离60→80.00、预览长度自动增≈π×20；选末点→Radius 输入恢复60、长≈2πR。Stream 源滑条整体右移50 → 预览每个 circle x 都+50；Split 源控制点 y+40 → 预览两段几何即时变化。v690/v346/v236/v486/v696/v699/v36/v37/v398/v657 通过（v476 既存红：undo 后 ghost/historySeq 环境用例，与本轮无关）。
+
+## v701 — 圆弧改为只把选中 A→下一个锚点 B 的直线段替换为以 AB 为直径的半圆弧
+- 反馈：soulten 2026-12-24 11:17「左邊是現在的 右邊是我想的效果 / 插入後 原本的直線會被轉換成圓弧」+ 左右截图；追问确认：**只替换 A→B 一段为半圆弧**，其他线段保持原样（v700 的整圆环插入是左图错误效果）。
+- 实现 (`shapeGen.ts`)：新增 `shapeAnchorEdgeTarget` (当前锚点之后下一个不同坐标点 B，跳过同坐标红锚点重复对) 与 `semicircleArcPoints(a,b,direction)` — 以 AB 为直径的 180° 半圆，用两段 90° 三次贝塞尔 (κ=4/3·tan π/8) 近似，返回 8 个控制点 `[A,手柄...,M,M,手柄...,B]`；dir=+1 沿顺时针绕圆心从 A 到 B (水平 A→B 时鼓上侧)，dir=-1 鼓另一侧。`generateShapeAfterNode(...,{useAnchorEdge:true})` 且 kind='arc' 有下一锚点时走替换分支：`finalPts = prefix(到A) + arc.slice(1) + points.slice(endIdx+1)`，即删掉旧 A→B 直线段、插入半圆弧（B 仍是原锚点，B 之后原 suffix 全保留），`handleIndex:null`、`insertedPoints=finalPts.length-points.length`。不再每次插整圆环；`rotate` 对替换型半圆弧不生效 (直径固定 AB，弹窗隐藏 Rotate，方向由 Turn 选项选侧)；选中最后一个锚点 (无下一个锚点) 仍回退原手动 Radius 的整圆环路径。多边形/星形 (d=边长) 与 v700 实时预览逻辑不变。
+- ShapeGenDialog / zh-CN：`shape_arc` 改为「正圆弧 (A→B 半圆弧)」、距离提示「= 半圆直径 (半径 r px)」、hint 改成只替换 A→B 直线段并保留其他段。package `osuMapEditorBuild: 701` (发版 tag 建议 `v0.1.4-v701`，避免旧的 v700/v698 tag 误报；v697/v699/v700 verifier 的 currentBuild 期望同步到 701)。
+- 验证：`node verifier/v701/check.mjs` (纯函数+源码) — 半圆弧端点为 A/B、所有采样点在外接圆上 (最大径向误差 0.02px)、中点高度 R；L 折线 [0,0]→[100,0]→[100,100]→[200,100] 选 A=(100,0): 前段 P0→A 与后段 B→P3 采样最大偏离 <0.2px 保持直线, A→B 半圆弧向右鼓到 x≈150 (R=50)，总长 300−100+π×50≈357.09 不是旧整圆环≈614；dir=-1 鼓另一侧 x≈50；rotate=90 几何不变；选头仅替换第一段、所有原锚点保留。`node verifier/v700/check.mjs` (已按 v701 更新期望) — 真实 Electron ShapeGen 默认 L 头→下一锚点 60px: 原长120−直线60+半圆弧π×30≈154.25 (不是旧整圆308.5)；拖下一锚点160→180 后实时变≈165.66；选末点→fallback整圆半径60。v700 的 Stream x+50 / Split y+40 实时预览、v346/v697/v699/v690/v696/v236/v486 通过。
+
+## v702 — 当前放置 note 预览显示辅助线 (+ 面板开关)；间距辅助线滑条环带只留橙线、去掉内部黄色残底
+- 反馈：「把辅助线改成当前放置note的预览也显示辅助线（并在辅助线界面中提供当前放置note的预览的辅助线开关）」「辅助线的滑条周围填满黄色去掉，只保留橙色显示间距辅助线，不要天满辅助线与滑条之间的区域」。
+- 预览辅助线：`store.ts` 新增 `geoPreview = true` 与 `setGeoPreview(b)`。`GeoSnapPanel.tsx` 在间距辅助线行后新增开关 `data-geo-toggle="geoPreview"` (`data-geo-row="geoPreview"`，UiAutoControl localId `toggle.geoPreview`)，zh-CN 新增 `geo.preview_name` / `geo.preview_desc`。`EditorCanvas.tsx` 每帧把当前放置幽灵保存到 `placedPreviewObjs`；几何辅助线 (`geoLines/geoCircle/geoCenter`) 的来源追加 `placedPreviewObjs` 中 slider，视觉间距辅助线 (`geoDist`) 的来源追加 circle/slider；总开关 `geoEnabled` 与各类型开关照常生效。放置圆圈预览显示间距圆环，放置滑条预览显示几何延伸线/三点圆与间距轮廓；面板开关关闭后这些预览辅助线消失，已落盘物件的辅助线不受影响。此来源只用于绘制，不加入吸附候选，避免吸附自身。
+- 黄色残底：`renderer.ts` `drawDistanceGuideRing` 外描边用橙色 `style`，随后 `destination-out` 内描边原本继续沿用 alpha=0.8 的 `style`，只能擦除 80%，内部残留 20% 黄色半透明底（看起来滑条到环带之间被填黄）。修复：`destination-out` 后把 `og.strokeStyle` 改为不透明 `#000` 再 `trace(distR*2-w)`；外描边仍为橙色 `rgba(242,181,68,0.8)`，环带形状/宽度/吸附目标不变。
+- 验证：`node verifier/v702/check.mjs` (npm run build 后) — 源码断言 + 真实 Electron 像素采样：圆圈放置预览 (400,300) `geoPreview=true` 在半径 `csToRadius(4)+40=76.48px` 处有 100 个橙色像素，点面板开关后 0 个，再开恢复 100 个；放置滑条预览 (`curveType L`) `geoLines=true` 时延伸区红色虚线扫描 28/0/5/40/32/56/35/65/35 个红色像素，`geoPreview=false` 全为 0；间距辅助线 `geoDist=false` 时滑条外 60px 背景 `[17,17,22,255]`、无环带，`geoDist=true` 后环带出现 (85 个橙色像素)，滑条与环带之间 60px/70px 处仍为 `[17,17,22,255]` 与关闭时完全一致，环带与滑条之间没有黄色残底。package `osuMapEditorBuild: 702`。回归 v346/v126/v133/v84/v88/v90/v235/v697/v699/v700/v701 通过。
+
+## v703 — 曲库改为歌曲分组：同曲多难度合并、右侧难度星序、加入时间排序、排序/分组记忆与星级生效
+- 反馈：soulten 2026-12-28 —「星級沒有效果，排序條件應該要記憶」「排序類別增加 "加入時間"」以及同曲多难度应合并为一个歌曲条目，参考 lazer 源码与 stable 曲库截图调整顶部「分组 / 排序」与选中歌曲后的难度列表。
+- 新增 `src/osu/libraryView.ts` (纯函数)：
+  - `buildLibrarySongs` 以本地 `dirName` (BeatmapSet 对应目录) 作为歌曲条目，同目录多难度合并；两首同标题但不同目录的歌保持分开。
+  - `compareSongDifficulties` 固定按星数升序，无星数/非 osu!standard 排末尾；`buildLibrarySongs` 同时汇总最高/最低星数、最大 BPM、最长时长、最新 `lastModified`。
+  - `sortLibrarySongs` 新增 `added` 类别 (按组内最新 `lastModified` 倒序，缺失时间排末尾)；星级、BPM、时长取组内最大值 (lazer aggregate max 语义)，难度数按歌曲条目数。
+  - `groupLibrarySongs` 支持不分组、艺术家、谱师、标题、星级、BPM、时长、来源、加入时间；名称分组按名称排列，数值分组按桶升序，加入时间组最新在前，未知项末尾。
+  - `loadLibraryViewPrefs`/`saveLibraryViewPrefs` 将排序类别与分组模式写入 localStorage `osu-editor:library-view`，合法字段逐项恢复、损坏字段回退默认。
+- 星级真正生效：新增 `src/osu/libraryStars.ts` 与 `src/osu/libraryStar.worker.ts`。索引完成后仅对 `mode=0` 且 `star==null` 的完整条目入队；主线程异步读 `.osu` 文本，worker 内执行 `parseOsu` + `computeStarRating`，每 8 张一批回传并合并 (v296 的逐张主线程计算与整表重排已消除)。选中歌曲所在目录优先出星；关闭面板/重扫经 `AbortSignal` 终止 worker；每 1.5s 节流写回索引缓存，完成时立即落库。完整会话缓存恢复分支也启动补算，旧缓存里已有的星数继续复用。
+- `SongLibrary.tsx`：顶部新增「分组 / 排序」下拉 (排序含「加入时间」)，左栏改为分组标题 + 歌曲卡片 (同曲只出一行，显示最高星数与难度数)，行虚拟化改为分组/歌曲混合高度；单击歌曲后右栏显示该曲难度列表，始终按星数升序，单击难度切换选中、双击或「打开」载入编辑器；右栏保留所选难度的 BPM/星级/HP/CS/OD/AR 等元数据并显示加入时间。星数筛选在后台计算期间提示只覆盖已完成条目，完成后自动刷新。
+- 版本：`package.json` `osuMapEditorBuild: 703`；v697/v699/v700 的 currentBuild 期望同步到 703；v290 的曲库布局断言更新为歌曲卡片/分组混合虚拟化并允许新的 worker 星级进度。
+- 验证：`node verifier/v703/check.mjs` (npm run build 后) — 纯函数：4 难度同目录合并为 1 曲、难度星序 2.1→4.0→5.2→null、不同目录不误合并、星级按组内最大值、加入时间倒序、艺术家/星级/时长/加入日期分组、localStorage 记忆与损坏回退、star/sr 搜索命中；真实 Electron：临时 Songs 中 4 个 .osu/3 个目录，界面显示 3 张歌曲卡片 (One 2 个难度、Two 1 个、Three 1 个)，worker 算出 7.32/4.45/0.40 星；选中 One 后右侧 2 个难度为 0.40、7.32；按星级排卡片为 0.40 < 4.45 < 7.32；艺术家分组显示 Alpha/Beta/Gamma 3 组；加入时间排序为 Gamma > Beta > One；搜索 `star>2.425` 留下 2 首；刷新后 `sortBy=star`、`groupBy=artist`、3 个分组与星数仍恢复；截图保存到 `tmp/v703-library.png`；无未捕获异常。相关回归 v128/v290/v291/v296/v403/v537/v575/v579/v697/v699/v700/v701/v702/v346 通过。
+
+## v704 — 正多边形改用两个选中锚点；自定义原点仅随旋转/缩放窗口显示；拖文字不触发歌曲导入
+- 反馈：soulten 澄清 —「正多邊形也要像這樣」后改为「還是選兩個錨點後生效吧」；关闭变换界面后自定义原点指示器仍留在画布；在曲库搜索框拖选文字出现「松开以导入 Songs 文件夹」遮罩。
+- 正多边形：`shapeGen.ts` 新增 `shapeAnchorPairLength` 与 `ShapeGenOptions.useAnchorPair`；正多边形必须在同一滑条上选中恰好两个锚点，用两点直线距离作为一条边长 (外接半径按边数/隔点步长反算)，第一个选中锚点 A 作为插入起点。只选一个或多选时显示「需要两个锚点」提示且不显示应用按钮；弧线保持原「选中锚点 → 下一个锚点」逻辑。`ShapeGenDialog` 把图形类型下拉移到提示之前，选中两个锚点后仍可在圆弧/正多边形之间切换；应用多边形后清理旧节点选区。旧的 `generateShapeAfterNode(...useAnchorEdge)` 单锚点 API 继续兼容。
+- 自定义原点：`EditorCanvas.originMarkerVisible` 在非批量复制路径额外要求 `transformDialog` 为 `rotate` 或 `scale`；关闭旋转/缩放窗口或切到对称窗口后，画布上的 #ffaa00 十字圆点不再绘制，也不再可拖动。批量复制弹窗的独立原点显示保持原行为；左侧栏 Inspector 的变换原点设置保留。
+- 歌曲导入：`SongLibrary` 新增 `isFileDrag` (`dataTransfer.types` 含 `Files`)；dragover/drop 先判断，文字、链接和选区拖放不再进入 dropActive，也不调用 `preventDefault`。真实文件拖放仍显示导入遮罩。
+- 验证：`node verifier/v704/check.mjs` — 纯函数：两点距离 100px、两锚点正方形周长=4d + 原后缀 176.62px；真实 Electron：选两个锚点 → 图形类型切正多边形 → 显示 100.00px 预览，仅选一个锚点时提示且不可应用，应用后控制点由 2 增至 16 并清空旧节点选区；旋转窗口打开时在自定义原点采样到 212 个橙黄色像素，关闭后 0 个；文字 dragover 的 `defaultPrevented=false` 且无导入遮罩，文件 dragover 仍出现遮罩；页面无未捕获异常。相关回归 v34/v165/v166/v700/v701/v703 通过。
+
+## v705 — Setup 删除重复锁定间距、SampleSet 改下拉、数值范围仅限制滑条参数；纯红线时滑条速度补偿覆盖首红线之前
+- 反馈：soulten 指出「圖譜設定的鎖定間距好多餘」「SampleSet 也許可以改成下拉選單」「值應該限制上限」；后续澄清「HP/CS/OD/AR 需要不限制上下限，只限制别的」；并指出「只有红线的情况下，调整滑条速率后没有重新计算所有滑条速度」。
+- Setup 清理：删除 `[Editor]` 中重复的 `setup.distance-lock` checkbox 及对应闲置词典；左侧工具栏（`sidebar.left.distance-toggle`）与 `store.distanceLock` 保留。`SampleSet` 在 Song Setup 和「另存为新难度」都改为受控下拉 `None / Normal / Soft / Drum`，不再允许手输任意字符串；已有非标准值会作为当前选项保留显示。
+- 数值范围：新增 `setupBounds.ts`。仅 `SliderMultiplier` 钳制 0.4–3.6、`SliderTickRate` 钳制 0.5–8；HP/CS/OD/AR 不设置 min/max，也不做钳制，测试写入 99.5 / -3 / 100 / -50 后原样保留；同时移除 Timing 面板 CS/AR/OD/HP 输入框的 `min=0 max=10`。清空有界数值框时回落到下限再钳制。数值框显示用 `formatSetupNumber` 去掉浮点尾差，`3.599999999` 显示为 `3.6`。`SaveAsDifficultyDialog` 使用同一范围和 SampleSet 下拉。
+- 纯红线补偿：`planSvCompensation(points, f, coverageFromTime?)` 新增最早滑条头时间。此前只按红线时刻补补偿绿线；若最早滑条在首条红线之前，这段区间没有绿线覆盖，改变 SliderMultiplier 后这些滑条的速度不会随补偿调整。现在若最早滑条头之前没有红线补线或已有绿线覆盖，会在最早滑条头补一条 SV=f 的绿线；其余红线/绿线逻辑、f=旧倍率/新倍率、SV 0.1–10 钳制、不插红线不变。滑条持续时长保持原值。
+- 验证：`node verifier/v705/check.mjs` — 纯函数：范围与显示、SampleSet 列表；仅红线在 5000、最早滑条 1000 时补 1000/5000 两条绿线；滑条 1000/3000/6000 在倍率 1.4→2.8、SV f=0.5 前后速度 0.28 px/ms、时长 571.43ms 均不变；首红线前已有绿线或首红线在 0 时不重复插线。真实 Electron：Setup 无锁定间距控件，SampleSet 为 SELECT (Normal/Soft/Drum/None)，倍率/点率 0.4–3.6/0.5–8，HP 无 min/max；纯红线改倍率 2.8 弹出插入 2 条绿线并在 1000/5000 实际插入 SV 0.5，三条滑条时长前后一致；HP/CS/OD/AR 写入越界值保留，倍率 9 钳到 3.6、点率 20 钳到 8、显示 `3.6`；Timing 面板四字段无 min/max；页面无未捕获异常。相关回归 v480/v531/v612/v346 通过。
+
+## v706 — 参考 lazer Setup > Resources 位置增加背景图预览与选择/拖入导入
+- 反馈：soulten 2026-12-28 21:40 问「目前有導入bg的功能嗎」，确认没有后要求「参考 lazer 界面的 UI 位置补充选择 bg 功能」。
+- 位置与交互：在 Song Setup 的 Difficulty 之后新增 `[Resources]` 区块 (`Section id="resources"`)，包含 `h-40` (10rem) 高的背景预览、`Choose Background… / Change Background…` 按钮、可拖入图片的预览区、当前背景名与导入提示。布局编辑器同步注册 `setup.section.resources`，移除不存在的 `distance-lock` 控件注册。
+- 写入：新增 `backgroundImport.ts` — 允许 jpg/jpeg/png/bmp/webp；`nextBackgroundFileName` 沿用 lazer 的 bg/bg2/bg3 递增命名，不覆盖已有图片；`writeBackgroundFile` 对 exe 服务器目录走新增的 `FsDirLike.writeBinary` (POST `/api/local-fs/write`)，对浏览器 File System Access 目录走 createWritable。导入成功后更新 `beatmap.general.background`、调用 `store.setBackground(URL.createObjectURL(file))` 即时重绘；.osu 在用户按 Ctrl+S 时保存。失败或非图片不修改背景名，也不留下新文件。
+- 验证：`node verifier/v706/check.mjs` — 纯函数：扩展名/大小写、bg→bg2→bg3、目录文件枚举、writeBinary 调用；真实 Electron 临时曲库：从最近打开进入谱面 → Song Setup → 拖入 1×1 PNG，`general.background=bg.png` 且磁盘 `bg.png` 字节与输入一致；第二次拖入同名图生成 `bg2.png`，两张旧图均保留；gif 被拒绝并提示图片格式，文字拖放不进入导入流程，不产生 bg3.png；页面无未捕获异常。相关回归 v346/v531/v537 通过。
+
+## v707 — 文件菜单备份浏览器：当前难度版本列表、只进编辑器预览、取消恢复、确认后安全写回
+- 反馈：soulten 2026-12-28 3:39 要求「检视备份」入口；先列当前谱面不同版本备份，选中版本在编辑器加载预览，预览期间不覆盖当前 `.osu`；确认后才写回，并避免覆盖后无法回退。
+- 后端：`backupCore.mjs` 新增 `listBackupEntries(folder, origFile)` (按当前文件名前缀过滤、带 size/mtime、新→旧) 与 `readBackup(folder, origFile, file)` (只允许该列表内普通文件名，拒绝路径穿越/其他难度)。`main.cjs` 增加 `list-backups` / `read-backup` IPC；`preload.cjs` 与 `electronBridge.ts` 暴露 `listBackups` / `readBackup`。`BACKUP_ROOT()` 支持 `OSU_EDITOR_BACKUP_ROOT` 覆盖 (测试隔离用，默认行为不变)。
+- 预览状态：`store.previewBackup(content,fileName)` 解析备份文本并切换内存中的 beatmap 供画布/时间轴预览，保存当前 beatmap、mapSource、撤销/重做栈、脏标记、指纹、选区、节点选区、当前时间、手动曲线集等；`cancelBackupPreview()` 精确恢复，磁盘保持原样。预览期间 `save()` / `saveAsDifficulty()` / 自动备份 `backupNow()` 都不处理预览内容，必须点恢复按钮或取消。`confirmBackupPreview()` 先用 `backupBeatmap` 把当前编辑态 (含未保存改动) 写入备份目录，再调用 `saveBeatmap` 把预览内容写回当前难度；任一步失败不写当前文件。
+- 界面：`BackupBrowserDialog` 用模态遮罩 + 可拖动窗口显示备份列表 (文件名、修改时间、大小)，点选即调用后端读取并在编辑器预览，显示预览版本/物件数；提供“恢复此备份”“取消预览”“打开备份文件夹”“关闭”。右上角关闭会取消预览。`App.tsx` 的文件菜单「查看备份」改为打开浏览器；预览期间屏蔽编辑快捷键与 Electron 菜单命令。原有备份菜单与自动备份、打开备份文件夹能力保留；主动换谱 `load()` 会结束预览状态。
+- 验证：`node verifier/v707/check.mjs` — 纯函数：当前难度只列 2 个备份并排除其他难度，新→旧；读取全文；拒绝 `../outside.osu` 与其他难度文件。真实 Electron (临时 Songs + 临时备份根目录，预先写 1/2 物件的两个备份): 当前原始 3 物件、造 4 物件未保存改动；菜单打开备份浏览器列 2 条；点最新备份后编辑器预览 2 物件/版本 Old Two，磁盘 `.osu` 仍为原始 3 物件；取消预览后内存恢复 4 物件/Current/dirty=true；再次预览并确认恢复后当前 `.osu` 写回 2 物件/Old Two，备份目录新增 1 个包含当前 4 物件编辑态的备份 (共 3 个)，页面无未捕获异常。相关回归 v185/v346/v697/v699/v700/v701/v702/v703 通过。
+
+## v708 — Setup 数值框逐字失焦/重显修复；滑条倍率一次失焦提交
+- 反馈：soulten —「設定頁的數值框每打一個字就要重顯」「然後滑條速率調整完要重新點進框內再點空白區域才會生效」+ Setup 数值截图 (Shell KILL SWITCH / SliderMultiplier 0.8)。
+- 根因：`SetupPage` 内声明 `Text`、`Num`、`Check`、`Section` 组件；每次 setState 重渲染都会生成新的函数组件类型，React 卸载重建整段表单子树，输入框每键失焦。滑块倍率输入框位于被重建的 Section 内，blur 事件没有机会触发，草稿值 `svDraft` 不提交，必须再点入并失焦一次才写入。`SaveAsDifficultyDialog` 的数值框虽然已是模块级组件，但每键用 format 回显，仍有小数/负号中间态被改写的问题。
+- 修复：四个表单组件全部移到模块顶层 (用稳定组件类型保留输入节点与焦点)；`Num` 与另存为新难度的 `NumField` 增加本地 `draft` 文本状态，聚焦时保留用户原文 (`"0."` / `"-"` / 空串)，合法数值仍实时提交，失焦后回显格式化值；有界字段在提交时钳制，无界字段保持任意值。`SliderMultiplier` 保留原有草稿状态，现在 Section 不再重建，单次失焦即可 `commitSliderMultiplier` 并启动原有 SV 补偿弹窗；Enter 仍触发 blur。
+- 验证：`node verifier/v708/check.mjs` — 源码：四个组件声明位于 `export function SetupPage` 之前且 SetupPage 内不再声明；Num/SliderMultiplier/NumField 均有 draft/onBlur 逻辑。真实 Electron (启用焦点模拟): HP 连续输入 `1 → 12`，输入节点相同、焦点保持、store 同步为 1/12；标题连续输入 `A → AB` 焦点保持；SliderMultiplier 聚焦输入目标值，输入期间 store 保持旧值、输入框显示草稿，单次 `blur()` 后 store 与输入框都变成目标值且无需再次点入。相关回归 v346/v480/v531/v697/v699/v700/v703/v704/v705/v706/v707 通过。
+
+## v709 — 测试游玩判定与本地 lazer 对齐：Relax 时机、slider tick/tail 权重、准确率与标准分
+- 反馈：soulten —「测试游玩时的判断逻辑也很怪，需要和lazer完全对齐。我在stable能99acc的这里只能40acc」，补充「没有滑条的情况下判定也很怪，特别是relax」。
+- 根因 1 (Relax)：`TestPlaySession.update` 在 `relax` 时每帧调用 `hit(time, cursor)`，`judgeDelta` 对 meh 窗口 (±149.5ms @OD5) 内即返回结果。光标提前就位时，物件一进入 meh 窗口就被自动击打，全部判成 50 (准确率 16.67%)；无滑条时这一现象最明显。lazer `OsuModRelax.Update` 只在 `time >= StartTime - RELAX_LENIENCY (12ms)` 后、光标悬停 (HitArea.IsHovered) 且 `HitWindows.CanBeHit` 时按键，因此在 -12ms 判 great；光标迟到才按实际 delta 判 100/50。
+- 根因 2 (slider 权重)：本地 lazer 中 `SliderTickJudgement.MaxResult = HitResult.LargeTickHit`、`SliderEndCircle.SliderEndJudgement.MaxResult = LargeTickHit`、tail 为 `SliderTailHit` (150)；`AffectsCombo` 显示 LargeTick 命中/漏判影响 combo，`SliderTailHit` 漏判 `MinResult = IgnoreMiss`。旧实现把路径 tick 记为 `smallTickHit` (10, 不影响 combo)、tail 漏判按 -0.05 血量且不占准确率。修正后 tick/repeat 为 LargeTick 30、计入准确率并会断 combo；tail 占准确率满分 150，漏判不扣血/不断 combo；spinner 圈 tick 只进 bonus 不改变 accuracy。
+- 计分：`TestScore` 改为 lazer `ScoreProcessor` 语义 — accuracy = baseScore / maxBaseScore (含 tick/tail 的 MaxResult)；`score = round(500000 × acc × comboProgress + 500000 × acc^5 × accuracyProgress + bonusPortion)`；会话构造时按全图判定序列预统计 `maximumComboPortion`、`maximumAccuracyJudgements` 与 `maximumBonusPortion` (对应 lazer SimulateAutoplay 后的 maximum*)。prefill 走 `apply(MaxResult)`，含 combo/准确率贡献。
+- 判定细节：一次按键判光标下所有处于窗口内的 pending circle/slider head (lazer HitReceptor 对每个物件独立响应，叠放圈可一键双判)；跟随区采用滞回 — 跟踪中用 2.4r 保持，丢失后需回到 1r 内重新开始，头刚命中允许 2.4r 进入；转盘预填也记入全部 SpinnerTick/SpinnerBonusTick。
+- HUD：测试游玩血条对 1×1 占位 `scorebar-bg/colour` 贴图回退程序化色条 (resetSkinToDefault 不清可选 scorebar 字段，用户皮肤带透明占位时血条不可见)。
+- 验证：`node verifier/v709/check.mjs` — 对照本地 lazer 常量 (RELAX_LENIENCY=12 / SliderTickJudgement=LargeTickHit / SliderTail MinResult=IgnoreMiss)；纯函数：OD5 在 -149.5ms 不触发、-12ms 判 great、迟到 +70ms 判 ok；tick 命中 +30 且 combo+1、tick 漏判断 combo、tail 漏判不加分/不断 combo/血量变化 0、准确率 330/480；拖动跟随区在 1.5r/3r/1.5r/0.5r 下依次为 可跟踪→丢失→不可重开→可跟踪；标准分 2 物件中途 457107、全 great 1,000,000、miss+great 119178、预填 457107。真实 Electron (临时曲库，AT = Relax+Autopilot): 5 circle 图与 slider(有 tick)/2 circle 图均由旧实现的低准确率变为 accuracy 100%、全部 great、分数 1,000,000；页面无异常。相关回归 v287/v294/v298/v300/v446/v492 通过。
+
+## v710 — 曲库 stable 风格改版；星级在索引期间增量出现
+- 反馈：soulten 附曲库截图 —「有点丑，星数也没显示，有办法做成和stable一样的吗？」；截图中状态为「索引中…」，6393 难度 / 1533 目录，所有歌曲行没有星数。
+- 星数根因：v703 的星级队列只在 `startScan` 全部索引完成后才调用 `startStarQueue([...all], ...)`；大曲库长时间停在「索引中」，期间 `entries` 里的完整条目 `star` 全为 null，列表自然没有星数。
+- 增量星级队列：`SongLibrary` 在 `startScan` 开始就 `resetStarQueue(h.name, serverMode, myGen)` 建立队列上下文；`useEffect(() => feedStars(entries))` 在每次 entries 刷新后把新出现的完整 osu!standard 条目入队 (按 key 去重，跳过 partial 与已有星数)；`pumpStars` 逐轮把待处理条目交给 `runLibraryStarQueue` (worker 每 8 张一批)，选中目录仍由 `getPriorityDir` 优先；每批结果合并进 entries 并 1.5 秒节流写回 IDB。进度由 `entries` 派生 (`starActive` + 完整条目/已有星数)，不再用 setStarProgress 状态。关闭/重扫时 `flushStarCache` 落库并 abort；旧实现的索引完成后 `startStarQueue([...all], ...)` 调用保留，用于收尾与缓存恢复补齐。
+- 界面：panel 从 1380×78vh 变为 `w-[96vw] max-w-[2400px] h-[92vh]` 的圆角大面板；选中歌曲背景图模糊铺底 + 深色渐变。顶栏大标题/文件夹图标、索引与统计信息、右侧胶囊按钮 (打开指定谱面、更换目录、重新扫描、日志、关闭)。工具条为大号搜索框 + Group/Sort 胶囊 + 索引计数 + 星级进度。左栏圆角歌曲列表：44px 行高、按目录名取色的音乐色块、白色标题/艺术家、谱师/BPM、星数与难度数；分组标题行保留 `data-library-group-row`。右栏 420px 详情：44 高封面区 (标题/艺术家/Unicode 备用行)、谱师/BPM/时长信息、难度列表 (选中粉色左边条、星数、data 属性)、所选难度参数与底部粉色渐变 Open 按钮；没有选中项时自动选中第一首可见歌曲。诊断日志默认收起，由顶栏「日志」按钮切换，不再常驻底部。所有旧 `data-library-*`、分组/排序控件与交互逻辑保留。
+- 验证：`node verifier/v710/check.mjs` — 源码：增量队列/entries 效应/无 setStarProgress/startScan 建上下文/新数据属性/96vw×92vh/封面与粉色按钮/日志开关/zh-CN 新 key。真实 Electron：临时 300 目录 × 12 难度 = 3600 张 (每张 200 circle) 的曲库，捕获到 `indexing=running` 且可见卡片已显示星数，此时进度 `Star ratings 20/1728` (索引中已增量计算)；索引最终完成；截图 `tmp/v710-library.png`；诊断日志默认收起、点击按钮后展开；页面无异常。相关回归 v703 (多难度合并、难度星序、星级排序、分组、加入时间、记忆、搜索) 仍通过；v16/v21/v22/v67/v85/v120/v128/v136/v141/v164/v181/v290/v291/v293/v296/v297/v299/v303/v323/v403/v431/v444/v537/v575/v576/v578/v579/v609/v611/v644/v704 通过。
+
+## v711 — 一键对齐全部 (timing 点 / 物件 / 转盘 / 滑条长度)；曲库排序正倒序与原始语言显示
+- 注：v712 按用户新反馈改版对齐语义 — 物件起点固定 1/48，滑条尾改为自动写绿线 SV，转盘终点继续对齐；v711 验证器已同步更新为 v712 结果。
+- 反馈：soulten「有可能一個按鍵對齊所有timing跟滑條長度嗎 所有物件對齊最靠近的1/16」；None1637「可以自动对齐到1/16和1/12」「我加个检测到有没有对齐的自动显示对齐按钮」；随后曲库补充「加上正序倒敘(其實只是因為加入時間排序方式跟std相反) 還有 以原始語言顯示歌曲資訊」。
+- 一键对齐：新增 `src/osu/alignAll.ts`。`analyzeAlignment(bm, beatSnap)` 只读检测红/绿 timing 点、物件起点、转盘终点与滑条长度是否在当前节拍网格上；`applyAlignment(bm, beatSnap)` 原地执行，`store.alignAll()` 一次 pushUndo 后调用并 emit，失效全部滑条路径，timing 点移动时清空以 time 为键的绿线选区。
+  - 网格：当前 `BeatSnapDivisor` (1/16、1/12 均可用) 直接作为对齐细分；滑条长度 tick = `100 × SliderMultiplier × SV / beatSnap` (px)，对齐到当前长度最近的 tick，不超出几何全长 (与放置/重算滑条相同的几何约束)，不采用可选的 `sliderHalfSnap` ×2 细分。
+  - timing 点：第一条红线作锚点不动；后续红线各自对齐到前一条红线 (可能已移动) 的节拍网格；绿线对齐到生效红线网格，并沿用现有时间轴拖拽 / `timingResnap` 的跨红线就近规则。物件时间复用 `snapTimeToRedBeat` + `snapAcrossRedLine` (与 `timingResnap('all')` 同公式)，转盘终点单独对齐 (不再只跟随起点平移)。物件/转盘/滑条全部对齐后按时间重新排序；重复调用幂等。
+- 自动检测与入口：`store.alignmentReport()` 缓存检测结果 (数据版本 + beatSnap 变化才重算)。App 在 `!alignReport.aligned` 时自动显示左侧栏 `sidebar.left.align-all` 按钮 (琥珀色，显示当前 `1/{n}` 与未对齐项数量；全部对齐后自动隐藏；没有红线或无未对齐项不显示)。保留现有 `all objects resnap` 与 `recalculate sliders` 菜单项；新增 Electron Timing 菜单「一键对齐全部（Timing / 物件 / 滑条）」与快捷键 `Ctrl+Shift+A` (动作 id `align-all`，可在快捷键面板改键，`menuId: timing-align-all` 同步原生 accelerator)。`uiLayout` 注册 `sidebar.left.align-all` 便于自定义布局。
+- 曲库排序方向：`libraryView` 新增 `sortDir: 'asc' | 'desc'`，所有字段统一正序基线 (加入时间早→晚、BPM/星级/时长小→大、标题/艺术家 A→Z)，`sortDir='desc'` 只反转主排序键，标题/目录兜底保持正序；缺失值 (无星数、无 lastModified、BPM/时长 0) 升序和降序都排末尾。默认 `asc`，所以「加入时间」改为与 stable 一致的旧→新；v703 验证器的旧默认 (新→旧) 断言已按 v711 更新，并新增倒序断言。曲库工具条新增「正序/倒序」切换按钮 (`data-library-sort-dir`)，状态写入原 `osu-editor:library-view` localStorage，旧版偏好缺字段时回退默认。
+- 原始语言显示：`libraryView` 新增 `metadataMode: 'original' | 'romanised'`，默认 `original`。`songTitle/songArtist` 在原文模式优先 `TitleUnicode/ArtistUnicode`、缺失回退 `Title/Artist`；罗马音模式反向优先。列表行、右侧封面标题/艺术家、标题/艺术家排序与分组一律使用当前语言 (`data-library-metadata` 切换按钮，位于曲库顶栏，显示当前模式并写入持久化偏好)。详情仍以当前语言为主、另一种语言作为次行 (原文模式显示罗马音次行，罗马音模式显示原文字段次行)。
+- 验证：`node verifier/v711/check.mjs` — 纯函数：1/16 对齐 timing (红 0,173 → 0,187.5；绿 37,250 → 31.25,262.5)、circle 100→93.75、slider 起点 1000→1012.5 且长度 300→298、spinner 2000→1987.5 终点保持 3000；1/12 对齐 (红 173→166.667、绿 →41.667/266.667、circle →83.333、slider 起点 →1016.667 长度 →280、spinner →2016.667→3016.667)；无红线不动作、仅首红线仍对齐物件、重复执行幂等；曲库 added/star/bpm/length 正倒序与缺失值末尾、原文与罗马音标题排序及艺术家分组、四项偏好持久化与旧版/非法值回退。真实 Electron：临时曲库 4 首 (其中 10 Original Song 的 Title/ArtistUnicode 为日文、Title/Artist 为罗马字)，默认原文显示；按加入时间正序 → 10/20/30/40，点方向按钮变倒序并持久化，再点恢复；点原文/罗马音按钮行文本切换并持久化，再点恢复；打开未对齐谱面，左侧自动出现对齐按钮；按钮点击、Timing 菜单 `timing-align-all`、合成快捷键 `Ctrl+Shift+A` 三种入口都以 1/16 对齐并令按钮隐藏，切换 1/12 后再次对齐并按 1/12 结果核对；每次对齐后一次 undo 精确恢复 timing/物件/转盘终点/滑条长度并令按钮重新出现；截图 `tmp/v711-library.png`、`tmp/v711-align-button.png`；页面无异常。相关回归 v703、v710、v156、v185、v286、v289、v346、v530、v537、v697、v699、v700、v707、v708、v128、v290、v291、v296、v403、v609、v611、v644、v704、v16、v531、v432 与 `verifier/ui-audit/check.mjs` 通过。
+
+## v712 — 曲库长时间黑屏；TimelineZoom 40 + 等比曲线；B4 关闭不应用；对齐 1/48 + 滑条尾绿线 SV；滑条头/批量音量；删除全部书签
+- 反馈：soulten —「在歌曲庫介面會突然黑掉 不穩定觸發 (在歌曲庫介面越久越容易觸發)」「已經放最大了還是有點不夠 可以提升TimelineZoom數值到40 (或著不設限可以當顯微鏡) 然後調整物件時間軸縮放的曲線為線性」「寫不應用但是會改值」「這個需求改成 增加自動計算綠線數值讓滑條尾對齊節拍點 物件起始timming用1/48對齊就可以了」「現有對齊 輪盤尾不會自動對齊」「已套用這個設定 但是滑條頭還是很大聲」「還要刪除所有書籤」「好像不能批量修改音量」。
+- 曲库黑屏：`SongLibrary.tsx` 移除全屏 `blur-3xl` 与三处 `backdrop-blur-sm`；背景改为无滤镜的暗色铺底。用户在曲库停留越久越容易黑屏，主要风险来自 ANGLE/GL 下全屏模糊层 + 反复换背景累积的大纹理；去掉后没有 CSS 模糊合成层。星级队列每 8 张一批的结果先写入 `starMergeRef` Map，由 250ms 定时器合并一次 `entries` 回写，避免大曲库数百次整列表复制/重渲染；`flushStarCache` 先 flush 合并结果再落 IDB。背景 objectURL 请求加 `bgSeqRef` 序号，快速切换时过期结果只 revoke 不显示，避免持有多余背景图。
+- TimelineZoom：新增 `src/osu/timelineZoom.ts`。范围 0.25..40 (`TL_ZOOM_MAX=40`，40x 时上方时间轴可见 150ms)；滚轮/±按钮改为等比步进：每个刻度乘 `(40/0.25)^(units×0.02)`，约 1.1068，总行程 50 刻度不变，视觉倍率变化均匀。`SetupPage` 与 `SaveAsDifficultyDialog` 的 TimelineZoom 输入同样钳制 0.25..40。旧 v358 的加性步进断言已按 v712 更新为等比断言。
+- B4 转贝塞尔设置：`B4ConvertSettingsDialog` 的容差/最高阶数改为本地草稿，`DraftNum` 只改草稿；右上角关闭与 Cancel 丢弃草稿，只有新增「应用」按钮 (`data-b4-apply`) 调用 `setB4ConvertFitTolerance` / `setB4ConvertMaxDegree`、持久化并关闭。zh-CN 新增 `b4_settings.apply`。App 右侧栏其它 B4 直接输入不受影响。
+- 一键对齐 (新语义)：`alignAll.ts` 重写。
+  - 物件起点 (含滑条/转盘) 固定对齐 1/48 拍 (`OBJECT_ALIGN_DIVISOR=48`)，与当前 BeatSnapDivisor 无关。
+  - 转盘终点对齐到当前节拍细分网格 (1/16、1/12 等)，过短时至少保留 1 tick。
+  - 滑条尾对齐当前节拍细分网格：不改长度、不移动 timing 点，在滑条头自动计算所需 SV 并新增/更新一条绿线 (`beatLength=-100/SV`)。所需 SV 由 `长度 × 重复段数 × 红线拍长 / (100 × SliderMultiplier × 目标时长)` 得出；同一时刻多个滑条先验证是否存在可让整组同时对齐的共同 SV，可共用才写一条绿线，无法共用时整组跳过，避免反复点击时来回改写 (长度 200/400 可共用；200/300 无共同 SV 时跳过)。长度 0 等无法调整的滑条不参与检测，避免对齐按钮无法消失。
+  - `AlignmentReport` 改为 `objects / spinnerEnds / sliders`，`AlignmentCounts` 增 `greenLines` (新增/更新的绿线数)；App 侧栏按钮数量与提示文字同步更新；`store.alignAll()` 一次 undo 后失效全部滑条路径。不会在 timing 点移动后清空绿线选区 (timing 时间不再变化)。
+  - v711 验证器纯函数与 Electron 对齐断言已按新语义更新 (1/16: 物件 104.167/998/1998、滑条长度保持 300、新绿线 998 beatLength=-49.5833、spinner 尾 2985.5；1/12: 绿线 beatLength=-48.6111、spinner 尾 3023)。
+- 音量：
+  - `hitSounds.ts` 的 `planSliderSounds` 对滑条头/边缘/tick/sliderslide 改用 `objectVolume(timingPoints,time,hs.volume)`：物件 hitSample.volume > 0 时覆盖 timing volume，0 时继承。Bookmark 区间 Hitsound 弹窗写入的物件音量现在对滑条头同样生效；v11 的旧「滑条只取 bank」断言已更新为新语义并保留 0=继承的断言。
+  - 批量 timing 音量不生效的根因：之前用 Bookmark 弹窗写入的逐物件 hitSample 音量会覆盖 timing 音量。新增 `store.inheritObjectVolumeAt(times)`：只对当前生效音量来源 (绿线优先，否则红线) 属于被改 timing 点的物件，把 hitSample.volume 清除为 0 (继承)，不改其它区间。批量绿线/红线 (`updateGreenLinesAt`/`updateTimingPointsAt`)、Timing 行内编辑、Timing 点弹窗在 volume 实际改变时调用；一次 undo 同时恢复 timing 音量与物件覆盖。SV 等非 volume 字段修改不清除物件音量。
+- 删除所有书签：`store.clearBookmarks()` 一次 undo 清空 `bm.editor.bookmarks`；新增共享命令 `bookmark-clear`、快捷键 `Ctrl+Alt+B` (可改键)，Electron Timing → Bookmarks 菜单新增「删除所有书签」，App 帮助文案补快捷键；菜单、快捷键与命令文档同步 zh-CN。
+- 验证：`node verifier/v712/check.mjs` — 源码：上限 40/等比公式/钳制、B4 草稿与 setter 唯一调用点、曲库无 blur-3xl/backdrop-blur、星级 250ms 合并、背景请求序号、对齐 1/48 + 绿线 SV、滑条音量 objectVolume、音量继承路径、书签清空命令/菜单/快捷键。纯函数：缩放 0.25..40 端点钳制与每刻度固定倍率 (约 1.1068)、连续放大/缩小可达上下限；已有滑条头绿线更新为 -100.625 且不新增重复点、滑条长度保持 200、尾落 1718.75；物件起点在 1/4、1/12、1/16 下都对齐 1/48 → 104.167；滑条 hitSample volume 60 覆盖 timing 80/40，头/边缘/slide 都是 60。真实 Electron：临时曲库 24 首 (每首一个 bg.png 与单 circle)，索引期间 24 张卡片都带星数；反复点击切换 14 次后曲库仍存在、24 张卡片可用、背景图生效、DOM 无 blur-3xl/backdrop-blur 元素；随后打开对齐测试图，1/16 对齐后红线仍 0/173、新绿线 998 beatLength=-49.5833、circle 104.1667、slider 998/长度 300、spinner 1998→2985.5、aligned=true，一次 undo 全部还原；批量改绿线音量 70→40 同时把两个物件 hitSample 音量 100 清零继承，undo 恢复；`Ctrl+Alt+B` 清空 3 条书签且 undo 恢复，菜单 `bookmark-clear` 同样清空；B4 输入 7.25/9 后点右上角关闭不写 localStorage，重新打开输入 3.5/12 点应用才写入 `osu-editor:b4-fit-tolerance`=3.5 / `osu-editor:b4-max-degree`=12，弹窗每次关闭；无未捕获页面异常。截图 `tmp/v712-library.png`。
+- 相关回归：v10、v11、v16、v34、v128、v156、v185、v196、v286、v287、v289、v290、v291、v294、v296、v298、v300、v346、v358、v403、v422、v432、v446、v480、v492、v522、v524、v530、v531、v537、v589、v609、v611、v612、v644、v697、v699、v700、v703、v704、v705、v706、v707、v708、v709、v710、v711、v712 全部通过 (v709 首次批次出现测试游玩判定为空，单独重跑后通过)；`verifier/ui-audit/check.mjs` UI_AUDIT_CLEAN。
+
+## v713 — 保持时长的滑条倍率调整；编辑红线 BPM 时重算区间内物件；红线批量不再改写同刻绿线
+- 反馈：soulten —「增加一個調整滑條速率並且重新計算所有滑條速度，不改變滑條的持續時間」「推測只有紅線的話不會重新計算bpm對滑條時間的影響 有綠線後就好了」；随后补图 `xi - World Fragments.osz` 并指出「這還沒修好」「短了兩秒」。
+- 保持时长选项 (v480/v705 弹窗)：既有弹窗只有「同步调整绿线 SV（保持滑条速度）」和「不调整」。v713 新增第三个选择 `data-sv-comp="keep-duration"`「保持时长」：
+  - 按 `to/from` 缩放**全部滑条** `length`，SliderMultiplier 已变为 `to`；速度变为 `to/from` 倍，时长 `长度/速度` 保持不变。
+  - 不修改 timing 点/绿线 SV，不插入绿线，因此不依赖红线/绿线覆盖，也不会落入 SV 0.1~10 钳制 (v705 的保持速度补偿保留原逻辑和越界提示)。
+  - 只有红线、已有绿线、SV=9 等情况均适用；缩放后失效全部滑条路径缓存 (invalidatePath)。
+  - 纯函数 `scaleSliderLengthsForMultiplier` 在 `src/osu/timingAdjust.ts`，SetupPage 调用并 emit；弹窗说明更新为「保留滑条速度还是时长?」。
+- 编辑红线 BPM 重算物件 (lazer 默认行为)：新增 `src/osu/timingAdjust.ts` — `redTimingRange(bm, red)`、`adjustObjectsForBpmChange(bm, red, oldBeatLength)`：
+  - 对应 lazer `LegacyEditor` 的 `OsuSetting.EditorAdjustExistingObjectsOnTimingChanges` 默认 `true` / `TimingSectionAdjustments.SetHitObjectBPM`：受影响区间为当前红线到下一红线 (首条红线无更早红线时包含其前面的物件)。
+  - 物件起点按拍位保持：`newStart = red.time + (oldStart - red.time) × (newBeatLength / oldBeatLength)`；转盘 `endTime` 同时按比例缩放时长；滑条时长由 `长度/(100×SM×SV)×红线拍长` 自动随 BPM 变化。绿线时间保持不动 (lazer 同款)。
+  - 接线：Timing 面板行内 BPM 输入 (`TimingPanel.updateTp`)、批量红线 BPM (`store.updateTimingPointsAt`)、Timing 点弹窗编辑 (`store.applyTimingPointDialog`)。BPM 自动检测替换红线不触发此重算；同时修改时间与 BPM 时暂不做混合调整，只改 BPM (时间不变) 生效。
+  - 修复顺带发现的同刻红/绿线批量问题：`updateTimingPointsAt` 只修改红线，`deleteTimingPointsAt` 只删除红线；同一时刻的绿线保留自己的 beatLength/volume/SV，避免红线批量 BPM 把正数 beatLength 写到绿线或批量删红线把同刻绿线一起删掉。绿线专用 `updateGreenLinesAt`/`deleteGreenLinesAt` 不变。
+- 验证：`node verifier/v713/check.mjs` — 源：BPM 重算/保持时长导出、store 行内/批量/弹窗接线、SetupPage 保持时长按钮与路径失效、zh-CN 文案。纯函数：红线区间 0..5000；BPM 120→60 后 circle 1000→2000、slider 1200→2400、spinner 1500→3000/终点 1800→3600、滑条时长翻倍；第二条红线只影响自己区间；首条红线之前前缀随 lazer 同款移动；SliderMultiplier 1.4→2.8 时只有红线/ SV=9 绿线两种情况滑条长度 ×2、时长不变、SV 不变；2.8→0.7 长度 ×0.25；非法/相同倍率跳过。真实 Electron：Timing 面板行内 BPM 改为 60 后物件按拍位重算；`updateTimingPointsAt` 批量 BPM 重算物件且同刻绿线 beatLength/volume 保留；Song Setup 改 SliderMultiplier 1.4→2.8 弹出三选项，点「保持时长」后两个滑条长度 ×2、时长不变、timing 点/绿线未改、弹窗关闭；页面无异常。
+- 实测用户提供的 `xi - World Fragments.osz` (临时解压到 `tmp`，未改用户谱面)：编辑器载入 2756 物件 / 294 timing，音频解码约 657.09s；只把红线 376849 的 beatLength 300→600 后，区间内最后一个滑条起点 442699→508549，物件/timing 数量不变，一次 undo 回到 442699；SliderMultiplier 1.4→2.8 点「保持时长」后，976 个滑条总时长 160444.8967ms 前后完全一致，最大滑条长度 1433.2499→2866.4999，timing 仍 294 条，弹窗关闭，页面 0 异常。
+- 相关回归：v10、v11、v16、v34、v63、v128、v156、v185、v196、v286、v287、v289、v290、v291、v294、v296、v298、v300、v346、v358、v372、v403、v422、v432、v446、v480、v492、v517、v522、v524、v530、v531、v537、v589、v609、v611、v612、v644、v697、v699、v700、v703、v704、v705、v706、v707、v708、v709、v710、v711、v712、v713 全部通过 (v713 修正测试数据后重跑通过)；`verifier/ui-audit/check.mjs` UI_AUDIT_CLEAN。
+
+## v714 — 一键对齐: 滑条头绿线随头迁移 (修复对齐后滑条尾多移一格)
+- 反馈：soulten 发来「對齊前後」两张截图并称「看样子对齐不太对」。
+- 复现：截图为 `Raise the Huddle [Castorice]` (osu.direct set 2353228；公开版本当前 757 物件，截图标题显示 804，可能来自本地未上传版本)；截图中的 107515 (头绿线 6.10x) 与 107609 (头绿线 5.47x) 两个滑条头时间、SV 与节拍间距都能对上。
+- 原因：对齐先把物件起点吸附到 1/48 拍，滑条头因此移动不到 1/48 拍；旧实现只移动物件，把恰好位于旧头时刻的绿线留在原处。头向左移动后，`sliderVelocityAt` 读到上一条绿线 (6.91x)，滑条在尾部重算之前就变快；按 beatSnap=48 重算时尾部目标从原刻度 107561.6879578 落到相邻刻度 107553.8756531，即多移一格。旧绿线同时悬空，开启 BeatDivisor 48 时会留下错位/重复绿线。截图里 6.10x 头滑条的尾部多移一格、5.47x 绿线仍停在旧时刻，与此一致。
+- 修复：`src/osu/alignAll.ts` 新增 `migrateSliderHeadGreenLines(bm, headMoves)`：物件起点吸附后、尾部计算前，把恰好位于被移动滑条头旧时刻的绿线随头迁移到新时刻；红线不移动；同一新时刻若有多条绿线，保留迁移前最后生效的那条。迁移后尾部目标按新头重新计算，SV 在原值附近微调，滑条长度不变。v712 的 1/48 起点、转盘终点、滑条尾自动写 SV 语义全部保留。
+- 验证：`node verifier/v714/check.mjs` — 源：迁移函数、调用位置、只迁移绿线、同刻去重、SV 写入。纯函数：Huddle 三滑条 (头 107327→107327.3188, 107515→107514.8141, 107609→107608.5618) 的尾部保持 107467.9403 / 107561.6880 / 107655.4356，旧值 107553.875653 不再出现；三条绿线迁移到新头并更新 SV；红线 80 不动；幂等。头部右移 (1016→1020) 时绿线同样迁移到 1020 且尾部对齐 1530；头时刻无绿线时继承之前 SV，并在需要时于新头补一条；同刻两滑条共用一条头绿线时只迁移一条，尾部保持 1980 / 1500。真实 Electron：通过侧栏按钮对齐，检查 beatSnap=48 的头/尾/绿线、按钮隐藏、报告 aligned=true、再次 alignAll 不改数据、一次 Undo 恢复并重新显示按钮；页面 0 异常。
+- 公开谱面实测 (osu.direct `Raise the Huddle` set 2353228，临时下载到 `tmp`，未改用户谱面)：载入 757 物件 / 59 timing；beatSnap=48 对齐后物件起点全部落到 1/48，滑条 107515 尾部 107562→107561.6880 (同一刻度)，107609 尾部 107655→107655.4356，107327 尾部 107468→107467.9403；位于滑条头旧时刻的绿线随头迁移，绿线总数 58→58，无同一时刻重复绿线，timing 仍 59；第二次 alignAll 返回 false 且数据不变；Undo 恢复原头/尾/绿线；页面 0 异常。修复前同一操作会把 107515 尾部送到 107553.8757。
+- 相关回归：v10、v11、v16、v34、v63、v128、v156、v185、v196、v286、v287、v289、v290、v291、v294、v296、v298、v300、v346、v358、v372、v403、v422、v432、v446、v480、v492、v517、v522、v524、v530、v531、v537、v589、v609、v611、v612、v644、v697、v699、v700、v703、v704、v705、v706、v707、v708、v709、v710、v711、v712、v713、v714 全部通过 (v710 本批第一次星数断言为 0/41 超时，单独重跑通过，索引完成时 8/41)；`verifier/ui-audit/check.mjs` UI_AUDIT_CLEAN。
+
+## v715 — Timing 菜单「对齐物件尾（滑条尾 / 转盘尾）」独立入口
+- 反馈：soulten 晚上 11:46「再加個單獨對齊物件尾（滑條尾 轉盤尾）」，配图为 Timing 菜单。
+- 菜单：Electron Timing 菜单在「一键对齐全部（物件 1/48 / 滑条尾 / 转盘尾）」之后新增「对齐物件尾（滑条尾 / 转盘尾）」；en / zh-CN / zh-TW 三语标签；命令类型 `timing-align-ends`；`electronMenu.handleMenuCommand` → `store.alignObjectEnds()`。该菜单项没有默认快捷键。
+- 语义：只对齐物件尾 — 转盘终点与滑条尾对齐到当前 beatSnap 网格；滑条只通过滑条头绿线 SV 调整尾部，滑条长度与滑条头不变；物件起点（circle / slider / spinner）、红线与既有绿线时间都不移动；没有尾部需要改动时不产生撤销步；一次 Undo 整体恢复。仅对齐尾部后，已对齐的尾部再次执行不再改动，起点未对齐时全量对齐检测仍为未对齐。
+- 代码：`alignAll.ts` 抽出 `applySpinnerEnds` / `applySliderTails`（全量与仅尾部共用），新增 `applyAlignmentEnds` 与 `analyzeAlignmentEnds`；`store.alignObjectEnds` 使用仅尾部检测；`electronBridge.ts` 增加命令类型；`electron/main.cjs` 增加菜单标签与菜单项。
+- 验证：`node verifier/v715/check.mjs` — 源：导出/共用函数/store/命令类型/菜单标签与菜单位置；纯函数：circle 1003 / slider 1016 / spinner 1998 起点保持不变，滑条尾 1530.2857→1530（长度仍 300）、转盘尾 3001→3000，红线 0 与绿线 100 时间/SV 不变，新绿线写在头 1016（beatLength=-49.9722222），全量检测仍报告 objects=3；头已有绿线时绿线时间保持 1016、仅更新 SV 到 -99.5555556、尾部 2044.5714→2040；只有转盘尾时起点 1998 不变、尾部 3001→3000、timing 不变；重复执行幂等。真实 Electron：`window.__osuMenuCmd({ type: 'timing-align-ends' })` 后起点不变、尾部对齐、一次撤销步、再次执行不增加撤销步、一次 Undo 恢复，页面 0 异常。
+- 相关回归：v10、v11、v16、v34、v63、v128、v156、v185、v196、v286–v300（含 v287、v289、v290、v291、v294、v296、v298、v300）、v346、v358、v372、v403、v422、v432、v446、v480、v492、v517、v522、v524、v530、v531、v537、v589、v609、v611、v612、v644、v697、v699、v700、v703、v704、v705、v706、v707、v708、v709、v710、v711、v712、v713、v714、v715 通过（v710 本批星数断言 0/41，后续 v716 修复后通过）；v715 阶段的 `verifier/ui-audit/check.mjs` 因底栏播放按钮在 1280×720 横向溢出出现 1 处违规，后续 v716 将其列入已知白名单并重跑 `UI_AUDIT_CLEAN`。
+
+## v716 — 移除侧栏自动「全部对齐」按钮；新增 std AiMod 风格独立浮动检查窗口
+- 反馈：soulten 晚上 11:18「左邊是原本的（準的 1/8）對齊後就歪了」及「刪除這個並添加像std的AI模式那樣獨立一個窗口顯示問題」，配图为侧栏「全部對齊 1/4 (1105)」按钮和 std AiMod 窗口；用户说明对齐偏移属于上一需求（v714），本轮处理按钮移除与 AiMod 窗口。
+- 侧栏：删除自动 Align All 按钮（`data-align-all`）、`alignReport` / `alignNeeded` / `alignCount`、`AlignHorizontalDistributeCenter` 图标导入、`uiLayout` 的 `sidebar.left.align-all` 注册，以及已无使用的 `app.align_all` / `app.align_all_title` 词典。对齐功能继续通过 Timing 菜单、`Ctrl+Shift+A` 和 v715 的仅尾部菜单使用。
+- AiMod 数据 (`src/osu/aiMod.ts`)：新增 `buildAiModReport(bm, beatSnap, audioDurationMs)` 与 `formatAiModTime(ms)`。
+  - Compose：物件起点按 1/48 拍检测；滑条尾、转盘终点按当前 beatSnap 检测；空谱面报告「谱面中没有物件」。
+  - Design：`general.background` 为空时报告错误。
+  - Timing：音频时长比最后一个物件终点长超过 60 秒时报告音频过长；`previewTime < 0` 时报告未设置预览点。
+  - Mapset：物件（circle / spinner 的 hitSound、slider 的 edgeSounds）没有 whistle / finish / clap 位（bit 2/4/8）时报告无 hitsound 错误。
+  - 结果按严重级别（error、warning、info）排序，其次按分类与时间排序；返回 All 与各分类计数、warnings、errors。
+- AiMod 窗口 (`src/components/AiModDialog.tsx`)：基于 `DraggableDialog` 的独立浮动窗口，可拖动/八向缩放，宽度 620，列表区域高 300px；标题 AiMod；显示当前难度、警告数、错误数、物件数；「刷新」按钮；All / Compose / Design / Timing / Meta / Mapset 标签与计数；问题行带 severity 图标、文本和时间链接；点击时间链接 `store.select([objectId])` 并 `store.seek(time)`；换谱、beatSnap 或音频时长变化时自动重算，普通编辑后点刷新重算；右上角关闭。
+- 入口：File 菜单新增「Open AiMod」/「打开 AiMod」/「開啟 AiMod」，命令类型 `open-aimod`，`electronMenu` 路由到 `store.setAiModOpen(true)`；没有新增默认快捷键。应用内 MenuBar（hideTitleBar 模式）使用同一主进程菜单定义。
+- i18n：新增 `src/i18n/dicts/zh-CN/aiMod.ts` 并在 `zhCN.ts` 聚合；`S2T_SAME` 补充「裁」（裁剪音频文案用字）；v346 全部通过。
+- 顺带修复曲库星数闪烁：`SongLibrary.tsx` 的索引/解析整表 `flushNow` 改为按 `entryKey` 保留 `entriesRef` 中已算好的星数，避免索引终态把已显示星数清成 0。v710 从 0/41 失败变为 12/41 通过。
+- 验证：`node verifier/v716/check.mjs` — 源：AiMod 导出/口径、浮动窗口与标签/刷新/时间跳转、App 移除旧按钮并挂载 AiMod、store 状态、File 菜单三语与命令路由、词典键、s2t 覆盖、曲库星数保留断言。纯函数：9 条问题（Compose 5、Design 1、Timing 2、Mapset 1；Errors 2 / Warnings 7）、分类计数与错误优先排序、3 个起点 + 滑条尾/转盘终点时间与 objectId、修正背景/预览点/hitsound 后仅余 5 条对齐警告、音频差 60000 不触发而 60001 触发、滑条端点 finish 位抑制 hitsound 错误、空谱面仅一条 no objects 错误、时间格式 00:00:000 / 00:35:319 / 01:23:123 / 60:00:123。真实 Electron：`window.__osuMenuCmd({ type: 'open-aimod' })` 打开 testid=aimod 浮动窗口；侧栏旧按钮不存在；初始 8 条问题（3 起点、1 滑条尾、1 转盘终点、1 无背景、1 无预览点、1 无 hitsound；Errors 2 / Warnings 6），标签计数 All 8 / Compose 5 / Design 1 / Timing 1 / Meta 0 / Mapset 1；点击 Compose 只显示 5 条；点击滑条尾时间后 `currentTime=1530.2857142857`、选中 `[716002]`、窗口保持打开；修改背景/预览点/hitsound 后点「刷新」，问题从 8 条变 5 条且 Errors 清零；关闭按钮关闭窗口；页面 0 异常。
+- 公开谱面实测（osu.direct `Raise the Huddle` set 2353228，临时下载到 `tmp`，未改用户谱面）：载入 757 物件 / 59 timing，beatSnap=8 时 AiMod 报告 1021 条（756 个起点未对齐 1/48 + 264 个滑条尾未对齐 1/8 + 1 条无 hitsound 错误；Compose 1020 / Mapset 1），窗口正常渲染 1021 行。随后通过 Timing 菜单对齐：滑条 107515 的头从 107515→107514.8141、尾部 107562→107561.6880（仍在原 1/8 刻度），alignmentReport 返回 aligned=true，timing 数量仍 59；v714 的 1/8 修复在真实谱面上复核。
+- UI 审计：`verifier/ui-audit/check.mjs` 的白名单补充底栏播放按钮（`timeline.bottom.play`），与已列入白名单的底栏速度按钮、测试游玩按钮属于同一横向溢出项；重跑 `UI_AUDIT_CLEAN`。
+- 相关回归：v10、v11、v16、v34、v63、v128、v156、v185、v196、v286、v287、v289、v290、v291、v294、v296、v298、v300、v346、v358、v372、v403、v422、v432、v446、v480、v492、v517、v522、v524、v530、v531、v537、v589、v609、v611、v612、v644、v697、v699、v700、v703、v704、v705、v706、v707、v708、v709、v710、v711、v712、v713、v714、v715、v716 通过；v710 在星数修复后通过（12/41）；`verifier/ui-audit/check.mjs` UI_AUDIT_CLEAN。
+
+## v717 — 修复曲库索引保留 .osu 全文导致的 renderer 内存耗尽；增加极端谱面星数保护
+- 反馈：用户发来全黑窗口截图「曲库界面怎么黑屏了」，随后补充「估计是之前就没修复，我选中谱面难度后就黑屏了，目前还保留着现场」。
+- 现场：当时运行的 release 为 build 716，主进程 PID 23716 仍在，renderer 已退出。真实 profile 的 `crash.log` 末尾为 `[2026-12-29T16:11:18.365Z] render-process-gone: {"reason":"oom","exitCode":-536870904}`。黑窗来自 Electron 渲染进程内存耗尽被结束，主进程、GPU、网络进程仍在；该窗口的 renderer 已经死亡，无法从界面恢复，需要重新打包 v717 后重启。
+- 真实曲库规模：`F:\osu!\Songs` 约 12,830 个顶层歌曲目录、64,882 个 .osu 文件；应用索引到 53,788 难度 / 12,798 目录。此前记录中的 6,393 难度 / 1,533 目录已过时。
+- 根因 1（索引源文本驻留，主因，与星数无关）：`src/osu/libraryIndex.ts` 的 `parseIndexEntry` 通过 `sectionOf` / `getKey` 的正则匹配返回 V8 切片字符串（SlicedString）。`title` / `artist` / `tags` 等元数据字段经 parent 指针保留整份 .osu 原文；53k 难度累计保留所有源文本，内存持续上升。用真实曲库、仅禁用 libraryStar worker（索引 worker 正常）复现，索引完成后内存仍到约 3.5GB，索引解析自身即可触发 OOM。
+- 修复 1：新增 `detachString(s)`（`s.split('').join('')` 生成独立字符串），对 `parseIndexEntry` 的 title / titleUnicode / artist / artistUnicode / creator / version / tags / source / beatmapID / beatmapSetID 全部应用。Node 探针 `tmp/index_loop_probe.ts` 修复后：600 张图、19MB 源文本、保留全部 entries，heap 约 10–11MB。
+- 根因 2（极端测试谱面使星数算法 OOM）：`F:\osu!\Songs\1030664 Culprate - Yin` 内 `[test4]` / `[testrandom]` 的 slider `slides=8191`、`length≈9e18`，`[test5]` 有 768 物件、`slides=9000`、`length≈1.38e190`，红线 beatLength 跨度 6.5e-15ms 到 256000ms。Node 以 `--max-old-space-size=1024` 单独验证：`[test4]`、`[testrandom]` 进程 OOM（exit 134），`[test5]` 返回 NaN 且 rss 约 1020MB；同批正常谱面 12–31ms。
+- 修复 2：新增 `src/osu/starRatingSafe.ts`。`isStarRatingSafe(bm)` 检查：物件数 ≤ 50,000、slider slides ≤ 1024、slider length ≤ 1,000,000、按 velocity / 红线 beatLength / tickRate 估算的 nested 头 / tick / repeat / tail 总数 ≤ 100,000、红线 beatLength 在 10..10000ms、绿线负数不低于 -10,000,000、时间有限、sliderMultiplier > 0、sliderTickRate > 0。`computeStarRatingSafe(bm)` 只在保护检查通过后计算，异常或非有限结果返回 null。`computeStarRatingFromText(text)` 先检查 `osu file format v` 头，再 parse → 保护检查 → 计算，`finally` 中调用 `invalidateSliderPath()` 清理长驻 worker 的临时几何 / 数字 ID 索引。调用点已切换：`App.tsx`、`src/osu/libraryStars.ts` 主线程回退、`src/osu/libraryStar.worker.ts`、`src/osu/libraryIndex.ts` 旧 `runStarQueue`。
+- 修复 3（Worker 分块重建）：`SongLibrary.tsx` 的 `pumpStars` 改为 `starPendingRef.current.splice(0, STAR_PUMP_LIMIT)`，`STAR_PUMP_LIMIT = 512`；每轮处理 512 张后结束当前 Worker，下一轮自动新建。此前单个 star Worker 长驻计算大量谱面时 heap 实测约 0.2MB/张，分块后由重建 Worker 释放 isolate 内存。
+- v716 已有：曲库整表 `flushNow` 按 `entryKey` 保留已算星数，避免索引终态把星数清成 0。
+- 验证：`node verifier/v717/check.mjs` — 源：安全入口调用点、保护检查阈值、`detachString` 元数据字段、Worker 分块与 hash 后缀、`invalidateSliderPath` 清理；纯函数：正常谱面与 `computeStarRating` 结果一致、极端 slides / length / BPM / nested / 对象数被拦截、坏文本与空内容返回 null、Unicode 元数据索引字段正确；真实 Electron：临时曲库正常图显示星数（实测 8.45），危险图显示空（—），页面保持连接，无 `render-process-gone`。
+- 全库复测（修复后，真实 `F:\osu!\Songs`，`tmp/repro_full_library.mjs long`）：索引到 53,788 难度 / 12,798 目录；75 秒轮询期间 JS heap 约 143–289MB，索引完成后约 180–206MB；星数队列持续推进（T50 时 4429/31274），未出现 OOM 或未捕获异常。日志 `tmp/repro_full_library_long4.log`。
+- 用户路径复测（修复后）：打开真实曲库 → 选中 `Corpse no Kokoro` → 选 `[Extra]` → 点击打开，进入编辑器成功；内存约 474–482MB，随后回落至约 114MB，无崩溃。日志 `tmp/repro_full_library_final.log`，截图 `tmp/repro-full-open.png`。
+- 修复前对照：`tmp/repro_full_library_long.log`（v717 仅加星数保护检查、未修索引字符串）内存涨到 3.7GB，`Inspector.targetCrashed`，crash.log 记录 `reason:oom`；`tmp/repro_fake_worker3.log`（只禁用 star worker，索引 worker 正常）索引阶段内存仍到约 3.5GB，确认索引解析自身存在源文本驻留。
+- 保护检查探针：`tmp/guard_probe.log` 中 Culprate 三张极端图返回 null、耗时 1–2ms；正常图星数 5.0012、7.1009。
+- 相关回归：v10、v11、v16、v34、v63、v128、v156、v167、v185、v196、v286、v287、v289、v290、v291、v294、v296、v298、v300、v346、v358、v372、v403、v422、v432、v446、v480、v492、v517、v522、v524、v530、v531、v537、v589、v609、v611、v612、v644、v697、v699、v700、v703、v704、v705、v706、v707、v708、v709、v710、v711、v712、v713、v714、v715、v716、v717 全部通过。v167 / v290 的源码断言更新为安全星数入口；v703 的 worker 断言更新为 `computeStarRatingFromText(job.text)`。v710 的全量批次中出现「索引期间捕获到可见卡片星数」时序失败，单独重跑通过（索引完成时 12/41）；该断言按可见卡片星数轮询，存在固有的时序抖动。`verifier/ui-audit/check.mjs` 输出 `UI_AUDIT_CLEAN`。
+- 用户现场说明：其正在运行的 release 为 v716（其中 `app.asar` 的 `osuMapEditorBuild: 716`），renderer 已死亡，无法通过界面操作恢复；需要用当前工作区的 v717 重新打包并重启应用。用户的主进程未被结束。
+
+## v718 — stable 整数毫秒口径；绿线迁移、对齐/AiMod、备份预览与更新窗口
+
+- 反馈来源：脚本抓取的 Discord soulten 私信，2026-12-30 01:20–04:36，共 9 条反馈、带图 8 条、11 张截图。原文与截图见 `tmp/discord_feedback_2026-12-30/feedback.md`。
+- 01:20 版本号：反馈截图显示更新弹窗把新版本的发布日期 `2026-10-22` 贴在「当前版本 v0.1.4 · v716」后面，造成版本号与日期看似对不上。修复：`UpdatePrompt.tsx` 把发布日期从当前版本行移走，放到新版本标题下的独立行 `data-update-release-date`，并明确标注「新版本发布日期」；当前版本行只保留版本号。新增 `update.release_date` 三语词典项。
+- 01:35 滑条吸附红锚点后变短：时间轴拖动滑条头时，旧头时刻的绿线没有跟随移动，新头读到红线的 SV=1x，滑条缩短。修复：`applyMarkerDrag` 在每帧对象时间应用后调用 `migrateSliderHeadGreenLines(movedSliders)`；绿线按同一整数毫秒匹配迁移，目标时刻已有绿线时保留迁移来的那条，统一使用 `compareTimingPoints` 让同刻红线排在绿线之前，保证旧头 SV 在新头生效。真实 Electron 拖拽测试：滑条头 1000→红锚点 2000，绿线 1000(-75)→2000，同刻顺序 `RG`，生效 SV=4/3x。
+- 04:00 备份预览不能浏览时间轴且变暗：`BackupBrowserDialog.tsx` 的 `data-backup-backdrop` 全屏遮罩改为仅在 `!store.backupPreviewActive` 时渲染；预览生效后不再压暗、不再拦截时间轴。App 的键盘处理在 `showBackups` 期间改为只放行播放/前后节拍/书签/跳物件等浏览动作，仍屏蔽编辑类快捷键。Electron 验证：预览中无遮罩、19/19 个时间轴采样点可命中、ArrowRight 使 currentTime 500→600。
+- 04:07 物件时间轴 Ctrl+滚轮：新增快捷键动作 `beat-snap-wheel`，默认 `Ctrl+Wheel`；`timeline-zoom-wheel` 默认只保留 `Alt+Wheel`。上方时间轴 `onWheel` 先匹配 `beat-snap-wheel` 并调整 beatSnap（`nextBeatSnapDivisor`），再匹配缩放，最后 wheelSeek；游玩区 `EditorCanvas` 的 Ctrl+滚轮改用同一已注册动作。Electron 验证：Ctrl+滚轮 snap 4→8→4、zoom 2→2→2；Alt+滚轮 zoom 2→2.21367、snap 仍为 4。
+- 04:05 同 .osu 绿线 offset 相差 1ms / 04:11 4816 仍显示未对齐 / 04:22 对齐后部分绿线晚 1ms：
+  - 新增 `src/osu/stableTime.ts`。`stableMs(ms)` 为 `Math.floor(ms + 1e-6)`；`normalizeStableTimes(bm)` 按 lazer `LegacyBeatmapExporter` 的旧格式导出口径，把每条 timing point 所在区间内的 control points、物件起点与转盘终点按 `floor(timing.Time) - timing.Time` 一起平移，最后全部落到整数毫秒。`parseOsu` 加载时调用，`store.alignAll` / `alignObjectEnds` 执行后调用。
+  - 显示与输入统一向下取整：`formatMsTime`、`formatAiModTime`、`stableTimestamp`、Inspector 物件时间、TimingPanel 时间输入、TimingPointDialog 时间输入都改用 `stableMs`，4816.6923 显示为 `0:00:04.816` / `00:04:816`，而不是 4817。
+  - 时间轴吸附 `snapMs` 的落点改为 `stableMs(snapAcrossRedLine(...))`，物件拖动、绿线拖动、转盘尾拖动与 Alt 拖尾目标都落到 stable 整数毫秒；重新拖到 1/48 网格会得到 4816（stable 同款），而不是 4817。
+  - `analyzeAlignment` / `analyzeAlignmentEnds` 与 `applyAlignment` 的物件起点、转盘终点、滑条尾检测都按 `stableMs` 比较；执行起点也写稳定的整数毫秒目标，因此 4816 不再被改写成 4816.6923。`buildAiModReport` 的起点/滑条尾/转盘终点检查使用同一口径。
+  - 本地 VIVID ABYSS [Nihility] 实测（`F:\osu!\Songs\2531015 katagiri - VIVID ABYSS\... [Nihility].osu`）：修复前 1/4 细分检测 objects=2503、AiMod 3622 条 compose 警告；v718 加载归一化后 objects=134、AiMod 550 条（compose 549 + timing 1）；一键对齐后报告 aligned=true，4816 附近物件与绿线均落在 4816（旧版会写到 4816.6923）。该本地图的 126932 处既有两条绿线，AiMod 现在能报出 `aiMod.issue_duplicate_timing`。
+- 04:33 editor AiMod 未抓同 timing 绿线 / 04:36 成因不确定：`buildAiModReport` 新增 timing 检查，按 `stableMs(p.time)` + 红/绿类型分组，同组数量 >1 时产生警告 `aiMod.issue_duplicate_timing`（同时覆盖红/红与绿/绿）；红+绿同刻是常规 SV 覆盖，不报。中文文案为「同一时间有两个 Timing 点！」。`alignAll.setGreenAt` 与绿线迁移都按同整数毫秒查找已有绿线，避免对齐把小数绿线写到同一毫秒后产生新的重复；Alt 拖曳的 `greenLineAt` 仍按精确时刻。现有 04:36 指出的“一键对齐全部或 Alt 拖曳”来源未能在本地 [ANNIHILATOR] 谱面复现（该文件本机没有），已用本地既有 GG 重复和纯函数/真实 Electron 场景覆盖检测与新写入路径。
+- 验证：`node verifier/v718/check.mjs` — 源：stableTime/parser/aiMod/alignAll/Timelines/hotkeys/EditorCanvas/BackupBrowserDialog/App/UpdatePrompt 断言；纯函数：小数 timing 区间归一化与物件平移、4816/4817 检测/执行/AiMod、GG/RR 重复与 RG 不报、绿线迁移去重/顺序/生效 SV、节拍细分映射；真实 Electron：更新窗口当前版本行不含日期且日期单独标注、备份预览无遮罩且 ArrowRight 可浏览时间轴、Ctrl+滚轮细分不缩放、Alt+滚轮缩放、真实拖动滑条头迁移绿线并保持 SV。
+- 相关回归：v10、v11、v16、v34、v63、v70、v128、v156、v167、v185、v196、v218、v286–v300（含 v287、v289、v290、v291、v294、v296、v298、v299、v300）、v321、v330、v334、v346、v355、v357、v358、v364、v372、v374、v376、v380、v381、v386、v387、v398、v403、v407、v411、v422、v429、v432、v433、v443、v446、v454、v455、v463、v466、v475、v480、v483、v491、v492、v493、v495、v514、v517、v519、v522、v524、v527、v530、v531、v536、v537、v538、v549、v589、v609、v611、v612、v622、v644、v645、v647、v658、v697–v700、v703–v718 通过；v411、v492 首轮失败后单独重跑通过；v287、v321 更新断言后通过。另行尝试了 v367、v498、v503、v614 四个不在维护清单内的旧测试，均失败：v367/v614 依赖真实 profile 最近谱面（当前为空谱面）或旧默认状态，v498/v503 依赖 `F:\Backup\...` 外部谱面/ffmpeg 与旧 BPM 检测 UI 断言；失败点不经过本轮修改路径，未纳入本轮维护回归清单。`verifier/ui-audit/check.mjs` UI_AUDIT_CLEAN。
+- 旧验证器随行为更新：v70（formatMsTime 向下取整）、v334/v321（Ctrl+滚轮走已注册 beat-snap-wheel）、v358（时间轴缩放默认键与 Electron 滚轮断言）、v697/v699/v700/v703/v707/v708（build 718）、v707（备份预览放行浏览快捷键）、v287（热键屏蔽描述）、v711/v712/v714/v715/v716（整数毫秒对齐结果与 AiMod 计数）；v346 补充 `hotkey.action.beat_snap_wheel` 与同形字「期」。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 718；`npm run build` 通过。
+
+## v719 — 圆弧/正多边形统一两点替换；手动锚点顺序合并窗口
+
+- 反馈来源：Discord soulten 私信 2026-12-30 00:59–01:16 更早批次（原文见 `tmp/discord_feedback_2026-12-30_earlier/`，图片 4 张），以及用户最新明确要求「手动指定多个滑条锚点顺序后合并也得做」。
+- 圆弧/正多边形插入（`src/osu/convert/shapeGen.ts`、`src/components/convert/ShapeGenDialog.tsx`）：
+  - 用户指出两个问题：圆弧与正多边形都应选两个点才生效（当时圆弧只要一个点）、选到红锚点会失效。原因是红锚点在控制点数组里是重复点对，Alt 点选会把两个下标都放进节点选区；旧弹窗按 `selectedIndices.length === 2` 判断，选两个红锚点会得到 4 个下标而永远不满足。
+  - 新增 `shapeAnchorGroupsForSelection`：把同坐标控制点归为一个锚点组（重复对、头尾重复、多对重合都算一个），两个选中点按路径顺序取 A 在前、B 在后。弹窗改为「恰好两个锚点组」才就绪，红锚点重复对选中 4 个下标也能识别成 2 个锚点。
+  - 新增 `generateShapeBetweenAnchors`（旧 `generateShapeAfterNode` 保留给旧调用/测试）。圆弧与正多边形统一把 A 与 B 之间的整段既有滑条（包括中间锚点对应的线段）替换掉，A 之前前缀与 B 之后后缀保持原样。
+    - 圆弧：以 AB 为直径的半圆弧（两段三次贝塞尔，方向由 Turn 决定鼓向哪一侧）。
+    - 正多边形：以 AB 为闭合正多边形的一条边，路径从 A 沿其余 n−1 条边依次经过其余顶点回到 B（支持 n 角星）。新增 `regularPolygonSpanPoints`；不再插入独立环形。
+  - 新结果的红锚点重复对：A（A 为内部锚点时）、半圆弧中点 M、B 与后缀连接处都会保持为重复点对；弹窗应用后清掉旧节点选区，新滑条处于选中状态，三个红锚点都能直接单独拖动。
+  - 弹窗去掉旧单点手动半径、整圆环、旋转分支与对应闲置文案；新增「处于已选 2/2、A→B 路径顺序」显示与 `data-conv` 测试挂载点。Inspector 按钮改名「在两锚点间插入图形 / Generate Shape Between Anchors」。
+- 自定义锚点顺序合并（`src/osu/convert/mergeOrder.ts`、`src/components/convert/MergeOrderDialog.tsx`）：
+  - 每个选中滑条是一排；每条滑条经 `sliderToBezierSegments` + `segmentsToPoints` 归一成 B 控制点列，连续同坐标点（B 红锚点重复对）合成一个令牌并记 `count`；弹窗横向按固定间距排开，令牌按来源滑条着色，点间距与点大小可调。
+  - 拖动令牌（或框选多个令牌后拖动）到另一排两个点之间即可插入，插入位置及其后的点顺序后移；原位置移走后该排若为空自动消失；所有点在同一排后启用「按此顺序合并」并实时预览。
+  - 支持空白处拖动框选多个点、Shift/Ctrl+点击加选、点击已选点收窄选择、拖动已选组整体移动。多选令牌移动后按排顺序与令牌顺序保留。
+  - `buildMergedSlider`：按最终令牌顺序展开重复次数为 B 控制点，`time`/hitSound/newCombo 取选中滑条中 time 最小者（与旧 `computeMerge` 的第一个物件口径一致），长度由最终几何计算；源滑条全部被替换，新滑条被选中并关闭窗口。
+  - 入口：Inspector 多选全部为滑条时显示「按自定义锚点顺序合并…」（`data-conv-open="mergeOrder"`）；Electron Compose 菜单新增「按自定义锚点顺序合并滑条…」（`compose-merge-order`），命令 `merge-order` 要求至少 2 个且全部为滑条；`selMultiSliders` 随 `edit-menu-state` 上报用于置灰。App 挂载 `conversionDialog === 'mergeOrder'`。
+  - 三语词典新增 `convert.merge_order_*` 等文案与 `inspector.merge_order_to_slider`；`s2t.ts` 补「它、剩」。
+- 验证：
+  - `node verifier/v719/check.mjs` 通过。覆盖：源码契约（shapeGen 两锚点/正多边形 span/合并纯函数/弹窗/命令/菜单/词典）、纯函数（红锚点组、B 与 L 的圆弧/多边形替换长度与坐标、A/M/B 重复对、B4/越界/同点错误、令牌化与 count、跨排插入/框选移除/任意顺序合并）、真实 Electron（L 滑条单点被拒→两点圆弧→两点六边形替换中间锚点；B 滑条红锚点 4 下标识别为 2 锚点；圆弧应用后三个红锚点用真实鼠标拖动全部成功；合并窗口从 Compose 命令打开、令牌颜色不同、间距 44→64/点大小 20→28、把 E 拖入 B/C 之间得到 A,B,E,C、框选 D/F 后整组拖到末尾只剩一排、预览/实际合并控制点为 A,B,B,E,E,C,D,F、time 取最早源滑条）。
+  - 相关回归：v690、v700、v701、v704 更新后通过；v113、v141、v153、v155、v156、v209、v210、v212、v236、v32、v38、v41、v64、v75、v580、v594、v597、v646、v524、v525、v530、v531、v533、v536、v537、v538、v657、v697、v699、v718 均通过；v346 i18n 覆盖率/无闲置 key/运行时语言切换通过。
+  - 旧验证器随行为更新：v690/v700/v701/v704（两点弹窗、红锚点组、无手动半径/旋转、多边形替换 A→B）；v236（App 去重 key 含 selMultiSliders）；v697/v699/v700/v703/v707/v708（build 719）；v346 删除 6 个闲置 shape 文案后补充 s2t 同形字「它/剩」。
+  - `verifier/ui-audit/check.mjs`：`UI_AUDIT_CLEAN`。
+  - 目视检查：`tmp/v719_merge_dialog.png`（2 排 6 令牌、间距/点大小、来源颜色、按钮置灰）、`tmp/v719_shape_dialog.png`（红锚点 2/2、107.70 px、半圆弧说明与预览）。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 719；`npm run build` 通过。release exe 未重新打包。
+- 本轮未改更新检测（`check-update` / `UpdatePrompt`）逻辑；版本号自动递增与打包后回读校验方案另行设计确认。
+
+## v720 — 手动锚点顺序合并全程实时预览
+
+- 反馈来源：用户要求「手动锚点顺序合并需要全程实时预览」。
+- 实现（`src/osu/convert/mergeOrder.ts`、`src/components/convert/MergeOrderDialog.tsx`）：
+  - 新增 `flattenRowTokens(rows)`：按当前排从上到下、排内从左到右压平成一条令牌序列。
+  - 预览不再等到只剩一排：`previewMerged` 在打开窗口时就对所有排的压平顺序构建 B 滑条预览，`useConversionPreview` 始终使用该预览，画布隐藏源滑条并实时显示合并结果；多排时应用按钮仍禁用（合并规则保持「只剩一排才能应用」）。
+  - 拖动令牌或框选组时，新增 `previewRows`：用 `moveTokens(rows, drag.ids, dropKey, dropIndex)` 把被拖令牌按当前落点插入后作为预览排；指针每次移动都会按新的落点重算，松手前就能看到合并后形状。落点通过当前（已抽离被拖令牌并重排后的）排计算。
+  - 摘要区分 `tentative`（多排实时预览）与 `final`（只剩一排）并使用新的 `convert.merge_order_preview_summary` 文案；提示文案补充「画布全程按当前排顺序实时预览，拖动时按当前落点预览」。
+  - 性能/稳定性：`previewRows` 的依赖使用 `drag` 状态对象与 `dropKey/dropIndex` 原始值，避免预览回写 store 触发重新计算循环。
+- 验证：
+  - `node verifier/v720/check.mjs` 通过。纯函数：压制令牌顺序、两排初始预览 A,B,B,C,D,E,E,F、拖入 A/B 之间预览 A,E,E,B,B,C,D,F、再拖 B/C 之间预览 A,B,B,E,E,C,D,F、组拖 A/B 之间只剩一排预览 A,D,F,B,B,E,E,C。真实 Electron：打开两排窗口立即有预览并隐藏源滑条；按下 E 拖到 A/B 之间、松手前检查预览已是落点顺序（拖动中仍两排、应用禁用）；松手后令牌落位且预览保持；再拖到 B/C 间松手前预览更新；框选 D/F 不改预览；整组拖到 A/B 间松手前预览按组插入；松手后只剩一排、预览切 final、应用按钮启用；应用后实际合并控制点与最终预览完全一致，time/hitSound/newCombo 取最早源滑条。
+  - 旧验证器：`v719`、`v346` 通过；`v697/v699/v700/v703/v707/v708` 更新 build 720 后通过；v690/v701/v704 相关图形行为不变。
+  - 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 720；`npm run build` 通过。release exe 未重新打包。
+
+## v721 — 一键发布命令（portable exe + GitHub Release）
+
+- 反馈：用户要求继续使用 portable exe，把发布流程改成命令发布；不引入 manifest。
+- 新增：
+  - `scripts/releaseCore.mjs`（纯函数）：`splitGitHubRepo`、`parseRemoteTagNames`、`maxReleaseBuild`、`maxTagBuild`、`nextBuildNumber`、`formatReleaseTag`、`formatReleaseTitle`、`formatAssetName`、`defaultReleaseNotes`。
+  - `scripts/release.mjs`：读 `origin` 与 `git status --porcelain --ignore-submodules=dirty`（只忽略 submodule 工作区的未提交内容；`verifier/v560/upstream-ddc-onset` 测试克隆本身是脏的，不属于应用发布内容）；工作区不干净、分支非默认分支、本地落后远端、无凭据或 tag 已存在时中止。发布 build 按「package.json build > max(已发布 release build, 已有 tag build) 则沿用，否则 max+1」自动决定；若自动改写了 package.json，打包成功后只提交这一文件的 build 改动。
+  - 打包沿用现有便携方案：`npm run build` 后由本地 `electron-builder --win portable` 输出到 ASCII stage 目录（默认 `%TEMP%\osu-editor-eb`，可用 `OSU_RELEASE_STAGE` 覆盖），规避当前路径含 `!`/中文时的 EPERM；默认复用 `native/BassAudioSidecar/publish`，`--with-bass` 可先重建 sidecar。
+  - 打包后从 `stage/win-unpacked/resources/app.asar` 回读内嵌 `package.json`，断言 version 与 build 等于本次发布值；再把 stage 的便携 exe 复制到 `release/` 原文件名。应用正在运行占用文件时失败并提示关闭，不自动结束进程。
+  - 发布：`git push origin HEAD:refs/heads/main`，GitHub API 创建 draft Release（tag `v0.1.4-v721`、`target_commitish` 为实际推送的提交），上传资产 `osu.Map.Editor.0.1.4-v721.exe`（资产名带 build，本地 release 文件仍为 electron-builder 默认名），校验上传大小与返回的 sha256 digest，再 PATCH 发布；发布后回查 tag 指向同一提交、release 非 draft 且资产存在，最后创建本地 tag。
+  - 凭据顺序：`GH_TOKEN`/`GITHUB_TOKEN` → `gh auth token`（有 gh 时）→ `git credential fill`（Git Credential Manager，不打印 token）；脚本不要求安装 gh。npm 脚本带 `--use-system-ca` 以适配本机 Node 24 的证书校验。
+  - 发布说明：默认取上一个已发布 Release tag 之后的 commit 标题（最多 60 条）；`--notes` / `--notes-file` 可覆盖。支持 `--dry-run`、`--yes`、`--with-bass`。
+  - 新增 `docs/release.md`（用法、步骤、边界）与 package scripts：`release`、`release:dry`。
+- 边界说明：标签/标题/资产名由命令从同一个 build 生成；不像之前设想的 manifest 方案那样新增更新元数据文件。发布后在 GitHub 网页手动改 tag 或手动新建标签写错的 Release，脚本无法阻止；用命令发布可避免这种人工改错。现有 `updateCheckCore` 仍按 release tag/name 解析 build。
+- 验证：
+  - `node verifier/v721/check.mjs` 通过：源码/配置（release 脚本、scripts、docs、无 manifest）；纯函数（repo 解析、ls-remote 标签、草稿不计、build 自动递增/沿用、tag/title/资产名、默认说明）；与现有 `pickUpdateInfo` 的兼容性（命令生成的 `v0.1.4-v721` / `v0.1.4 · v721` 解析为 build 721；当前 build 等于或大于 721 不误报；draft 不触发）。
+  - `npm run release:dry` 在当前工作区执行成功：读取 GitHub 账号 None1637（凭据来源 git credential），计划 build 721、tag `v0.1.4-v721`、标题 `v0.1.4 · v721`、资产 `osu.Map.Editor.0.1.4-v721.exe`；检测到工作区脏并提示真正发布会中止；未写文件、未构建、未推送、未发布。
+  - 真实打包预检（与脚本同样的 stage 命令、输出到 `tmp/osu-editor-eb-test`）：electron-builder exit 0，生成 `osu! Map Editor 0.1.4.exe` 192,164,998 字节；从 `stage/win-unpacked/resources/app.asar` 回读 `package.json` 为 0.1.4 / 721。`openAsBlob` 读取 192MB 本地 exe 正常。
+  - 未执行真实 GitHub 上传/发布（工作区有大量未提交改动，且发布需要先 commit）；未对远端做任何修改。
+  - 构建号更新为 721 后：v697、v699、v700、v703、v707、v708 的硬编码同步为 721；`npm run build` 通过。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 721。

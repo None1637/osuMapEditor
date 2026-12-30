@@ -1,9 +1,9 @@
-// 验证器 v358: 自定义多键绑定 + 上方时间轴 lazer 加性缩放 (stable Alt+滚轮)
+// 验证器 v358: 自定义多键绑定 + 上方时间轴缩放 (stable Alt+滚轮)
 // 需求 (soulten):
 //   1) 预设可绑两键但自定义只能绑一键 → 覆盖改为组合键数组, 面板支持逐键改绑/+/×删除, 兼容旧单串持久化;
 //   2) 物件时间轴缩放 stable 快捷键是 Alt+滚轮 (此前快捷键面板改不了) 且粒度太粗 →
 //      新动作 timeline-zoom-wheel (默认 Alt+Wheel + Ctrl+Wheel, 与游玩区两 Alt+Wheel 动作语境互斥),
-//      缩放改 lazer ZoomableScrollContainer.AdjustZoomRelatively 同款加性步进 ((max-min)×0.02/刻度),
+//      缩放改为可改键动作; v712 起曲线改为等比步进 (见 v712 验证器), 本验证器同步新公式,
 //      上时间轴 Alt+滚轮不再调锁定间距 (仅游玩区)。
 // 运行: npm run build 后 node verifier/v358/check.mjs  (CDP 段会短暂弹出编辑器窗口)
 import { buildSync } from 'esbuild';
@@ -33,7 +33,8 @@ section('源码: hotkeys.ts 数组覆盖');
   assert(/let overrides: Record<string, string\[\]>/.test(hk), '覆盖为组合键数组');
   assert(/typeof v === 'string' && v\) out\[a\.id\] = \[v\]/.test(hk), '兼容读取旧单串格式');
   assert(/Array\.isArray\(combo\) \? combo : \[combo\]/.test(hk), 'setHotkeyOverride 单串/数组兼容');
-  assert(/\{ id: 'timeline-zoom-wheel'[\s\S]{0,220}defaults: \['Alt\+Wheel', 'Ctrl\+Wheel'\], conflictOk: \['distance-lock-wheel', 'playfield-zoom-wheel'\]/.test(hk), 'timeline-zoom-wheel 动作 (双默认键 + 互斥豁免)');
+  assert(/\{ id: 'timeline-zoom-wheel'[\s\S]{0,220}defaults: \['Alt\+Wheel'\], conflictOk: \['distance-lock-wheel', 'playfield-zoom-wheel', 'beat-snap-wheel'\]/.test(hk), 'timeline-zoom-wheel 动作 (v718 只保留 Alt+Wheel)');
+  assert(/\{ id: 'beat-snap-wheel'[\s\S]{0,220}defaults: \['Ctrl\+Wheel'\]/.test(hk), 'beat-snap-wheel 动作 (Ctrl+Wheel 调整节拍吸附细分)');
   assert(/if \(!b \|\| isMouseCombo\(b\)/.test(hk), 'pushMenuAccels 空绑定守卫');
 }
 
@@ -51,8 +52,11 @@ section('源码: HotkeyPanel 逐键改绑/添加/删除');
 section('源码: Timelines lazer 加性缩放');
 {
   const tl = read('src/components/Timelines.tsx');
+  const tz = read('src/osu/timelineZoom.ts');
   assert(/function adjustTimelineZoom\(units: number\)/.test(tl), 'adjustTimelineZoom helper');
-  assert(/z \+ units \* \(TL_ZOOM_MAX - TL_ZOOM_MIN\) \* 0\.02/.test(tl), '加性步进 = (max-min)×0.02 (lazer AdjustZoomRelatively)');
+  assert(/nextTimelineZoom\(z, units\)/.test(tl), 'v712: 缩放走 timelineZoom.nextTimelineZoom');
+  assert(/TL_ZOOM_MAX = 40/.test(tz) && /TL_ZOOM_MIN = 0\.25/.test(tz), 'v712: 上限 40 / 下限 0.25');
+  assert(/Math\.pow\(TL_ZOOM_MAX \/ TL_ZOOM_MIN, units \* TL_ZOOM_SENSITIVITY\)/.test(tz), 'v712: 等比步进 (每刻度固定比例)');
   assert(!/timelineZoom \|\| 1\) \* f/.test(tl) && !/\* 1\.25/.test(tl), '旧 ×1.25 乘性档位移除');
   assert(/matchesHotkeyWheel\(e, 'timeline-zoom-wheel'\)/.test(tl), '滚轮走可改键动作');
   assert(/e\.deltaMode === 1 \? e\.deltaY \/ 3 : e\.deltaY \/ 100/.test(tl), '滚轮量→刻度归一化');
@@ -110,25 +114,34 @@ section('CDP: Alt/Ctrl+滚轮加性缩放 + 多键绑定端到端');
     };
     await normalizeEnv(evalJs); // v383: 首次就绪等待 + 环境归一 (后续 reload 仍走 waitReady — normalizeEnv 会清掉用例自设的 osu-editor:hotkeys)
 
-    // -- 上时间轴滚轮缩放 (lazer 加性步进) --
+    // -- 上时间轴滚轮缩放 (v712: 等比步进) --
     const zoom = await evalJs(`(() => {
       const store = window.__osuStore;
       const c = document.querySelector('canvas[class*="h-[92px]"]');
       if (!c) return { err: 'no canvas' };
       const z0 = store.beatmap.editor.timelineZoom || 1;
-      const step = (8 - 0.25) * 0.02;
+      store.beatSnap = 4; store.emit();
+      const s0 = store.beatSnap;
+      const next = z => Math.max(0.25, Math.min(40, z * Math.pow(40 / 0.25, 0.02)));
       c.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, altKey: true, bubbles: true, cancelable: true }));
       const z1 = store.beatmap.editor.timelineZoom || 1;
+      const s1 = store.beatSnap;
       c.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true }));
       const z2 = store.beatmap.editor.timelineZoom || 1;
+      const s2 = store.beatSnap;
+      c.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true }));
+      const s3 = store.beatSnap;
       c.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, altKey: true, bubbles: true, cancelable: true }));
       const z3 = store.beatmap.editor.timelineZoom || 1;
-      return { z0, z1, z2, z3, step };
+      const ratio = Math.pow(40 / 0.25, 0.02);
+      return { z0, z1, z2, z3, s0, s1, s2, s3, exp: [next(z0), Math.max(0.25, z1 / ratio)], ratio };
     })()`);
     if (zoom.err) throw new Error(zoom.err);
-    assert(Math.abs(zoom.z1 - (zoom.z0 + zoom.step)) < 1e-9, `Alt+滚轮上滚 放大 +${zoom.step.toFixed(3)} (${zoom.z0} → ${zoom.z1})`);
-    assert(Math.abs(zoom.z2 - (zoom.z1 + zoom.step)) < 1e-9, `Ctrl+滚轮上滚 同样放大 (第二默认键) (${zoom.z1} → ${zoom.z2})`);
-    assert(Math.abs(zoom.z3 - (zoom.z2 - zoom.step)) < 1e-9, `Alt+滚轮下滚 缩小 (${zoom.z2} → ${zoom.z3})`);
+    assert(Math.abs(zoom.z1 - zoom.exp[0]) < 1e-9, `Alt+滚轮上滚 放大 (${zoom.z0} → ${zoom.z1})`);
+    assert(zoom.s1 === zoom.s0 + 0, 'Alt+滚轮不改变节拍吸附细分 (v718)');
+    assert(Math.abs(zoom.z2 - zoom.z1) < 1e-9 && zoom.s0 === 4 && zoom.s2 === 8 && zoom.s3 === 4,
+      `Ctrl+滚轮只调整节拍吸附细分, 不缩放时间轴 (snap ${zoom.s0}→${zoom.s2}→${zoom.s3}, zoom ${zoom.z1}→${zoom.z2})`);
+    assert(Math.abs(zoom.z3 - zoom.exp[1]) < 1e-9, `Alt+滚轮下滚 缩小 (${zoom.z1} → ${zoom.z3})`);
 
     // -- 多键绑定端到端: 数组覆盖两个键都触发删除 --
     await evalJs(`localStorage.setItem('osu-editor:hotkeys', JSON.stringify({ delete: ['F9', 'F10'] }))`);

@@ -1,0 +1,110 @@
+{
+  "version": "v669-opening-challenger-gate-v1",
+  "summary": {
+    "globalBeats": 59,
+    "longestOldGridFailureRun": 1,
+    "minimumFailureRun": 8,
+    "minimumCandidateBeats": 16,
+    "challengersAccepted": 0,
+    "outputTimingLines": 1,
+    "note": "16拍与连续8拍失效是开头保守门限，不是后续真实变速段的永久规则。"
+  },
+  "challenges": [
+    {
+      "name": "v667_6959",
+      "startMs": 6959.0,
+      "endMs": 8537.0,
+      "candidateBpm": 178.0,
+      "candidateDurationBeats": 4.6814,
+      "oldGridBeats": 5,
+      "oldGridFailureBeats": 0,
+      "longestOldGridFailureRun": 0,
+      "oldGridConsensusCoverage": 1.0,
+      "accepted": false,
+      "reasons": [
+        "旧178网格没有连续8拍失效，最长仅0拍",
+        "候选仅持续4.68拍，少于16拍"
+      ]
+    },
+    {
+      "name": "v667_8537",
+      "startMs": 8537.0,
+      "endMs": 12884.0,
+      "candidateBpm": 179.39682876314612,
+      "candidateDurationBeats": 12.997300243889937,
+      "oldGridBeats": 12,
+      "oldGridFailureBeats": 0,
+      "longestOldGridFailureRun": 0,
+      "oldGridConsensusCoverage": 1.0,
+      "accepted": false,
+      "reasons": [
+        "旧178网格没有连续8拍失效，最长仅0拍",
+        "候选仅持续13.00拍，少于16拍"
+      ]
+    },
+    {
+      "name": "v667_12884",
+      "startMs": 12884.0,
+      "endMs": 17268.0,
+      "candidateBpm": 178.0,
+      "candidateDurationBeats": 13.005866666666666,
+      "oldGridBeats": 14,
+      "oldGridFailureBeats": 0,
+      "longestOldGridFailureRun": 0,
+      "oldGridConsensusCoverage": 1.0,
+      "accepted": false,
+      "reasons": [
+        "旧178网格没有连续8拍失效，最长仅0拍",
+        "候选仅持续13.01拍，少于16拍"
+      ]
+    },
+    {
+      "name": "v667_17268",
+      "startMs": 17268.0,
+      "endMs": 19030.0,
+      "candidateBpm": 170.41639997410022,
+      "candidateDurationBeats": 5.004561612572743,
+      "oldGridBeats": 5,
+      "oldGridFailureBeats": 0,
+      "longestOldGridFailureRun": 0,
+      "oldGridConsensusCoverage": 1.0,
+      "accepted": false,
+      "reasons": [
+        "旧178网格没有连续8拍失效，最长仅0拍",
+        "候选仅持续5.00拍，少于16拍"
+      ]
+    },
+    {
+      "name": "v667_19030",
+      "startMs": 19030.0,
+      "endMs": 21123.0,
+      "candidateBpm": 178.0,
+      "candidateDurationBeats": 6.209233333333334,
+      "oldGridBeats": 6,
+      "oldGridFailureBeats": 1,
+      "longestOldGridFailureRun": 1,
+      "oldGridConsensusCoverage": 0.8333333333333334,
+      "accepted": false,
+      "reasons": [
+        "旧178网格没有连续8拍失效，最长仅1拍",
+        "候选仅持续6.21拍，少于16拍"
+      ]
+    },
+    {
+      "name": "v667_21123",
+      "startMs": 21123.0,
+      "endMs": 21649.0,
+      "candidateBpm": 184.0,
+      "candidateDurationBeats": 1.6130666666666666,
+      "oldGridBeats": 2,
+      "oldGridFailureBeats": 0,
+      "longestOldGridFailureRun": 0,
+      "oldGridConsensusCoverage": 1.0,
+      "accepted": false,
+      "reasons": [
+        "旧178网格没有连续8拍失效，最长仅0拍",
+        "候选仅持续1.61拍，少于16拍"
+      ]
+    }
+  ]
+}

@@ -46,7 +46,7 @@ export const UI_CONTROLS: UiControlDefinition[] = [
   { id: 'sidebar.left.tool.spinner', kind: 'button', defaultTextKey: 'app.tool_spinner', defaultIcon: 'lucide:Disc' },
   // v525: 独立窗口永久 ID (DraggableDialog.testid 原值永久保留)
   ...(['display-panel', 'pattern-panel', 'hotkey-panel', 'geo-snap', 'symSlider', 'stream', 'split',
-    'batch-red', 'batch-green', 'polygon', 'duplicate', 'anchorStamp', 'shapeGen', 'tpdlg', 'rotate-dlg', 'scale-dlg',
+    'batch-red', 'batch-green', 'polygon', 'duplicate', 'anchorStamp', 'shapeGen', 'mergeOrder', 'tpdlg', 'rotate-dlg', 'scale-dlg',
     'symmetry-dlg', 'volume-panel', 'bpm-detect-dialog', 'b4-convert-settings', 'ui-layout-editor'] as const).map(id => ({
     id: `dialog.${id}`, kind: 'panel' as const,
   })),
@@ -84,6 +84,7 @@ export const UI_CONTROLS: UiControlDefinition[] = [
     ['flip-h', 'inspector.flip_h'], ['flip-v', 'inspector.flip_v'], ['stream', 'inspector.sliders_to_stream'],
     ['arc-bezier', 'inspector.arc_to_bezier'], ['bspline-bezier', 'inspector.bspline_to_bezier'],
     ['bezier-bspline', 'inspector.bezier_to_bspline'], ['merge', 'inspector.merge_to_slider'],
+    ['merge-order', 'inspector.merge_order_to_slider'],
     ['split-anchors', 'inspector.split_at_anchors'], ['polygon', 'inspector.polygon_generate'],
     ['duplicate', 'inspector.duplicate'], ['split', 'inspector.split_slider'], ['symmetric', 'inspector.symmetric_slider'],
     ['anchor-stamp', 'inspector.anchor_stamp'], ['shape-gen', 'inspector.shape_gen'], ['delete', 'inspector.delete'],
@@ -93,9 +94,9 @@ export const UI_CONTROLS: UiControlDefinition[] = [
     'hitsound-whistle', 'hitsound-finish', 'hitsound-clap', 'normal-set', 'addition-set', 'sample-index', 'volume'] as const)
     .map(id => ({ id: `inspector.${id}`, kind: 'input' as const })),
   // v531: Setup 字段; Timing 动态行只注册一份模板, 覆盖应用到全部同类行
-  ...(['general', 'editor', 'metadata', 'difficulty'] as const).map(id => ({ id: `setup.section.${id}`, kind: 'panel' as const })),
+  ...(['general', 'editor', 'metadata', 'difficulty', 'resources'] as const).map(id => ({ id: `setup.section.${id}`, kind: 'panel' as const })), // v706: +resources
   ...(['audio-filename', 'audio-lead-in', 'preview-time', 'countdown', 'sample-set', 'stack-leniency', 'mode',
-    'letterbox-breaks', 'widescreen-storyboard', 'distance-spacing', 'distance-lock', 'beat-divisor', 'grid-size',
+    'letterbox-breaks', 'widescreen-storyboard', 'distance-spacing', 'beat-divisor', 'grid-size', // v705: distance-lock 移除
     'timeline-zoom', 'title', 'title-unicode', 'artist', 'artist-unicode', 'creator', 'version', 'source', 'tags',
     'beatmap-id', 'beatmap-set-id', 'hp', 'cs', 'od', 'ar', 'slider-multiplier', 'slider-tick-rate'] as const)
     .map(id => ({ id: `setup.${id}`, kind: 'input' as const })),

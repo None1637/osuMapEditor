@@ -12,7 +12,7 @@ import {
   edgeScrollVelocity, edgeScrollRamp, marqueeObjectIds, marqueeGreenTimes, bandHit,
   GREEN_PILL_TOP, PILL_HEIGHT,
 } from '@/osu/timelineSelect';
-import { pendingSliderTimeline, spinnerPlacementEnd, sliderLengthSnapDivisor } from '@/osu/sliderPath'; // v188: spinnerPlacementEnd 转盘幻影; v463: sliderLengthSnapDivisor (Alt 拖滑条尾 ×2 精度)
+import { pendingSliderTimeline, spinnerPlacementEnd, sliderLengthSnapDivisor, nextBeatSnapDivisor } from '@/osu/sliderPath'; // v188: spinnerPlacementEnd 转盘幻影; v463: sliderLengthSnapDivisor (Alt 拖滑条尾 ×2 精度); v718: nextBeatSnapDivisor
 import { beatLengthForSv, svAt, greenLineAt, svRestoreTargetAt, svForDurationRaw, svRedlineBoost, SV_MIN, SV_MAX } from '@/osu/timingSv'; // v407: Alt+拖尾改绿线 SV; v454: svRestoreTargetAt; v455: 红线扩程; v466: 去后续头还原红线决策 (1ms 窗口不再泄漏)
 import { editorPrefs } from '@/osu/editorPrefs'; // v455: svRedlineBoost 开关
 import { getSkin } from '@/osu/skin';
@@ -20,6 +20,9 @@ import { displaySettings } from '@/osu/displaySettings'; // v132: 显示设置 (
 import { drawWave, drawSpectro, type SpectroScroll } from '@/osu/waveformDraw';
 import { zoomRect, zoomClientX, zoomClientY, fitCanvas, textZoomComp, uiZoom } from '@/osu/uiZoom'; // v217: 布局空间绘制/命中; v246: fitCanvas; v351: 药丸字号补偿
 import { matchesHotkeyWheel } from '@/osu/hotkeys'; // v330: 锁定间距滚轮可改键
+import { nextTimelineZoom } from '@/osu/timelineZoom'; // v712: 物件时间轴缩放 (上限 40 + 等比曲线)
+import { stableMs } from '@/osu/stableTime'; // v718: stable 整数毫秒时间
+import { migrateSliderHeadGreenLines } from '@/osu/alignAll'; // v718: 时间轴拖动滑条头时迁移旧绿线
 import {
   bpmPillText, svPoints, svPillText, samplePill, pillLayout,
   PILL_RED, PILL_LIME, PILL_PINK, PILL_PINK_ALT, PILL_TEXT,
@@ -257,15 +260,14 @@ function fillTextCached(g: CanvasRenderingContext2D, text: string, x: number, y:
 //   (用户反馈: 分辨率缩小后样本药丸 $xx / SV 药丸 0.00x 文字超小; 绘制与命中测试必须用同一字号)
 const pillFont = (base: number) => `bold ${Math.max(base * textZoomComp(), 12 / uiZoom())}px sans-serif`;
 
-// v358: 上方时间轴缩放 — lazer ZoomableScrollContainer.AdjustZoomRelatively 同款加性步进:
-//   每滚动刻度步进 = (max-min) × 0.02 (相对 TimelineZoom 空间), 替代旧 ×1.25 乘性档位 —
-//   高倍放大下相对步进更细 (用户反馈: 缩放粒度太粗)。units 正 = 放大, 支持触控板小数值连续缩放。
-const TL_ZOOM_MIN = 0.25, TL_ZOOM_MAX = 8;
+// v358: 上方时间轴缩放 (lazer ZoomableScrollContainer.AdjustZoomRelatively 同款滚轮键位)
+// v712: 用户反馈最大 8x 不够 → 上限 40x (可见 150ms); 缩放曲线改为等比 (每刻度同一比例),
+//   视觉倍率变化均匀; units 正 = 放大, 支持触控板小数值连续缩放。
 function adjustTimelineZoom(units: number) {
   const bm = store.beatmap;
   if (!bm) return;
   const z = bm.editor.timelineZoom || 1;
-  store.setEditorField('timelineZoom', Math.max(TL_ZOOM_MIN, Math.min(TL_ZOOM_MAX, z + units * (TL_ZOOM_MAX - TL_ZOOM_MIN) * 0.02))); // v345: 入 undo (滚轮连写自动合并)
+  store.setEditorField('timelineZoom', nextTimelineZoom(z, units)); // v345: 入 undo (滚轮连写自动合并)
 }
 
 /** combo 色半透明: 滑条连体条填充 */
@@ -414,7 +416,8 @@ export function TopTimeline() {
     const { red } = timingAt(bm.timingPoints, t);
     const div = red.beatLength / (divisor ?? store.beatSnap); // v463: 可选细分覆盖 (Alt 拖滑条尾走滑条长度口径 ×2)
     const snapped = red.time + Math.round((t - red.time) / div) * div;
-    return snapAcrossRedLine(bm.timingPoints, t, snapped); // v285: lazer 跨红线就近规则
+    // v718: stable 旧格式落点 = 整数毫秒向下取整 (4816.692 → 4816), 与 stable 重拖一致
+    return stableMs(snapAcrossRedLine(bm.timingPoints, t, snapped)); // v285: lazer 跨红线就近规则
   };
 
   /** v491: 物件拖拽应用 (onMouseMove / window 兜底 / 帧循环边缘滚动三处共用) —
@@ -431,12 +434,17 @@ export function TopTimeline() {
     const delta = snapMs(anchorOrig.time + dMs) - anchorOrig.time;
     if (delta === md.lastDelta) return; // 帧循环重入去抖 (吸附后未变不重复 emit)
     md.lastDelta = delta;
+    const movedSliders: { oldTime: number; newTime: number }[] = []; // v718
     for (const [oid, o0] of md.orig) {
       const o = bm.hitObjects.find(x => x.id === oid);
       if (!o) continue;
-      o.time = Math.round(o0.time + delta);
-      if (o0.endTime !== undefined && o.endTime !== undefined) o.endTime = Math.round(o0.endTime + delta);
+      const nt = stableMs(o0.time + delta);
+      if (o.type === 'slider' && o.time !== nt) movedSliders.push({ oldTime: o.time, newTime: nt });
+      o.time = nt;
+      if (o0.endTime !== undefined && o.endTime !== undefined) o.endTime = stableMs(o0.endTime + delta);
     }
+    // v718: 滑条头移到红锚点后旧绿线跟着头走, 并在同刻红线之后生效, 避免 SV 丢失导致长度变短
+    if (movedSliders.length) migrateSliderHeadGreenLines(bm, movedSliders);
     bm.hitObjects.sort((a, b) => a.time - b.time);
     store.emit();
   };
@@ -1314,6 +1322,13 @@ export function TopTimeline() {
         onWheel={(e) => {
           const bm = store.beatmap;
           if (!bm) return;
+          // v718: 物件时间轴 Ctrl+滚轮改为调整节拍吸附细分 (stable 语义); 不再缩放时间轴
+          if (matchesHotkeyWheel(e, 'beat-snap-wheel')) {
+            const cur = store.beatSnap;
+            const next = nextBeatSnapDivisor(cur, e.deltaY < 0);
+            if (next !== cur) { store.beatSnap = next; store.emit(); }
+            return;
+          }
           if (matchesHotkeyWheel(e, 'timeline-zoom-wheel')) {
             // v358: 缩放时间轴 (stable 同款默认 Alt+滚轮, Ctrl+滚轮为第二默认键; 可改键)。
             // 滚轮量 → 刻度: 像素模式 100/刻度, 行模式 3 行/刻度; 上滚 (deltaY<0) = 放大

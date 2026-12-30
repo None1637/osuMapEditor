@@ -1,0 +1,60 @@
+{
+  "version": "v663-band-resolution-validation-v1",
+  "passed": true,
+  "results": [
+    {
+      "index": 9,
+      "band": "low",
+      "correctionMs": 0,
+      "gridCount": 3,
+      "gridMedianMs": 0.3140977001421561,
+      "objectCount": 0,
+      "objectMedianMs": null
+    },
+    {
+      "index": 9,
+      "band": "high",
+      "correctionMs": 0,
+      "gridCount": 3,
+      "gridMedianMs": 1.1391097480118333,
+      "objectCount": 0,
+      "objectMedianMs": null
+    },
+    {
+      "index": 17,
+      "band": "mid",
+      "correctionMs": 0,
+      "gridCount": 4,
+      "gridMedianMs": 1.9587561342013942,
+      "objectCount": 1,
+      "objectMedianMs": 0.9446054628788261
+    },
+    {
+      "index": 19,
+      "band": "mid",
+      "correctionMs": 0,
+      "gridCount": 3,
+      "gridMedianMs": -0.7514506369698211,
+      "objectCount": 5,
+      "objectMedianMs": -0.07042338987230323
+    },
+    {
+      "index": 56,
+      "band": "mid",
+      "correctionMs": 0,
+      "gridCount": 3,
+      "gridMedianMs": -0.10845974864787422,
+      "objectCount": 3,
+      "objectMedianMs": 0.21634178655222058
+    },
+    {
+      "index": 147,
+      "band": "mid",
+      "correctionMs": 1,
+      "gridCount": 3,
+      "gridMedianMs": 2.1462416072026826,
+      "objectCount": 2,
+      "objectMedianMs": 1.343902911292389
+    }
+  ]
+}

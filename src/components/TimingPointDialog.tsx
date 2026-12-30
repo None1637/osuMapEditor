@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { store, useEditor } from '@/osu/store';
 import { DialogButton, DraggableDialog, DraftNum } from './DraggableDialog';
 import { UiAutoControl, UiAutoText } from './uiLayout/UiControl'; // v535
-import { setEffectBit, EFFECT_KIAI, EFFECT_OMIT_BARLINE } from '@/osu/timingEdit';
+import { setEffectBit, EFFECT_KIAI, EFFECT_OMIT_BARLINE, stableMs } from '@/osu/timingEdit';
 import { useT } from '@/i18n';
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -30,7 +30,7 @@ export function TimingPointDialog() {
       onClose={() => store.closeTimingPointDialog()} width={300} testid="tpdlg">
       <div className="flex flex-col gap-2 text-xs text-white/80">
         <Row label={t('timing.time_ms', 'Time (ms)')}>
-          <DraftNum value={Math.round(draft.time)} set={v => patch({ time: Math.round(v) })} min={0} testid="time" />
+          <DraftNum value={stableMs(draft.time)} set={v => patch({ time: stableMs(v) })} min={0} testid="time" />
         </Row>
         {red ? (
           <Row label="BPM">

@@ -1,0 +1,623 @@
+{
+  "version": "v667-return-boundary-scan-v1",
+  "summary": {
+    "candidateCount": 55,
+    "best": {
+      "boundaryMs": 12287.919254871145,
+      "returnOffsetMs": 12210.267252684971,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    "current13559": {
+      "boundaryMs": 13559.0,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.09242026645707543,
+      "envelopeSum": 2.495347194341037,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    "intersection12884": {
+      "boundaryMs": 12884.423945757944,
+      "returnOffsetMs": 12884.424556055757,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.338033624847892
+    },
+    "improvementOverCurrent": 0.01209694543526324
+  },
+  "top10": [
+    {
+      "boundaryMs": 12287.919254871145,
+      "returnOffsetMs": 12210.267252684971,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12363.03647063754,
+      "returnOffsetMs": 12210.267252684971,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12405.932513877538,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12504.687285771124,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12515.405076494992,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12529.404080468337,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12550.836734588682,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12606.462293661003,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12621.440049504212,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12700.484818512592,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    }
+  ],
+  "candidates": [
+    {
+      "boundaryMs": 12287.919254871145,
+      "returnOffsetMs": 12210.267252684971,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12363.03647063754,
+      "returnOffsetMs": 12210.267252684971,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12405.932513877538,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12504.687285771124,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12515.405076494992,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12529.404080468337,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.1045887326756116,
+      "envelopeSum": 2.823895782241513,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12550.836734588682,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12606.462293661003,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12621.440049504212,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12700.484818512592,
+      "returnOffsetMs": 12547.345904370364,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12883.655992502756,
+      "returnOffsetMs": 12884.424556055757,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.3386946969576366
+    },
+    {
+      "boundaryMs": 12884.423945757944,
+      "returnOffsetMs": 12884.424556055757,
+      "gridCount": 27,
+      "envelopeScore": 0.10451721189233867,
+      "envelopeSum": 2.8219647210931442,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.338033624847892
+    },
+    {
+      "boundaryMs": 12890.232482364567,
+      "returnOffsetMs": 12884.424556055757,
+      "gridCount": 27,
+      "envelopeScore": 0.10186287081555065,
+      "envelopeSum": 2.7502975120198676,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.338033624847892
+    },
+    {
+      "boundaryMs": 12976.116905983085,
+      "returnOffsetMs": 12884.424556055757,
+      "gridCount": 27,
+      "envelopeScore": 0.10186287081555065,
+      "envelopeSum": 2.7502975120198676,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13027.535401797582,
+      "returnOffsetMs": 12884.424556055757,
+      "gridCount": 27,
+      "envelopeScore": 0.10186287081555065,
+      "envelopeSum": 2.7502975120198676,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13052.202858596858,
+      "returnOffsetMs": 12884.424556055757,
+      "gridCount": 27,
+      "envelopeScore": 0.10186287081555065,
+      "envelopeSum": 2.7502975120198676,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13099.597551157858,
+      "returnOffsetMs": 13221.50320774115,
+      "gridCount": 27,
+      "envelopeScore": 0.10186287081555065,
+      "envelopeSum": 2.7502975120198676,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13124.557054694422,
+      "returnOffsetMs": 13221.50320774115,
+      "gridCount": 27,
+      "envelopeScore": 0.10186287081555065,
+      "envelopeSum": 2.7502975120198676,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13138.257704790974,
+      "returnOffsetMs": 13221.50320774115,
+      "gridCount": 27,
+      "envelopeScore": 0.10186287081555065,
+      "envelopeSum": 2.7502975120198676,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13164.715585366535,
+      "returnOffsetMs": 13221.50320774115,
+      "gridCount": 27,
+      "envelopeScore": 0.10186287081555065,
+      "envelopeSum": 2.7502975120198676,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13207.600612293254,
+      "returnOffsetMs": 13221.50320774115,
+      "gridCount": 27,
+      "envelopeScore": 0.10186287081555065,
+      "envelopeSum": 2.7502975120198676,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13253.530274613728,
+      "returnOffsetMs": 13221.50320774115,
+      "gridCount": 27,
+      "envelopeScore": 0.10236899258944848,
+      "envelopeSum": 2.763962799915109,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13286.425352584349,
+      "returnOffsetMs": 13221.50320774115,
+      "gridCount": 27,
+      "envelopeScore": 0.10236899258944848,
+      "envelopeSum": 2.763962799915109,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13347.80324122401,
+      "returnOffsetMs": 13221.50320774115,
+      "gridCount": 27,
+      "envelopeScore": 0.10236899258944848,
+      "envelopeSum": 2.763962799915109,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13390.694949130146,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.10236899258944848,
+      "envelopeSum": 2.763962799915109,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13466.002740849042,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.10236899258944848,
+      "envelopeSum": 2.763962799915109,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13473.252372784991,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.10236899258944848,
+      "envelopeSum": 2.763962799915109,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13491.214136437035,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.10236899258944848,
+      "envelopeSum": 2.763962799915109,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13527.853920107264,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.10236899258944848,
+      "envelopeSum": 2.763962799915109,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13558.552391886122,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 28,
+      "envelopeScore": 0.10035571787080282,
+      "envelopeSum": 2.809960100382479,
+      "fullWithin3Weighted": 0.3220554789113399,
+      "fullConcentration6": 0.33895214082900166
+    },
+    {
+      "boundaryMs": 13559.0,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.09242026645707543,
+      "envelopeSum": 2.495347194341037,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13570.745041806364,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.09242026645707543,
+      "envelopeSum": 2.495347194341037,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13668.062903262648,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.09242026645707543,
+      "envelopeSum": 2.495347194341037,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13674.527101429963,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.09242026645707543,
+      "envelopeSum": 2.495347194341037,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13701.018250933006,
+      "returnOffsetMs": 13558.581859426544,
+      "gridCount": 27,
+      "envelopeScore": 0.09242026645707543,
+      "envelopeSum": 2.495347194341037,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13729.201004764987,
+      "returnOffsetMs": 13895.660511111937,
+      "gridCount": 27,
+      "envelopeScore": 0.09242026645707543,
+      "envelopeSum": 2.495347194341037,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13803.018877348868,
+      "returnOffsetMs": 13895.660511111937,
+      "gridCount": 27,
+      "envelopeScore": 0.09242026645707543,
+      "envelopeSum": 2.495347194341037,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13830.446487461519,
+      "returnOffsetMs": 13895.660511111937,
+      "gridCount": 27,
+      "envelopeScore": 0.09242026645707543,
+      "envelopeSum": 2.495347194341037,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13876.860831624239,
+      "returnOffsetMs": 13895.660511111937,
+      "gridCount": 27,
+      "envelopeScore": 0.09242026645707543,
+      "envelopeSum": 2.495347194341037,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13919.494966242606,
+      "returnOffsetMs": 13895.660511111937,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13935.678195130506,
+      "returnOffsetMs": 13895.660511111937,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13941.18382507506,
+      "returnOffsetMs": 13895.660511111937,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 13951.92246087438,
+      "returnOffsetMs": 13895.660511111937,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 14000.81033404038,
+      "returnOffsetMs": 13895.660511111937,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 14011.541045959486,
+      "returnOffsetMs": 13895.660511111937,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 14081.888512839041,
+      "returnOffsetMs": 14232.73916279733,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 14114.542129198908,
+      "returnOffsetMs": 14232.73916279733,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 14125.256738017422,
+      "returnOffsetMs": 14232.73916279733,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 14165.95072775158,
+      "returnOffsetMs": 14232.73916279733,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 14190.12034156131,
+      "returnOffsetMs": 14232.73916279733,
+      "gridCount": 27,
+      "envelopeScore": 0.09147360864461494,
+      "envelopeSum": 2.4697874334046035,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 14233.118340073543,
+      "returnOffsetMs": 14232.73916279733,
+      "gridCount": 27,
+      "envelopeScore": 0.08555696073970404,
+      "envelopeSum": 2.310037939972009,
+      "fullWithin3Weighted": 0.28999176420043027,
+      "fullConcentration6": 0.33035366225076407
+    },
+    {
+      "boundaryMs": 14239.826583942937,
+      "returnOffsetMs": 14232.73916279733,
+      "gridCount": 27,
+      "envelopeScore": 0.08555696073970404,
+      "envelopeSum": 2.310037939972009,
+      "fullWithin3Weighted": 0.258326991609213,
+      "fullConcentration6": 0.3058035625203208
+    },
+    {
+      "boundaryMs": 14260.455488210604,
+      "returnOffsetMs": 14232.73916279733,
+      "gridCount": 27,
+      "envelopeScore": 0.08555696073970404,
+      "envelopeSum": 2.310037939972009,
+      "fullWithin3Weighted": 0.258326991609213,
+      "fullConcentration6": 0.3058035625203208
+    },
+    {
+      "boundaryMs": 14284.471714258927,
+      "returnOffsetMs": 14232.73916279733,
+      "gridCount": 27,
+      "envelopeScore": 0.08555696073970404,
+      "envelopeSum": 2.310037939972009,
+      "fullWithin3Weighted": 0.258326991609213,
+      "fullConcentration6": 0.3058030768033768
+    },
+    {
+      "boundaryMs": 14353.502633938417,
+      "returnOffsetMs": 14232.73916279733,
+      "gridCount": 27,
+      "envelopeScore": 0.08555696073970404,
+      "envelopeSum": 2.310037939972009,
+      "fullWithin3Weighted": 0.258326991609213,
+      "fullConcentration6": 0.3058030768033768
+    }
+  ]
+}

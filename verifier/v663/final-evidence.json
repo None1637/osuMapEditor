@@ -1,0 +1,4186 @@
+{
+  "version": "v663-final-evidence-coverage-v1",
+  "summary": {
+    "redlines": 184,
+    "changedOffsets": 38,
+    "bpmChanges": 0,
+    "within3EvidenceSegments": 183,
+    "within3FullSegments": 145,
+    "within3BandResolvedSegments": 5,
+    "within3SparseBandSegments": 32,
+    "within3GridOnlyBandResolvedSegments": 1,
+    "unresolvedSegments": 1,
+    "unresolvedIndices": [
+      173
+    ],
+    "measuredSha256": "ab718201eb684bf35f225d69d49c4cc446bf2175ba194849684c3484601be8d1",
+    "note": "3ms 是候选红线与绝对 onset 的自动化一致性判据，不等同于人工听音真值；无峰不会被计作 0ms。"
+  },
+  "segments": [
+    {
+      "index": 0,
+      "sourceTimeMs": 2080,
+      "timeMs": 2083,
+      "correctionMs": 3,
+      "bpm": 180.0000000000002,
+      "gridCount": 3,
+      "gridMedianMs": 0.07375072120476034,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 1,
+      "sourceTimeMs": 3410,
+      "timeMs": 3407,
+      "correctionMs": -3,
+      "bpm": 173.99999999999977,
+      "gridCount": 3,
+      "gridMedianMs": -0.5531911741009026,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 2,
+      "sourceTimeMs": 4100,
+      "timeMs": 4100,
+      "correctionMs": 0,
+      "bpm": 185.0000000000002,
+      "gridCount": 3,
+      "gridMedianMs": -2.812378761452237,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 3,
+      "sourceTimeMs": 4750,
+      "timeMs": 4750,
+      "correctionMs": 0,
+      "bpm": 176.9999999999998,
+      "gridCount": 9,
+      "gridMedianMs": -2.671908519173485,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 9,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 4,
+      "sourceTimeMs": 7800,
+      "timeMs": 7800,
+      "correctionMs": 0,
+      "bpm": 181.99999999999983,
+      "gridCount": 4,
+      "gridMedianMs": 2.974264732190477,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 5,
+      "sourceTimeMs": 8790,
+      "timeMs": 8790,
+      "correctionMs": 0,
+      "bpm": 175.99999999999994,
+      "gridCount": 7,
+      "gridMedianMs": -0.5148049720974086,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 7,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 6,
+      "sourceTimeMs": 11170,
+      "timeMs": 11170,
+      "correctionMs": 0,
+      "bpm": 187.99999999999986,
+      "gridCount": 2,
+      "gridMedianMs": 2.787023441725978,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 7,
+      "sourceTimeMs": 11490,
+      "timeMs": 11490,
+      "correctionMs": 0,
+      "bpm": 177.89999999999984,
+      "gridCount": 33,
+      "gridMedianMs": 1.4531969632480468,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 33,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 8,
+      "sourceTimeMs": 22285,
+      "timeMs": 22285,
+      "correctionMs": 0,
+      "bpm": 167.00000000000023,
+      "gridCount": 2,
+      "gridMedianMs": 2.733009055345974,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 9,
+      "sourceTimeMs": 22645,
+      "timeMs": 22645,
+      "correctionMs": 0,
+      "bpm": 186.00000000000017,
+      "gridCount": 3,
+      "gridMedianMs": 4.516448499642138,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_band_resolved",
+      "evidence": {
+        "bands": [
+          "low",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 9,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 3,
+            "gridMedianMs": 0.3140977001421561,
+            "objectCount": 0,
+            "objectMedianMs": null
+          },
+          {
+            "index": 9,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 3,
+            "gridMedianMs": 1.1391097480118333,
+            "objectCount": 0,
+            "objectMedianMs": null
+          }
+        ]
+      }
+    },
+    {
+      "index": 10,
+      "sourceTimeMs": 23291,
+      "timeMs": 23291,
+      "correctionMs": 0,
+      "bpm": 167.00000000000023,
+      "gridCount": 2,
+      "gridMedianMs": 0.2644288097108074,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 11,
+      "sourceTimeMs": 23651,
+      "timeMs": 23652,
+      "correctionMs": 1,
+      "bpm": 179.0,
+      "gridCount": 9,
+      "gridMedianMs": 1.2565836830654007,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 9,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 12,
+      "sourceTimeMs": 26337,
+      "timeMs": 26337,
+      "correctionMs": 0,
+      "bpm": 181.99999999999983,
+      "gridCount": 3,
+      "gridMedianMs": 0.07785799031626084,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 13,
+      "sourceTimeMs": 26997,
+      "timeMs": 26998,
+      "correctionMs": 1,
+      "bpm": 186.49999999999997,
+      "gridCount": 9,
+      "gridMedianMs": 0.6302486094864435,
+      "objectCount": 6,
+      "objectMedianMs": 0.4270699307853647,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 9,
+        "objectCount": 6
+      }
+    },
+    {
+      "index": 14,
+      "sourceTimeMs": 29893,
+      "timeMs": 29893,
+      "correctionMs": 0,
+      "bpm": 184.00000000000006,
+      "gridCount": 4,
+      "gridMedianMs": 1.0177320181428513,
+      "objectCount": 1,
+      "objectMedianMs": 2.2384054524154635,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 15,
+      "sourceTimeMs": 30873,
+      "timeMs": 30872,
+      "correctionMs": -1,
+      "bpm": 185.0000000000002,
+      "gridCount": 31,
+      "gridMedianMs": -0.9386885140629602,
+      "objectCount": 13,
+      "objectMedianMs": -0.25450608048413415,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 31,
+        "objectCount": 13
+      }
+    },
+    {
+      "index": 16,
+      "sourceTimeMs": 40601,
+      "timeMs": 40606,
+      "correctionMs": 5,
+      "bpm": 187.99999999999986,
+      "gridCount": 2,
+      "gridMedianMs": 0.05315191761110327,
+      "objectCount": 1,
+      "objectMedianMs": 2.5274478991050273,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 17,
+      "sourceTimeMs": 41241,
+      "timeMs": 41241,
+      "correctionMs": 0,
+      "bpm": 186.00000000000017,
+      "gridCount": 4,
+      "gridMedianMs": 3.5369334601455193,
+      "objectCount": 1,
+      "objectMedianMs": -7.489687100627634,
+      "status": "within3_band_resolved",
+      "evidence": {
+        "bands": [
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 17,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 4,
+            "gridMedianMs": 1.9587561342013942,
+            "objectCount": 1,
+            "objectMedianMs": 0.9446054628788261
+          }
+        ]
+      }
+    },
+    {
+      "index": 18,
+      "sourceTimeMs": 42531,
+      "timeMs": 42531,
+      "correctionMs": 0,
+      "bpm": 195.99999999999991,
+      "gridCount": 1,
+      "gridMedianMs": 4.475528481561923,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 18,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -1.507646047619346,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          },
+          {
+            "index": 18,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 2.737696201831568,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 19,
+      "sourceTimeMs": 42837,
+      "timeMs": 42837,
+      "correctionMs": 0,
+      "bpm": 181.8,
+      "gridCount": 3,
+      "gridMedianMs": -5.4789348665945,
+      "objectCount": 5,
+      "objectMedianMs": -0.8985799008150934,
+      "status": "within3_band_resolved",
+      "evidence": {
+        "bands": [
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 19,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 3,
+            "gridMedianMs": -0.7514506369698211,
+            "objectCount": 5,
+            "objectMedianMs": -0.07042338987230323
+          }
+        ]
+      }
+    },
+    {
+      "index": 20,
+      "sourceTimeMs": 43827,
+      "timeMs": 43826,
+      "correctionMs": -1,
+      "bpm": 186.00000000000017,
+      "gridCount": 9,
+      "gridMedianMs": -1.3171553155843867,
+      "objectCount": 11,
+      "objectMedianMs": 0.3891626836339128,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 9,
+        "objectCount": 11
+      }
+    },
+    {
+      "index": 21,
+      "sourceTimeMs": 46413,
+      "timeMs": 46413,
+      "correctionMs": 0,
+      "bpm": 187.99999999999986,
+      "gridCount": 3,
+      "gridMedianMs": 2.3610533696919447,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 22,
+      "sourceTimeMs": 47053,
+      "timeMs": 47055,
+      "correctionMs": 2,
+      "bpm": 186.00000000000017,
+      "gridCount": 8,
+      "gridMedianMs": -0.48821705826412654,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 8,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 23,
+      "sourceTimeMs": 49629,
+      "timeMs": 49629,
+      "correctionMs": 0,
+      "bpm": 186.10000000000002,
+      "gridCount": 11,
+      "gridMedianMs": 1.210585738059308,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 11,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 24,
+      "sourceTimeMs": 53175,
+      "timeMs": 53175,
+      "correctionMs": 0,
+      "bpm": 200.0,
+      "gridCount": 1,
+      "gridMedianMs": -4.463555004695081,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low"
+        ],
+        "measurements": [
+          {
+            "index": 24,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -1.7419615008766414,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 25,
+      "sourceTimeMs": 53475,
+      "timeMs": 53475,
+      "correctionMs": 0,
+      "bpm": 186.00000000000017,
+      "gridCount": 12,
+      "gridMedianMs": -0.29249793312192196,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 12,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 26,
+      "sourceTimeMs": 57031,
+      "timeMs": 57031,
+      "correctionMs": 0,
+      "bpm": 600.0,
+      "gridCount": 1,
+      "gridMedianMs": -1.506274862709688,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 27,
+      "sourceTimeMs": 57131,
+      "timeMs": 57131,
+      "correctionMs": 0,
+      "bpm": 185.0000000000002,
+      "gridCount": 5,
+      "gridMedianMs": -1.2652298641187372,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 5,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 28,
+      "sourceTimeMs": 58431,
+      "timeMs": 58431,
+      "correctionMs": 0,
+      "bpm": 189.49999999999997,
+      "gridCount": 17,
+      "gridMedianMs": -1.2547740085137775,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 17,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 29,
+      "sourceTimeMs": 63813,
+      "timeMs": 63813,
+      "correctionMs": 0,
+      "bpm": 186.00000000000017,
+      "gridCount": 4,
+      "gridMedianMs": 0.8208894076196884,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 30,
+      "sourceTimeMs": 64783,
+      "timeMs": 64783,
+      "correctionMs": 0,
+      "bpm": 189.99999999999974,
+      "gridCount": 5,
+      "gridMedianMs": -1.5269998222502181,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 5,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 31,
+      "sourceTimeMs": 66049,
+      "timeMs": 66049,
+      "correctionMs": 0,
+      "bpm": 189.99999999999974,
+      "gridCount": 2,
+      "gridMedianMs": 0.24416602627752582,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 32,
+      "sourceTimeMs": 66679,
+      "timeMs": 66679,
+      "correctionMs": 0,
+      "bpm": 333.00000000000034,
+      "gridCount": 1,
+      "gridMedianMs": -3.177009318736964,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 32,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -0.18901680783892516,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          },
+          {
+            "index": 32,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 0.17359222946106456,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 33,
+      "sourceTimeMs": 66859,
+      "timeMs": 66859,
+      "correctionMs": 0,
+      "bpm": 192.0,
+      "gridCount": 9,
+      "gridMedianMs": 0.2927776814904064,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 9,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 34,
+      "sourceTimeMs": 69365,
+      "timeMs": 69365,
+      "correctionMs": 0,
+      "bpm": 198.00000000000003,
+      "gridCount": 4,
+      "gridMedianMs": 2.0037992119032424,
+      "objectCount": 1,
+      "objectMedianMs": 6.263831130112521,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 34,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 4,
+            "gridMedianMs": -1.2191721365088597,
+            "objectCount": 1,
+            "objectMedianMs": -2.641766578439274,
+            "within3Consistent": true
+          },
+          {
+            "index": 34,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 4,
+            "gridMedianMs": -1.2045888470238424,
+            "objectCount": 1,
+            "objectMedianMs": -2.092401897054515,
+            "within3Consistent": true
+          },
+          {
+            "index": 34,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 4,
+            "gridMedianMs": 1.3416020027943887,
+            "objectCount": 1,
+            "objectMedianMs": 0.4489562761009438,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 35,
+      "sourceTimeMs": 70275,
+      "timeMs": 70275,
+      "correctionMs": 0,
+      "bpm": 133.99999999999991,
+      "gridCount": 4,
+      "gridMedianMs": 1.9941650656764978,
+      "objectCount": 3,
+      "objectMedianMs": -0.38554130723059643,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 3
+      }
+    },
+    {
+      "index": 36,
+      "sourceTimeMs": 72060,
+      "timeMs": 72062,
+      "correctionMs": 2,
+      "bpm": 130.99999999999986,
+      "gridCount": 32,
+      "gridMedianMs": 1.5311566363379825,
+      "objectCount": 20,
+      "objectMedianMs": -0.12521898987324676,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 32,
+        "objectCount": 20
+      }
+    },
+    {
+      "index": 37,
+      "sourceTimeMs": 86714,
+      "timeMs": 86714,
+      "correctionMs": 0,
+      "bpm": 125.0,
+      "gridCount": 1,
+      "gridMedianMs": -2.721687469369499,
+      "objectCount": 1,
+      "objectMedianMs": -2.721687469369499,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 38,
+      "sourceTimeMs": 87194,
+      "timeMs": 87194,
+      "correctionMs": 0,
+      "bpm": 250.0,
+      "gridCount": 1,
+      "gridMedianMs": -2.0041914975008694,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 39,
+      "sourceTimeMs": 87434,
+      "timeMs": 87434,
+      "correctionMs": 0,
+      "bpm": 240.0,
+      "gridCount": 1,
+      "gridMedianMs": -5.389891957194777,
+      "objectCount": 1,
+      "objectMedianMs": -5.389891957194777,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 39,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 1.2660654296487337,
+            "objectCount": 1,
+            "objectMedianMs": 1.2660654296487337,
+            "within3Consistent": true
+          },
+          {
+            "index": 39,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 0.42970435187453404,
+            "objectCount": 1,
+            "objectMedianMs": 0.42970435187453404,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 40,
+      "sourceTimeMs": 87684,
+      "timeMs": 87684,
+      "correctionMs": 0,
+      "bpm": 172.99999999999994,
+      "gridCount": 8,
+      "gridMedianMs": 2.3341318544044043,
+      "objectCount": 1,
+      "objectMedianMs": 5.544083296932513,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 40,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 9,
+            "gridMedianMs": 1.2170441245834809,
+            "objectCount": 1,
+            "objectMedianMs": 1.5953030330856564,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 41,
+      "sourceTimeMs": 90460,
+      "timeMs": 90460,
+      "correctionMs": 0,
+      "bpm": 174.99999999999991,
+      "gridCount": 4,
+      "gridMedianMs": -1.4721811189956497,
+      "objectCount": 1,
+      "objectMedianMs": -0.2775229679537006,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 42,
+      "sourceTimeMs": 91490,
+      "timeMs": 91490,
+      "correctionMs": 0,
+      "bpm": 189.99999999999974,
+      "gridCount": 2,
+      "gridMedianMs": -0.13193503179354593,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 43,
+      "sourceTimeMs": 91806,
+      "timeMs": 91806,
+      "correctionMs": 0,
+      "bpm": 171.00000000000006,
+      "gridCount": 3,
+      "gridMedianMs": 2.7870988114736974,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 44,
+      "sourceTimeMs": 92856,
+      "timeMs": 92856,
+      "correctionMs": 0,
+      "bpm": 171.00000000000006,
+      "gridCount": 8,
+      "gridMedianMs": -0.29929774906486273,
+      "objectCount": 4,
+      "objectMedianMs": 0.39516616101172986,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 8,
+        "objectCount": 4
+      }
+    },
+    {
+      "index": 45,
+      "sourceTimeMs": 95662,
+      "timeMs": 95662,
+      "correctionMs": 0,
+      "bpm": 168.00000000000006,
+      "gridCount": 5,
+      "gridMedianMs": -0.16222948899667244,
+      "objectCount": 1,
+      "objectMedianMs": 0.6839721585565712,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 5,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 46,
+      "sourceTimeMs": 97092,
+      "timeMs": 97092,
+      "correctionMs": 0,
+      "bpm": 170.5000000000001,
+      "gridCount": 16,
+      "gridMedianMs": -1.0057153939123964,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 16,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 47,
+      "sourceTimeMs": 102374,
+      "timeMs": 102374,
+      "correctionMs": 0,
+      "bpm": 167.00000000000023,
+      "gridCount": 2,
+      "gridMedianMs": -1.2149638172995765,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 48,
+      "sourceTimeMs": 102734,
+      "timeMs": 102734,
+      "correctionMs": 0,
+      "bpm": 171.99999999999977,
+      "gridCount": 12,
+      "gridMedianMs": -0.25928537578874966,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 12,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 49,
+      "sourceTimeMs": 106920,
+      "timeMs": 106920,
+      "correctionMs": 0,
+      "bpm": 164.00000000000017,
+      "gridCount": 2,
+      "gridMedianMs": 2.1126117049425375,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 50,
+      "sourceTimeMs": 107650,
+      "timeMs": 107650,
+      "correctionMs": 0,
+      "bpm": 178.0000000000001,
+      "gridCount": 3,
+      "gridMedianMs": 1.5007961680821609,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 51,
+      "sourceTimeMs": 108326,
+      "timeMs": 108326,
+      "correctionMs": 0,
+      "bpm": 857.0000000000005,
+      "gridCount": 1,
+      "gridMedianMs": 1.9023070577241015,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 52,
+      "sourceTimeMs": 108396,
+      "timeMs": 108396,
+      "correctionMs": 0,
+      "bpm": 194.9999999999998,
+      "gridCount": 175,
+      "gridMedianMs": -0.3631192847969942,
+      "objectCount": 402,
+      "objectMedianMs": 0.2538007454277249,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 175,
+        "objectCount": 402
+      }
+    },
+    {
+      "index": 53,
+      "sourceTimeMs": 162541,
+      "timeMs": 162541,
+      "correctionMs": 0,
+      "bpm": 193.99999999999994,
+      "gridCount": 2,
+      "gridMedianMs": -0.8998594340373529,
+      "objectCount": 1,
+      "objectMedianMs": 3.2044800715812016,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low"
+        ],
+        "measurements": [
+          {
+            "index": 53,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": 0.3836342759313993,
+            "objectCount": 1,
+            "objectMedianMs": 2.4972579376772046,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 54,
+      "sourceTimeMs": 162851,
+      "timeMs": 162851,
+      "correctionMs": 0,
+      "bpm": 352.99999999999994,
+      "gridCount": 2,
+      "gridMedianMs": -2.38119731216284,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 55,
+      "sourceTimeMs": 163021,
+      "timeMs": 163021,
+      "correctionMs": 0,
+      "bpm": 189.99999999999974,
+      "gridCount": 3,
+      "gridMedianMs": 0.9351251879706979,
+      "objectCount": 2,
+      "objectMedianMs": 0.6113460178457899,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 2
+      }
+    },
+    {
+      "index": 56,
+      "sourceTimeMs": 163967,
+      "timeMs": 163967,
+      "correctionMs": 0,
+      "bpm": 189.00000000000026,
+      "gridCount": 3,
+      "gridMedianMs": -3.492881033453159,
+      "objectCount": 3,
+      "objectMedianMs": 1.642171113024233,
+      "status": "within3_band_resolved",
+      "evidence": {
+        "bands": [
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 56,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 3,
+            "gridMedianMs": -0.10845974864787422,
+            "objectCount": 3,
+            "objectMedianMs": 0.21634178655222058
+          }
+        ]
+      }
+    },
+    {
+      "index": 57,
+      "sourceTimeMs": 164917,
+      "timeMs": 164917,
+      "correctionMs": 0,
+      "bpm": 375.0,
+      "gridCount": 1,
+      "gridMedianMs": -4.866637107450515,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 57,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -1.3619271151837893,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 58,
+      "sourceTimeMs": 165077,
+      "timeMs": 165077,
+      "correctionMs": 0,
+      "bpm": 184.00000000000006,
+      "gridCount": 4,
+      "gridMedianMs": -1.0587859980441863,
+      "objectCount": 6,
+      "objectMedianMs": 1.5755712613317883,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 6
+      }
+    },
+    {
+      "index": 59,
+      "sourceTimeMs": 166057,
+      "timeMs": 166057,
+      "correctionMs": 0,
+      "bpm": 189.99999999999974,
+      "gridCount": 2,
+      "gridMedianMs": 1.8589536179497372,
+      "objectCount": 5,
+      "objectMedianMs": 1.395075047359569,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 5
+      }
+    },
+    {
+      "index": 60,
+      "sourceTimeMs": 166687,
+      "timeMs": 166687,
+      "correctionMs": 0,
+      "bpm": 178.0000000000001,
+      "gridCount": 3,
+      "gridMedianMs": 0.0549440240720287,
+      "objectCount": 5,
+      "objectMedianMs": 2.7683304104430135,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 5
+      }
+    },
+    {
+      "index": 61,
+      "sourceTimeMs": 167363,
+      "timeMs": 167363,
+      "correctionMs": 0,
+      "bpm": 200.0,
+      "gridCount": 1,
+      "gridMedianMs": -1.7877526051306631,
+      "objectCount": 1,
+      "objectMedianMs": -1.7877526051306631,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 62,
+      "sourceTimeMs": 167663,
+      "timeMs": 167663,
+      "correctionMs": 0,
+      "bpm": 333.00000000000034,
+      "gridCount": 1,
+      "gridMedianMs": -2.4311582311056554,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 63,
+      "sourceTimeMs": 167843,
+      "timeMs": 167843,
+      "correctionMs": 0,
+      "bpm": 155.99999999999986,
+      "gridCount": 4,
+      "gridMedianMs": -2.18850359969656,
+      "objectCount": 6,
+      "objectMedianMs": 2.403059432777809,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 63,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 5,
+            "gridMedianMs": 0.5170842143706977,
+            "objectCount": 7,
+            "objectMedianMs": 2.5977893743256573,
+            "within3Consistent": true
+          },
+          {
+            "index": 63,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 0,
+            "gridMedianMs": null,
+            "objectCount": 1,
+            "objectMedianMs": 0.5246101851807907,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 64,
+      "sourceTimeMs": 169383,
+      "timeMs": 169383,
+      "correctionMs": 0,
+      "bpm": 153.99999999999986,
+      "gridCount": 2,
+      "gridMedianMs": -1.1901511759497225,
+      "objectCount": 1,
+      "objectMedianMs": -5.045927396509796,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low"
+        ],
+        "measurements": [
+          {
+            "index": 64,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": 0.8434867361793295,
+            "objectCount": 1,
+            "objectMedianMs": -1.021377324097557,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 65,
+      "sourceTimeMs": 169773,
+      "timeMs": 169774,
+      "correctionMs": 1,
+      "bpm": 155.00000000000014,
+      "gridCount": 3,
+      "gridMedianMs": 0.33451535695348866,
+      "objectCount": 5,
+      "objectMedianMs": 0.43128955049905926,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 5
+      }
+    },
+    {
+      "index": 66,
+      "sourceTimeMs": 170549,
+      "timeMs": 170549,
+      "correctionMs": 0,
+      "bpm": 6000.0,
+      "gridCount": 1,
+      "gridMedianMs": -0.48116217204369605,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 67,
+      "sourceTimeMs": 170559,
+      "timeMs": 170559,
+      "correctionMs": 0,
+      "bpm": 139.99999999999986,
+      "gridCount": 2,
+      "gridMedianMs": 2.06121627803077,
+      "objectCount": 1,
+      "objectMedianMs": 4.471712659113109,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 67,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": 0.24194225747487508,
+            "objectCount": 1,
+            "objectMedianMs": -2.2178272986784577,
+            "within3Consistent": true
+          },
+          {
+            "index": 67,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": 0.6709672709694132,
+            "objectCount": 1,
+            "objectMedianMs": 2.4489072240830865,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 68,
+      "sourceTimeMs": 170989,
+      "timeMs": 170989,
+      "correctionMs": 0,
+      "bpm": 136.00000000000009,
+      "gridCount": 2,
+      "gridMedianMs": -1.4622333833831362,
+      "objectCount": 1,
+      "objectMedianMs": -1.7778515316313133,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 69,
+      "sourceTimeMs": 171869,
+      "timeMs": 171869,
+      "correctionMs": 0,
+      "bpm": 146.0,
+      "gridCount": 2,
+      "gridMedianMs": 1.5653923009667778,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 70,
+      "sourceTimeMs": 172689,
+      "timeMs": 172689,
+      "correctionMs": 0,
+      "bpm": 141.9999999999999,
+      "gridCount": 3,
+      "gridMedianMs": 2.935538790625287,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 71,
+      "sourceTimeMs": 173955,
+      "timeMs": 173955,
+      "correctionMs": 0,
+      "bpm": 158.0,
+      "gridCount": 1,
+      "gridMedianMs": -1.7670706106291618,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 72,
+      "sourceTimeMs": 174335,
+      "timeMs": 174333,
+      "correctionMs": -2,
+      "bpm": 185.0000000000002,
+      "gridCount": 3,
+      "gridMedianMs": -2.9955526643025223,
+      "objectCount": 5,
+      "objectMedianMs": 0.4853357531828806,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 72,
+            "band": "high",
+            "correctionMs": -2,
+            "gridCount": 2,
+            "gridMedianMs": 1.8554733527707867,
+            "objectCount": 5,
+            "objectMedianMs": 0.2886811720090918,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 73,
+      "sourceTimeMs": 174985,
+      "timeMs": 174984,
+      "correctionMs": -1,
+      "bpm": 180.0000000000002,
+      "gridCount": 46,
+      "gridMedianMs": -0.33853869620361365,
+      "objectCount": 42,
+      "objectMedianMs": -0.5231606993329478,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 46,
+        "objectCount": 42
+      }
+    },
+    {
+      "index": 74,
+      "sourceTimeMs": 189988,
+      "timeMs": 189988,
+      "correctionMs": 0,
+      "bpm": 149.00000000000009,
+      "gridCount": 3,
+      "gridMedianMs": 0.3624547273211647,
+      "objectCount": 4,
+      "objectMedianMs": 0.397781560808653,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 4
+      }
+    },
+    {
+      "index": 75,
+      "sourceTimeMs": 190794,
+      "timeMs": 190794,
+      "correctionMs": 0,
+      "bpm": 175.99999999999994,
+      "gridCount": 1,
+      "gridMedianMs": -0.24971284589264542,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 76,
+      "sourceTimeMs": 191134,
+      "timeMs": 191134,
+      "correctionMs": 0,
+      "bpm": 333.00000000000034,
+      "gridCount": 1,
+      "gridMedianMs": -0.7586318471003324,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 77,
+      "sourceTimeMs": 191314,
+      "timeMs": 191311,
+      "correctionMs": -3,
+      "bpm": 179.0,
+      "gridCount": 9,
+      "gridMedianMs": -1.83019323827466,
+      "objectCount": 1,
+      "objectMedianMs": -2.1668258903664537,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 9,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 78,
+      "sourceTimeMs": 194000,
+      "timeMs": 194000,
+      "correctionMs": 0,
+      "bpm": 187.99999999999986,
+      "gridCount": 2,
+      "gridMedianMs": -1.1045607762789587,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 79,
+      "sourceTimeMs": 194320,
+      "timeMs": 194320,
+      "correctionMs": 0,
+      "bpm": 176.9999999999998,
+      "gridCount": 6,
+      "gridMedianMs": -2.6690940330008743,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 6,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 80,
+      "sourceTimeMs": 196350,
+      "timeMs": 196350,
+      "correctionMs": 0,
+      "bpm": 184.50000000000017,
+      "gridCount": 4,
+      "gridMedianMs": 2.5074952704890165,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 81,
+      "sourceTimeMs": 197326,
+      "timeMs": 197326,
+      "correctionMs": 0,
+      "bpm": 174.99999999999991,
+      "gridCount": 4,
+      "gridMedianMs": 0.836598194684484,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 82,
+      "sourceTimeMs": 198356,
+      "timeMs": 198356,
+      "correctionMs": 0,
+      "bpm": 184.00000000000006,
+      "gridCount": 4,
+      "gridMedianMs": -1.096878455238766,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 83,
+      "sourceTimeMs": 199336,
+      "timeMs": 199339,
+      "correctionMs": 3,
+      "bpm": 174.99999999999991,
+      "gridCount": 3,
+      "gridMedianMs": 0.1704715916130226,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 84,
+      "sourceTimeMs": 200362,
+      "timeMs": 200362,
+      "correctionMs": 0,
+      "bpm": 181.99999999999983,
+      "gridCount": 3,
+      "gridMedianMs": 0.95831145226839,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 85,
+      "sourceTimeMs": 201022,
+      "timeMs": 201022,
+      "correctionMs": 0,
+      "bpm": 175.99999999999994,
+      "gridCount": 1,
+      "gridMedianMs": 0.2989707929373253,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 86,
+      "sourceTimeMs": 201362,
+      "timeMs": 201362,
+      "correctionMs": 0,
+      "bpm": 179.0,
+      "gridCount": 6,
+      "gridMedianMs": 0.5901569928246317,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 6,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 87,
+      "sourceTimeMs": 203368,
+      "timeMs": 203368,
+      "correctionMs": 0,
+      "bpm": 175.99999999999994,
+      "gridCount": 1,
+      "gridMedianMs": 2.1956188264593948,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 88,
+      "sourceTimeMs": 203708,
+      "timeMs": 203708,
+      "correctionMs": 0,
+      "bpm": 230.99999999999977,
+      "gridCount": 2,
+      "gridMedianMs": 1.1579658527043648,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 89,
+      "sourceTimeMs": 203968,
+      "timeMs": 203968,
+      "correctionMs": 0,
+      "bpm": 174.99999999999991,
+      "gridCount": 32,
+      "gridMedianMs": -0.38972717041906435,
+      "objectCount": 85,
+      "objectMedianMs": -0.5457722605206072,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 32,
+        "objectCount": 85
+      }
+    },
+    {
+      "index": 90,
+      "sourceTimeMs": 214936,
+      "timeMs": 214936,
+      "correctionMs": 0,
+      "bpm": 174.99999999999991,
+      "gridCount": 12,
+      "gridMedianMs": -0.09176574123557657,
+      "objectCount": 18,
+      "objectMedianMs": 0.6749343612900702,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 12,
+        "objectCount": 18
+      }
+    },
+    {
+      "index": 91,
+      "sourceTimeMs": 219052,
+      "timeMs": 219050,
+      "correctionMs": -2,
+      "bpm": 173.99999999999977,
+      "gridCount": 4,
+      "gridMedianMs": -2.2860591564385686,
+      "objectCount": 6,
+      "objectMedianMs": -0.33775816395063885,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 6
+      }
+    },
+    {
+      "index": 92,
+      "sourceTimeMs": 220428,
+      "timeMs": 220428,
+      "correctionMs": 0,
+      "bpm": 174.99999999999991,
+      "gridCount": 13,
+      "gridMedianMs": -0.7639079475775361,
+      "objectCount": 22,
+      "objectMedianMs": 1.0100399818329606,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 13,
+        "objectCount": 22
+      }
+    },
+    {
+      "index": 93,
+      "sourceTimeMs": 224544,
+      "timeMs": 224544,
+      "correctionMs": 0,
+      "bpm": 174.99999999999991,
+      "gridCount": 32,
+      "gridMedianMs": 1.2950926644116407,
+      "objectCount": 56,
+      "objectMedianMs": -0.4681979101442266,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 32,
+        "objectCount": 56
+      }
+    },
+    {
+      "index": 94,
+      "sourceTimeMs": 235511,
+      "timeMs": 235512,
+      "correctionMs": 1,
+      "bpm": 174.99999999999991,
+      "gridCount": 16,
+      "gridMedianMs": 2.524736412015045,
+      "objectCount": 30,
+      "objectMedianMs": -0.8504151331726462,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "mid",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 94,
+            "band": "mid",
+            "correctionMs": 1,
+            "gridCount": 16,
+            "gridMedianMs": 0.5593650142982369,
+            "objectCount": 30,
+            "objectMedianMs": -0.22125323570799083,
+            "within3Consistent": true
+          },
+          {
+            "index": 94,
+            "band": "high",
+            "correctionMs": 1,
+            "gridCount": 16,
+            "gridMedianMs": -1.4641522853635252,
+            "objectCount": 30,
+            "objectMedianMs": -0.5821692469326081,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 95,
+      "sourceTimeMs": 240993,
+      "timeMs": 240994,
+      "correctionMs": 1,
+      "bpm": 174.99999999999991,
+      "gridCount": 8,
+      "gridMedianMs": 2.356043435342144,
+      "objectCount": 16,
+      "objectMedianMs": -0.5279487500374671,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 8,
+        "objectCount": 16
+      }
+    },
+    {
+      "index": 96,
+      "sourceTimeMs": 243729,
+      "timeMs": 243729,
+      "correctionMs": 0,
+      "bpm": 171.00000000000006,
+      "gridCount": 1,
+      "gridMedianMs": -7.5328117315948475,
+      "objectCount": 1,
+      "objectMedianMs": -7.5328117315948475,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 96,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -1.3082201804500073,
+            "objectCount": 1,
+            "objectMedianMs": -1.3082201804500073,
+            "within3Consistent": true
+          },
+          {
+            "index": 96,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -0.7897235593700316,
+            "objectCount": 1,
+            "objectMedianMs": -0.7897235593700316,
+            "within3Consistent": true
+          },
+          {
+            "index": 96,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 0.664221660757903,
+            "objectCount": 1,
+            "objectMedianMs": 0.664221660757903,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 97,
+      "sourceTimeMs": 244079,
+      "timeMs": 244079,
+      "correctionMs": 0,
+      "bpm": 105.99999999999993,
+      "gridCount": 2,
+      "gridMedianMs": 0.08453876052226406,
+      "objectCount": 1,
+      "objectMedianMs": 1.6349206349404994,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 98,
+      "sourceTimeMs": 245209,
+      "timeMs": 245209,
+      "correctionMs": 0,
+      "bpm": 160.0,
+      "gridCount": 2,
+      "gridMedianMs": 1.9205351923010312,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 99,
+      "sourceTimeMs": 245585,
+      "timeMs": 245585,
+      "correctionMs": 0,
+      "bpm": 153.99999999999986,
+      "gridCount": 5,
+      "gridMedianMs": -1.900412181217689,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 5,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 100,
+      "sourceTimeMs": 247145,
+      "timeMs": 247145,
+      "correctionMs": 0,
+      "bpm": 260.8695652173913,
+      "gridCount": 2,
+      "gridMedianMs": -0.27567260386422276,
+      "objectCount": 2,
+      "objectMedianMs": -0.5975324797909707,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 2
+      }
+    },
+    {
+      "index": 101,
+      "sourceTimeMs": 247605,
+      "timeMs": 247604,
+      "correctionMs": -1,
+      "bpm": 289.9999999999999,
+      "gridCount": 4,
+      "gridMedianMs": -0.9074672757269582,
+      "objectCount": 4,
+      "objectMedianMs": 0.9747799705073703,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 4
+      }
+    },
+    {
+      "index": 102,
+      "sourceTimeMs": 248225,
+      "timeMs": 248225,
+      "correctionMs": 0,
+      "bpm": 600.0,
+      "gridCount": 1,
+      "gridMedianMs": 3.2092935763357673,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "mid",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 102,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 0.9816649301792495,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          },
+          {
+            "index": 102,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -1.544031684694346,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 103,
+      "sourceTimeMs": 248325,
+      "timeMs": 248325,
+      "correctionMs": 0,
+      "bpm": 250.0,
+      "gridCount": 2,
+      "gridMedianMs": -0.9917653655575123,
+      "objectCount": 1,
+      "objectMedianMs": -0.6872047773504164,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 104,
+      "sourceTimeMs": 248565,
+      "timeMs": 248566,
+      "correctionMs": 1,
+      "bpm": 400.0,
+      "gridCount": 2,
+      "gridMedianMs": 0.6424287163681583,
+      "objectCount": 1,
+      "objectMedianMs": 2.305553054466145,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 105,
+      "sourceTimeMs": 248715,
+      "timeMs": 248718,
+      "correctionMs": 3,
+      "bpm": 270.0000000000003,
+      "gridCount": 3,
+      "gridMedianMs": 1.5811833865009248,
+      "objectCount": 2,
+      "objectMedianMs": -1.3650447582040215,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 2
+      }
+    },
+    {
+      "index": 106,
+      "sourceTimeMs": 249381,
+      "timeMs": 249381,
+      "correctionMs": 0,
+      "bpm": 333.00000000000034,
+      "gridCount": 1,
+      "gridMedianMs": -0.4291092088678852,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 107,
+      "sourceTimeMs": 249561,
+      "timeMs": 249559,
+      "correctionMs": -2,
+      "bpm": 289.9999999999999,
+      "gridCount": 31,
+      "gridMedianMs": -1.0830401125713252,
+      "objectCount": 43,
+      "objectMedianMs": 1.0204128942859825,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 31,
+        "objectCount": 43
+      }
+    },
+    {
+      "index": 108,
+      "sourceTimeMs": 255773,
+      "timeMs": 255772,
+      "correctionMs": -1,
+      "bpm": 264.99999999999955,
+      "gridCount": 3,
+      "gridMedianMs": 0.14484344751690514,
+      "objectCount": 6,
+      "objectMedianMs": 0.36043168013566174,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 6
+      }
+    },
+    {
+      "index": 109,
+      "sourceTimeMs": 256453,
+      "timeMs": 256450,
+      "correctionMs": -3,
+      "bpm": 234.00000000000037,
+      "gridCount": 4,
+      "gridMedianMs": 0.2377175104629714,
+      "objectCount": 6,
+      "objectMedianMs": 0.4428457155881915,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 6
+      }
+    },
+    {
+      "index": 110,
+      "sourceTimeMs": 257223,
+      "timeMs": 257223,
+      "correctionMs": 0,
+      "bpm": 428.99999999999955,
+      "gridCount": 2,
+      "gridMedianMs": -2.7886854805547046,
+      "objectCount": 1,
+      "objectMedianMs": -7.4155126902332995,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 110,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": 2.18587349524023,
+            "objectCount": 1,
+            "objectMedianMs": 0.7821057397522964,
+            "within3Consistent": true
+          },
+          {
+            "index": 110,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": 2.6904760916659143,
+            "objectCount": 1,
+            "objectMedianMs": 2.0602915139170364,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 111,
+      "sourceTimeMs": 257363,
+      "timeMs": 257365,
+      "correctionMs": 2,
+      "bpm": 205.0000000000002,
+      "gridCount": 4,
+      "gridMedianMs": -0.4636450607649749,
+      "objectCount": 6,
+      "objectMedianMs": -0.43925481686892454,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 6
+      }
+    },
+    {
+      "index": 112,
+      "sourceTimeMs": 258533,
+      "timeMs": 258533,
+      "correctionMs": 0,
+      "bpm": 219.0,
+      "gridCount": 4,
+      "gridMedianMs": 1.6841284129041014,
+      "objectCount": 6,
+      "objectMedianMs": 2.6156352622201666,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 6
+      }
+    },
+    {
+      "index": 113,
+      "sourceTimeMs": 259629,
+      "timeMs": 259628,
+      "correctionMs": -1,
+      "bpm": 232.99999999999991,
+      "gridCount": 4,
+      "gridMedianMs": -0.4603458490455523,
+      "objectCount": 6,
+      "objectMedianMs": -0.06229495657316875,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 6
+      }
+    },
+    {
+      "index": 114,
+      "sourceTimeMs": 260659,
+      "timeMs": 260658,
+      "correctionMs": -1,
+      "bpm": 267.00000000000057,
+      "gridCount": 3,
+      "gridMedianMs": -0.018003445817157626,
+      "objectCount": 4,
+      "objectMedianMs": 0.22751803071878385,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 4
+      }
+    },
+    {
+      "index": 115,
+      "sourceTimeMs": 261109,
+      "timeMs": 261111,
+      "correctionMs": 2,
+      "bpm": 291.0000000000004,
+      "gridCount": 6,
+      "gridMedianMs": 0.30919890524819493,
+      "objectCount": 12,
+      "objectMedianMs": -0.377735536385444,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 6,
+        "objectCount": 12
+      }
+    },
+    {
+      "index": 116,
+      "sourceTimeMs": 262345,
+      "timeMs": 262345,
+      "correctionMs": 0,
+      "bpm": 307.9999999999997,
+      "gridCount": 3,
+      "gridMedianMs": -0.31006806826917455,
+      "objectCount": 4,
+      "objectMedianMs": -3.0095958535384852,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 116,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 3,
+            "gridMedianMs": 1.908674040751066,
+            "objectCount": 4,
+            "objectMedianMs": 0.9170166632102337,
+            "within3Consistent": true
+          },
+          {
+            "index": 116,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 3,
+            "gridMedianMs": -0.2889782526763156,
+            "objectCount": 4,
+            "objectMedianMs": 0.7059801406867336,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 117,
+      "sourceTimeMs": 262735,
+      "timeMs": 262735,
+      "correctionMs": 0,
+      "bpm": 335.99999999999915,
+      "gridCount": 9,
+      "gridMedianMs": -0.6996784578659572,
+      "objectCount": 16,
+      "objectMedianMs": 0.13593961362494156,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 9,
+        "objectCount": 16
+      }
+    },
+    {
+      "index": 118,
+      "sourceTimeMs": 264165,
+      "timeMs": 264169,
+      "correctionMs": 4,
+      "bpm": 285.9999999999997,
+      "gridCount": 2,
+      "gridMedianMs": 0.6023219780763611,
+      "objectCount": 3,
+      "objectMedianMs": 0.2533928994089365,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 3
+      }
+    },
+    {
+      "index": 119,
+      "sourceTimeMs": 264585,
+      "timeMs": 264585,
+      "correctionMs": 0,
+      "bpm": 316.0,
+      "gridCount": 2,
+      "gridMedianMs": -0.852718997746706,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 120,
+      "sourceTimeMs": 264775,
+      "timeMs": 264775,
+      "correctionMs": 0,
+      "bpm": 193.99999999999994,
+      "gridCount": 1,
+      "gridMedianMs": -1.1394361359998584,
+      "objectCount": 1,
+      "objectMedianMs": -1.1394361359998584,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 121,
+      "sourceTimeMs": 265085,
+      "timeMs": 265079,
+      "correctionMs": -6,
+      "bpm": 377.9999999999994,
+      "gridCount": 4,
+      "gridMedianMs": 1.0638243071734905,
+      "objectCount": 2,
+      "objectMedianMs": -0.3194443472311832,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 2
+      }
+    },
+    {
+      "index": 122,
+      "sourceTimeMs": 265561,
+      "timeMs": 265561,
+      "correctionMs": 0,
+      "bpm": 333.00000000000034,
+      "gridCount": 2,
+      "gridMedianMs": 1.415294128441019,
+      "objectCount": 1,
+      "objectMedianMs": 0.41044805757701397,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 123,
+      "sourceTimeMs": 265921,
+      "timeMs": 265921,
+      "correctionMs": 0,
+      "bpm": 293.00000000000006,
+      "gridCount": 3,
+      "gridMedianMs": -1.2266919200774282,
+      "objectCount": 1,
+      "objectMedianMs": 4.783639278204646,
+      "status": "within3_grid_only_band_resolved",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 123,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 3,
+            "gridMedianMs": -1.2421297955443151,
+            "objectCount": 1,
+            "objectMedianMs": 4.300304700911511,
+            "within3Consistent": false
+          },
+          {
+            "index": 123,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 3,
+            "gridMedianMs": -0.7753537140088156,
+            "objectCount": 1,
+            "objectMedianMs": -5.484839428914711,
+            "within3Consistent": false
+          }
+        ],
+        "reason": "full/low/mid 网格峰一致；唯一物件峰跨带不稳定，不作为反证。"
+      }
+    },
+    {
+      "index": 124,
+      "sourceTimeMs": 266331,
+      "timeMs": 266331,
+      "correctionMs": 0,
+      "bpm": 203.0000000000001,
+      "gridCount": 2,
+      "gridMedianMs": 4.808468006260227,
+      "objectCount": 1,
+      "objectMedianMs": 7.1231339232763276,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 124,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": -2.6420649118663277,
+            "objectCount": 1,
+            "objectMedianMs": -2.061213619890623,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 125,
+      "sourceTimeMs": 266921,
+      "timeMs": 266921,
+      "correctionMs": 0,
+      "bpm": 92.00000000000003,
+      "gridCount": 3,
+      "gridMedianMs": 0.16498356952797621,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 126,
+      "sourceTimeMs": 268231,
+      "timeMs": 268231,
+      "correctionMs": 0,
+      "bpm": 124.00000000000013,
+      "gridCount": 2,
+      "gridMedianMs": 2.183613293338567,
+      "objectCount": 1,
+      "objectMedianMs": 3.3313795785652474,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 126,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": -1.6617495199898258,
+            "objectCount": 1,
+            "objectMedianMs": 0.33199765806784853,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 127,
+      "sourceTimeMs": 269197,
+      "timeMs": 269197,
+      "correctionMs": 0,
+      "bpm": 114.99999999999991,
+      "gridCount": 1,
+      "gridMedianMs": 5.652045026130509,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 127,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -1.1591139029478654,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          },
+          {
+            "index": 127,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 2.616987753252033,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 128,
+      "sourceTimeMs": 269717,
+      "timeMs": 269717,
+      "correctionMs": 0,
+      "bpm": 129.99999999999986,
+      "gridCount": 1,
+      "gridMedianMs": 0.34048806253122166,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 129,
+      "sourceTimeMs": 270177,
+      "timeMs": 270177,
+      "correctionMs": 0,
+      "bpm": 125.0,
+      "gridCount": 5,
+      "gridMedianMs": 2.0710393876070157,
+      "objectCount": 2,
+      "objectMedianMs": -0.3066182178154122,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 5,
+        "objectCount": 2
+      }
+    },
+    {
+      "index": 130,
+      "sourceTimeMs": 272103,
+      "timeMs": 272103,
+      "correctionMs": 0,
+      "bpm": 128.0,
+      "gridCount": 9,
+      "gridMedianMs": 1.8555853333091363,
+      "objectCount": 3,
+      "objectMedianMs": -0.4297418899368495,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 9,
+        "objectCount": 3
+      }
+    },
+    {
+      "index": 131,
+      "sourceTimeMs": 275859,
+      "timeMs": 275859,
+      "correctionMs": 0,
+      "bpm": 133.00000000000006,
+      "gridCount": 1,
+      "gridMedianMs": -2.7557445987476967,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 132,
+      "sourceTimeMs": 276309,
+      "timeMs": 276309,
+      "correctionMs": 0,
+      "bpm": 375.0,
+      "gridCount": 1,
+      "gridMedianMs": -1.0237949712900445,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 133,
+      "sourceTimeMs": 276469,
+      "timeMs": 276469,
+      "correctionMs": 0,
+      "bpm": 130.99999999999986,
+      "gridCount": 4,
+      "gridMedianMs": -0.9343925446155481,
+      "objectCount": 1,
+      "objectMedianMs": -1.3281838512048125,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 4,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 134,
+      "sourceTimeMs": 278299,
+      "timeMs": 278299,
+      "correctionMs": 0,
+      "bpm": 143.9999999999999,
+      "gridCount": 1,
+      "gridMedianMs": -1.9013147068908438,
+      "objectCount": 1,
+      "objectMedianMs": -6.746692640823312,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 134,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 1.593461471842602,
+            "objectCount": 1,
+            "objectMedianMs": 2.6289167554932646,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 135,
+      "sourceTimeMs": 278715,
+      "timeMs": 278715,
+      "correctionMs": 0,
+      "bpm": 128.0,
+      "gridCount": 2,
+      "gridMedianMs": 1.7651735320105217,
+      "objectCount": 2,
+      "objectMedianMs": -0.25802724974346347,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 2
+      }
+    },
+    {
+      "index": 136,
+      "sourceTimeMs": 279185,
+      "timeMs": 279185,
+      "correctionMs": 0,
+      "bpm": 121.9999999999999,
+      "gridCount": 1,
+      "gridMedianMs": 0.1805284665315412,
+      "objectCount": 1,
+      "objectMedianMs": 0.1805284665315412,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 137,
+      "sourceTimeMs": 279675,
+      "timeMs": 279675,
+      "correctionMs": 0,
+      "bpm": 139.99999999999986,
+      "gridCount": 2,
+      "gridMedianMs": 2.219609774678247,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 138,
+      "sourceTimeMs": 280105,
+      "timeMs": 280105,
+      "correctionMs": 0,
+      "bpm": 129.99999999999986,
+      "gridCount": 1,
+      "gridMedianMs": 0.8000045574153773,
+      "objectCount": 1,
+      "objectMedianMs": 0.8000045574153773,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 139,
+      "sourceTimeMs": 280565,
+      "timeMs": 280565,
+      "correctionMs": 0,
+      "bpm": 118.00000000000011,
+      "gridCount": 2,
+      "gridMedianMs": -4.1396577808773145,
+      "objectCount": 1,
+      "objectMedianMs": -4.593603452376556,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 139,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": -0.9412514118594117,
+            "objectCount": 1,
+            "objectMedianMs": 1.7665061904117465,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 140,
+      "sourceTimeMs": 281075,
+      "timeMs": 281075,
+      "correctionMs": 0,
+      "bpm": 300.0,
+      "gridCount": 1,
+      "gridMedianMs": -5.21113583818078,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 140,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -0.18797912751324475,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          },
+          {
+            "index": 140,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 2.3064842004096135,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          },
+          {
+            "index": 140,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -0.7397956170607358,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 141,
+      "sourceTimeMs": 281275,
+      "timeMs": 281275,
+      "correctionMs": 0,
+      "bpm": 118.99999999999999,
+      "gridCount": 2,
+      "gridMedianMs": 3.478297013352858,
+      "objectCount": 2,
+      "objectMedianMs": 3.579137349501252,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 141,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": -0.41809972704504617,
+            "objectCount": 2,
+            "objectMedianMs": -0.3172593908966519,
+            "within3Consistent": true
+          },
+          {
+            "index": 141,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": 1.9910013939079363,
+            "objectCount": 2,
+            "objectMedianMs": 2.0918417300563306,
+            "within3Consistent": true
+          },
+          {
+            "index": 141,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": 1.5641260664269794,
+            "objectCount": 2,
+            "objectMedianMs": 1.6649664025753736,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 142,
+      "sourceTimeMs": 281780,
+      "timeMs": 281780,
+      "correctionMs": 0,
+      "bpm": 300.0,
+      "gridCount": 1,
+      "gridMedianMs": 2.821063255832996,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 143,
+      "sourceTimeMs": 281980,
+      "timeMs": 281980,
+      "correctionMs": 0,
+      "bpm": 124.00000000000013,
+      "gridCount": 3,
+      "gridMedianMs": 0.5519608918111771,
+      "objectCount": 1,
+      "objectMedianMs": 0.5519608918111771,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 144,
+      "sourceTimeMs": 282950,
+      "timeMs": 282950,
+      "correctionMs": 0,
+      "bpm": 171.00000000000006,
+      "gridCount": 2,
+      "gridMedianMs": 1.8126857705647126,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 145,
+      "sourceTimeMs": 283300,
+      "timeMs": 283304,
+      "correctionMs": 4,
+      "bpm": 110.99999999999991,
+      "gridCount": 1,
+      "gridMedianMs": 0.23493880714522675,
+      "objectCount": 1,
+      "objectMedianMs": 0.23493880714522675,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 146,
+      "sourceTimeMs": 283840,
+      "timeMs": 283840,
+      "correctionMs": 0,
+      "bpm": 352.99999999999994,
+      "gridCount": 2,
+      "gridMedianMs": 1.735005326452665,
+      "objectCount": 1,
+      "objectMedianMs": 4.783932660648134,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 146,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": -0.5164972647617105,
+            "objectCount": 1,
+            "objectMedianMs": 1.2522512645809911,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 147,
+      "sourceTimeMs": 284010,
+      "timeMs": 284011,
+      "correctionMs": 1,
+      "bpm": 174.99999999999991,
+      "gridCount": 3,
+      "gridMedianMs": 7.38417688163463,
+      "objectCount": 2,
+      "objectMedianMs": -6.106858224986354,
+      "status": "within3_band_resolved",
+      "evidence": {
+        "bands": [
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 147,
+            "band": "mid",
+            "correctionMs": 1,
+            "gridCount": 3,
+            "gridMedianMs": 2.1462416072026826,
+            "objectCount": 2,
+            "objectMedianMs": 1.343902911292389
+          }
+        ]
+      }
+    },
+    {
+      "index": 148,
+      "sourceTimeMs": 285036,
+      "timeMs": 285036,
+      "correctionMs": 0,
+      "bpm": 158.0,
+      "gridCount": 2,
+      "gridMedianMs": 2.2736277477815747,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 149,
+      "sourceTimeMs": 285416,
+      "timeMs": 285416,
+      "correctionMs": 0,
+      "bpm": 164.00000000000017,
+      "gridCount": 2,
+      "gridMedianMs": -1.7373950576293282,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 150,
+      "sourceTimeMs": 286146,
+      "timeMs": 286146,
+      "correctionMs": 0,
+      "bpm": 158.99999999999991,
+      "gridCount": 3,
+      "gridMedianMs": -0.45815812557702884,
+      "objectCount": 1,
+      "objectMedianMs": -0.45815812557702884,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 151,
+      "sourceTimeMs": 287276,
+      "timeMs": 287276,
+      "correctionMs": 0,
+      "bpm": 146.0,
+      "gridCount": 1,
+      "gridMedianMs": -0.6647271467954852,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 152,
+      "sourceTimeMs": 287686,
+      "timeMs": 287687,
+      "correctionMs": 1,
+      "bpm": 147.00000000000017,
+      "gridCount": 8,
+      "gridMedianMs": 0.929581648320891,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 8,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 153,
+      "sourceTimeMs": 290952,
+      "timeMs": 290952,
+      "correctionMs": 0,
+      "bpm": 158.0,
+      "gridCount": 2,
+      "gridMedianMs": 2.4590635485365056,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 154,
+      "sourceTimeMs": 291332,
+      "timeMs": 291332,
+      "correctionMs": 0,
+      "bpm": 183.00000000000023,
+      "gridCount": 3,
+      "gridMedianMs": -0.7729581165476702,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 155,
+      "sourceTimeMs": 291988,
+      "timeMs": 291988,
+      "correctionMs": 0,
+      "bpm": 180.0000000000002,
+      "gridCount": 39,
+      "gridMedianMs": -0.4967206136789173,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 39,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 156,
+      "sourceTimeMs": 304982,
+      "timeMs": 304982,
+      "correctionMs": 0,
+      "bpm": 179.0,
+      "gridCount": 2,
+      "gridMedianMs": -1.0840900997573044,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 157,
+      "sourceTimeMs": 305652,
+      "timeMs": 305652,
+      "correctionMs": 0,
+      "bpm": 158.0,
+      "gridCount": 3,
+      "gridMedianMs": -2.7764422121690586,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 158,
+      "sourceTimeMs": 306412,
+      "timeMs": 306412,
+      "correctionMs": 0,
+      "bpm": 181.99999999999983,
+      "gridCount": 2,
+      "gridMedianMs": 2.5962775601656176,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 159,
+      "sourceTimeMs": 306742,
+      "timeMs": 306742,
+      "correctionMs": 0,
+      "bpm": 110.99999999999991,
+      "gridCount": 1,
+      "gridMedianMs": 4.883222367207054,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low"
+        ],
+        "measurements": [
+          {
+            "index": 159,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -0.7260742512880825,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 160,
+      "sourceTimeMs": 307282,
+      "timeMs": 307282,
+      "correctionMs": 0,
+      "bpm": 184.00000000000006,
+      "gridCount": 3,
+      "gridMedianMs": 1.0986862515565008,
+      "objectCount": 4,
+      "objectMedianMs": 1.344562616024632,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 4
+      }
+    },
+    {
+      "index": 161,
+      "sourceTimeMs": 308258,
+      "timeMs": 308257,
+      "correctionMs": -1,
+      "bpm": 180.0000000000002,
+      "gridCount": 40,
+      "gridMedianMs": -0.10335713368840516,
+      "objectCount": 52,
+      "objectMedianMs": -0.10335713368840516,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 40,
+        "objectCount": 52
+      }
+    },
+    {
+      "index": 162,
+      "sourceTimeMs": 321262,
+      "timeMs": 321262,
+      "correctionMs": 0,
+      "bpm": 179.0,
+      "gridCount": 2,
+      "gridMedianMs": 2.482439365092432,
+      "objectCount": 2,
+      "objectMedianMs": 2.5802047282340936,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 2
+      }
+    },
+    {
+      "index": 163,
+      "sourceTimeMs": 321932,
+      "timeMs": 321932,
+      "correctionMs": 0,
+      "bpm": 160.0,
+      "gridCount": 2,
+      "gridMedianMs": -2.2182300013373606,
+      "objectCount": 3,
+      "objectMedianMs": -1.0430581172695383,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 3
+      }
+    },
+    {
+      "index": 164,
+      "sourceTimeMs": 322682,
+      "timeMs": 322682,
+      "correctionMs": 0,
+      "bpm": 138.00000000000006,
+      "gridCount": 2,
+      "gridMedianMs": -3.757060241739964,
+      "objectCount": 4,
+      "objectMedianMs": -2.317768488661386,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 164,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": 1.9035749250033405,
+            "objectCount": 4,
+            "objectMedianMs": 2.2879483171273023,
+            "within3Consistent": true
+          },
+          {
+            "index": 164,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": 0.5617334323760588,
+            "objectCount": 4,
+            "objectMedianMs": -2.3516201430757064,
+            "within3Consistent": true
+          },
+          {
+            "index": 164,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": -2.6283610572863836,
+            "objectCount": 4,
+            "objectMedianMs": -2.237056709447643,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 165,
+      "sourceTimeMs": 323552,
+      "timeMs": 323550,
+      "correctionMs": -2,
+      "bpm": 180.0000000000002,
+      "gridCount": 42,
+      "gridMedianMs": -0.2681076401495375,
+      "objectCount": 61,
+      "objectMedianMs": 0.5453502226155251,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 42,
+        "objectCount": 61
+      }
+    },
+    {
+      "index": 166,
+      "sourceTimeMs": 337541,
+      "timeMs": 337547,
+      "correctionMs": 6,
+      "bpm": 162.00000000000017,
+      "gridCount": 1,
+      "gridMedianMs": -0.4600604571751319,
+      "objectCount": 1,
+      "objectMedianMs": -0.4600604571751319,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 167,
+      "sourceTimeMs": 337911,
+      "timeMs": 337911,
+      "correctionMs": 0,
+      "bpm": 158.0,
+      "gridCount": 3,
+      "gridMedianMs": -1.0670883728889748,
+      "objectCount": 4,
+      "objectMedianMs": 0.40657041501253843,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 3,
+        "objectCount": 4
+      }
+    },
+    {
+      "index": 168,
+      "sourceTimeMs": 338671,
+      "timeMs": 338671,
+      "correctionMs": 0,
+      "bpm": 155.00000000000014,
+      "gridCount": 5,
+      "gridMedianMs": -1.5049785988521762,
+      "objectCount": 1,
+      "objectMedianMs": -1.5734174867975526,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 5,
+        "objectCount": 1
+      }
+    },
+    {
+      "index": 169,
+      "sourceTimeMs": 340221,
+      "timeMs": 340221,
+      "correctionMs": 0,
+      "bpm": 240.0,
+      "gridCount": 1,
+      "gridMedianMs": 4.377475414716173,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "mid",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 169,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": -0.6339707645238377,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          },
+          {
+            "index": 169,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 0.6790459916810505,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 170,
+      "sourceTimeMs": 340471,
+      "timeMs": 340471,
+      "correctionMs": 0,
+      "bpm": 166.00000000000006,
+      "gridCount": 6,
+      "gridMedianMs": 1.829726485942956,
+      "objectCount": 3,
+      "objectMedianMs": 5.232374926155899,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 170,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 6,
+            "gridMedianMs": -0.9544827674108092,
+            "objectCount": 3,
+            "objectMedianMs": 1.0797521032509394,
+            "within3Consistent": true
+          },
+          {
+            "index": 170,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 6,
+            "gridMedianMs": -0.05946851530461572,
+            "objectCount": 3,
+            "objectMedianMs": 0.050594219006597996,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 171,
+      "sourceTimeMs": 342637,
+      "timeMs": 342637,
+      "correctionMs": 0,
+      "bpm": 125.0,
+      "gridCount": 1,
+      "gridMedianMs": 5.391668521158863,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "mid",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 171,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 1.165688679611776,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          },
+          {
+            "index": 171,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 1,
+            "gridMedianMs": 1.664059858827386,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 172,
+      "sourceTimeMs": 343117,
+      "timeMs": 343117,
+      "correctionMs": 0,
+      "bpm": 167.00000000000023,
+      "gridCount": 2,
+      "gridMedianMs": 3.11202036056784,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "measurements": [
+          {
+            "index": 172,
+            "band": "low",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": -2.5588544305355754,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          },
+          {
+            "index": 172,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": -1.6962288400973193,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          },
+          {
+            "index": 172,
+            "band": "high",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": -0.3870184319384862,
+            "objectCount": 0,
+            "objectMedianMs": null,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 173,
+      "sourceTimeMs": 343477,
+      "timeMs": 343477,
+      "correctionMs": 0,
+      "bpm": 300.0,
+      "gridCount": 1,
+      "gridMedianMs": -1.2878660599235445,
+      "objectCount": 1,
+      "objectMedianMs": -4.733185379882343,
+      "status": "unresolved_listening_required",
+      "evidence": {
+        "bands": [],
+        "reason": "full/high 与 mid 的残差方向冲突；物件峰和网格峰也不一致。波形主峰靠近原红线，故保留原 offset，需听音确认。"
+      }
+    },
+    {
+      "index": 174,
+      "sourceTimeMs": 343677,
+      "timeMs": 343677,
+      "correctionMs": 0,
+      "bpm": 129.0000000000001,
+      "gridCount": 2,
+      "gridMedianMs": 1.4684667020628694,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 175,
+      "sourceTimeMs": 344143,
+      "timeMs": 344143,
+      "correctionMs": 0,
+      "bpm": 333.00000000000034,
+      "gridCount": 1,
+      "gridMedianMs": 0.7821812656475231,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 1,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 176,
+      "sourceTimeMs": 344323,
+      "timeMs": 344323,
+      "correctionMs": 0,
+      "bpm": 142.99999999999986,
+      "gridCount": 2,
+      "gridMedianMs": 2.092710156866815,
+      "objectCount": 2,
+      "objectMedianMs": 0.1500895624049008,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 2
+      }
+    },
+    {
+      "index": 177,
+      "sourceTimeMs": 344743,
+      "timeMs": 344743,
+      "correctionMs": 0,
+      "bpm": 125.0,
+      "gridCount": 2,
+      "gridMedianMs": 3.7458859085163567,
+      "objectCount": 2,
+      "objectMedianMs": 1.2613028274499811,
+      "status": "within3_sparse_band",
+      "evidence": {
+        "bands": [
+          "mid"
+        ],
+        "measurements": [
+          {
+            "index": 177,
+            "band": "mid",
+            "correctionMs": 0,
+            "gridCount": 2,
+            "gridMedianMs": -0.38412537312251516,
+            "objectCount": 2,
+            "objectMedianMs": -2.0322656562784687,
+            "within3Consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 178,
+      "sourceTimeMs": 345223,
+      "timeMs": 345227,
+      "correctionMs": 4,
+      "bpm": 114.99999999999991,
+      "gridCount": 2,
+      "gridMedianMs": 0.38090754600125365,
+      "objectCount": 3,
+      "objectMedianMs": 0.39285112521611154,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 3
+      }
+    },
+    {
+      "index": 179,
+      "sourceTimeMs": 346263,
+      "timeMs": 346264,
+      "correctionMs": 1,
+      "bpm": 179.50000000000023,
+      "gridCount": 27,
+      "gridMedianMs": 1.1795836766250432,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 27,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 180,
+      "sourceTimeMs": 355281,
+      "timeMs": 355281,
+      "correctionMs": 0,
+      "bpm": 187.99999999999986,
+      "gridCount": 2,
+      "gridMedianMs": 1.5542179498297628,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 181,
+      "sourceTimeMs": 355601,
+      "timeMs": 355601,
+      "correctionMs": 0,
+      "bpm": 180.0000000000002,
+      "gridCount": 307,
+      "gridMedianMs": -0.45825867250096053,
+      "objectCount": 701,
+      "objectMedianMs": 0.2472543347394094,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 307,
+        "objectCount": 701
+      }
+    },
+    {
+      "index": 182,
+      "sourceTimeMs": 458275,
+      "timeMs": 458275,
+      "correctionMs": 0,
+      "bpm": 180.0000000000002,
+      "gridCount": 2,
+      "gridMedianMs": 2.890763120522024,
+      "objectCount": 0,
+      "objectMedianMs": null,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 2,
+        "objectCount": 0
+      }
+    },
+    {
+      "index": 183,
+      "sourceTimeMs": 458941,
+      "timeMs": 458940,
+      "correctionMs": -1,
+      "bpm": 180.0000000000002,
+      "gridCount": 98,
+      "gridMedianMs": -1.3463847670936957,
+      "objectCount": 20,
+      "objectMedianMs": 0.0048623250622767955,
+      "status": "within3_full",
+      "evidence": {
+        "bands": [
+          "full"
+        ],
+        "gridCount": 98,
+        "objectCount": 20
+      }
+    }
+  ]
+}

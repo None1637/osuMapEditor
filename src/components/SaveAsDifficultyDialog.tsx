@@ -5,6 +5,8 @@ import { store, useEditor } from '@/osu/store';
 import { mapFileName } from '@/osu/saveMap';
 import type { Beatmap } from '@/osu/parser';
 import { useCounterZoom } from '@/osu/uiZoom';
+import { SAMPLE_SET_OPTIONS, SLIDER_MULTIPLIER_RANGE, SLIDER_TICK_RATE_RANGE, clampFinite, formatSetupNumber } from '@/osu/setupBounds'; // v705
+import { clampTimelineZoom } from '@/osu/timelineZoom'; // v712
 import { useT } from '@/i18n';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -22,10 +24,23 @@ function TextField({ id, label, value, onChange }: { id: string; label: string; 
   </label>;
 }
 
-function NumField({ id, label, value, onChange, step = 1 }: { id: string; label: string; value: number; onChange: (v: number) => void; step?: number }) {
+function NumField({ id, label, value, onChange, step = 1, min, max }: { id: string; label: string; value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number }) {
+  // v708: 草稿态输入 (与 SetupPage 同款): 键入过程不按值回显/重排
+  const [draft, setDraft] = useState<string | null>(null);
   return <label className="flex items-center gap-2 text-sm text-white/70">
     <span className="w-40 shrink-0">{label}</span>
-    <input type="number" value={value} step={step} data-save-as={id} onChange={e => onChange(parseFloat(e.target.value) || 0)}
+    <input type="number" value={draft ?? formatSetupNumber(value)} step={step} min={min} max={max} data-save-as={id}
+      onFocus={e => setDraft(e.target.value)}
+      onChange={e => {
+        const raw = e.target.value;
+        setDraft(raw);
+        const parsed = parseFloat(raw);
+        if (!Number.isFinite(parsed)) return;
+        const v = min !== undefined && max !== undefined ? clampFinite(parsed, min, max) : parsed;
+        if (v !== null) onChange(v);
+      }}
+      onBlur={() => setDraft(null)}
+      onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
       className="w-28 bg-black/40 border border-white/15 rounded px-2 py-1 text-white" />
   </label>;
 }
@@ -76,7 +91,16 @@ export function SaveAsDifficultyDialog({ onClose, onSaved }: { onClose: () => vo
           <NumField id="audio-lead-in" label={t('setup.audio_lead_in', 'AudioLeadIn Audio Lead-In')} value={draft.general.audioLeadIn} onChange={v => upd(() => draft.general.audioLeadIn = v)} />
           <NumField id="preview-time" label={t('setup.preview_time', 'PreviewTime Preview Time')} value={draft.general.previewTime} onChange={v => upd(() => draft.general.previewTime = v)} />
           <NumField id="countdown" label={t('setup.countdown', 'Countdown')} value={draft.general.countdown} onChange={v => upd(() => draft.general.countdown = Math.round(v))} />
-          <TextField id="sample-set" label={t('setup.sample_set', 'SampleSet Sample Set')} value={draft.general.sampleSet} onChange={v => upd(() => draft.general.sampleSet = v)} />
+          <label className="flex items-center gap-2 text-sm text-white/70">
+            <span className="w-40 shrink-0">{t('setup.sample_set', 'SampleSet Sample Set')}</span>
+            <select value={draft.general.sampleSet || 'None'} data-save-as="sample-set"
+              onChange={e => upd(() => draft.general.sampleSet = e.target.value)}
+              className="w-28 bg-black/40 border border-white/15 rounded px-2 py-1 text-white">
+              {(!(SAMPLE_SET_OPTIONS as readonly string[]).includes(draft.general.sampleSet) && draft.general.sampleSet
+                ? [draft.general.sampleSet, ...SAMPLE_SET_OPTIONS] : SAMPLE_SET_OPTIONS)
+                .map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </label>
           <NumField id="stack-leniency" label={t('setup.stack_leniency', 'StackLeniency Stack Leniency')} value={draft.general.stackLeniency} step={0.1} onChange={v => upd(() => draft.general.stackLeniency = v)} />
           <NumField id="mode" label={t('setup.mode', 'Mode')} value={draft.general.mode} onChange={v => upd(() => draft.general.mode = Math.round(v))} />
           <CheckField id="letterbox-breaks" label="LetterboxInBreaks" value={!!draft.general.letterboxInBreaks} onChange={v => upd(() => draft.general.letterboxInBreaks = v ? 1 : 0)} />
@@ -86,7 +110,7 @@ export function SaveAsDifficultyDialog({ onClose, onSaved }: { onClose: () => vo
           <NumField id="distance-spacing" label={t('setup.distance_spacing', 'DistanceSpacing Distance Snap')} value={draft.editor.distanceSpacing} step={0.1} onChange={v => upd(() => draft.editor.distanceSpacing = v)} />
           <NumField id="beat-divisor" label={t('setup.beat_divisor', 'BeatDivisor Beat Snap Divisor')} value={draft.editor.beatDivisor} onChange={v => upd(() => draft.editor.beatDivisor = Math.max(1, Math.round(v)))} />
           <NumField id="grid-size" label={t('setup.grid_size', 'GridSize Grid Size')} value={draft.editor.gridSize} onChange={v => upd(() => draft.editor.gridSize = Math.max(0, Math.round(v)))} />
-          <NumField id="timeline-zoom" label={t('setup.timeline_zoom', 'TimelineZoom Timeline Zoom')} value={draft.editor.timelineZoom} step={0.25} onChange={v => upd(() => draft.editor.timelineZoom = Math.max(0.25, v))} />
+          <NumField id="timeline-zoom" label={t('setup.timeline_zoom', 'TimelineZoom Timeline Zoom')} value={draft.editor.timelineZoom} step={0.25} onChange={v => upd(() => draft.editor.timelineZoom = clampTimelineZoom(v))} />
         </Section>
         <Section title={t('setup.section_metadata', '[Metadata] Metadata')}>
           <TextField id="artist" label={t('setup.artist', 'Artist')} value={draft.metadata.artist} onChange={v => upd(() => draft.metadata.artist = v)} />
@@ -105,8 +129,10 @@ export function SaveAsDifficultyDialog({ onClose, onSaved }: { onClose: () => vo
           <NumField id="cs" label="CircleSize CS" value={draft.difficulty.cs} step={0.1} onChange={v => upd(() => draft.difficulty.cs = v)} />
           <NumField id="od" label="OverallDifficulty OD" value={draft.difficulty.od} step={0.1} onChange={v => upd(() => draft.difficulty.od = v)} />
           <NumField id="ar" label="ApproachRate AR" value={draft.difficulty.ar} step={0.1} onChange={v => upd(() => draft.difficulty.ar = v)} />
-          <NumField id="slider-multiplier" label={t('setup.slider_multiplier', 'SliderMultiplier Slider Velocity')} value={draft.difficulty.sliderMultiplier} step={0.1} onChange={v => upd(() => draft.difficulty.sliderMultiplier = v)} />
-          <NumField id="slider-tick-rate" label={t('setup.slider_tick_rate', 'SliderTickRate Slider Tick Rate')} value={draft.difficulty.sliderTickRate} step={0.5} onChange={v => upd(() => draft.difficulty.sliderTickRate = v)} />
+          <NumField id="slider-multiplier" label={t('setup.slider_multiplier', 'SliderMultiplier Slider Velocity')} value={draft.difficulty.sliderMultiplier} step={0.1}
+            min={SLIDER_MULTIPLIER_RANGE.min} max={SLIDER_MULTIPLIER_RANGE.max} onChange={v => upd(() => draft.difficulty.sliderMultiplier = v)} />
+          <NumField id="slider-tick-rate" label={t('setup.slider_tick_rate', 'SliderTickRate Slider Tick Rate')} value={draft.difficulty.sliderTickRate} step={0.5}
+            min={SLIDER_TICK_RATE_RANGE.min} max={SLIDER_TICK_RATE_RANGE.max} onChange={v => upd(() => draft.difficulty.sliderTickRate = v)} />
         </Section>
       </div>
       <div className="px-4 pb-4">

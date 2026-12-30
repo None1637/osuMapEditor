@@ -990,6 +990,8 @@ export function drawDistanceGuideRing(g: CanvasRenderingContext2D, points: { x: 
   og.strokeStyle = style;
   trace(distR * 2 + w);
   og.globalCompositeOperation = 'destination-out';
+  // v702: 擦除必须用不透明源; 沿用半透明 style 只能擦掉 alpha 部分, 内侧会残留黄色底 (看起来填满滑条到环带之间)
+  og.strokeStyle = '#000';
   trace(Math.max(0.001, distR * 2 - w));
   og.globalCompositeOperation = 'source-over';
   g.save();

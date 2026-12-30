@@ -10,8 +10,8 @@ import { csToRadius } from '../parser';
 import { getSliderPath } from '../sliderPath';
 import { buildSliderData, endTimeOf, TAIL_LENIENCY, type SliderNested } from '../starrating/preprocessing';
 import {
-  hitWindows, judgeDelta, spinnerRequired, spinnerResult, TestScore,
-  type HitWindows, type MainResult,
+  hitWindows, judgeDelta, spinnerRequired, spinnerResult, spinnerMaximumBonus, TestScore, RELAX_LENIENCY,
+  type HitWindows, type MainResult, type ScoreMaximums,
 } from './judgement';
 import { hpDrainPerMs, parseBreaks, breakAt, type BreakSpan } from './hud'; // v422/v423
 
@@ -26,6 +26,7 @@ interface CircleRt { kind: 'circle'; state: 'pending' | 'hit' | 'miss' | 'prehit
 interface SliderRt {
   kind: 'slider'; head: 'pending' | 'hit' | 'miss' | 'prehit'; headAt: number; headResult: MainResult | null;
   nested: NestedRt[]; tracking: boolean; done: boolean;
+  rearm: boolean; // v709: 头刚命中时允许用 2.4r 大圈开始跟踪 (lazer PostProcessHeadJudgement); 丢失后只能 1r 内重新开始
 }
 interface SpinnerRt {
   kind: 'spinner'; state: 'pending' | 'done' | 'prehit'; result: MainResult | null;
@@ -80,7 +81,7 @@ export class TestPlaySession {
         const rt: SliderRt = {
           kind: 'slider', head: 'pending', headAt: o.time, headResult: null,
           nested: data.nested.filter(n => n.kind !== 'head').map(n => ({ n, state: 'pending' })),
-          tracking: false, done: false,
+          tracking: false, done: false, rearm: false,
         };
         // lazer markPreviousObjectsHit: editorTime 前结束的整体预填; 跨越的按 nested 时间逐项预填
         if (end < editorTime) {
@@ -99,7 +100,9 @@ export class TestPlaySession {
         if (end < editorTime) {
           rt.state = 'prehit'; rt.result = 'great';
           this.score.prefill('great');
-          for (let i = 0; i < req.spinsRequired; i++) this.score.applySpinTick(false); // 预填要求圈 (base=max, 即满分)
+          // v709: lazer markPreviousObjectsHit 会枚举全部 nested (含 SpinnerTick / SpinnerBonusTick) 按 MaxResult 记入
+          for (let i = 0; i < req.spinsRequired + 2; i++) this.score.applySpinTick(false);
+          for (let i = 0; i < req.maxBonusSpins; i++) this.score.applySpinTick(true);
         }
         this.rt.set(o.id, rt);
       } else {
@@ -108,20 +111,48 @@ export class TestPlaySession {
         this.rt.set(o.id, rt);
       }
     }
+    this.score.setMaximums(this.buildScoreMaximums()); // v709: lazer SimulateAutoplay 的满分统计
   }
 
   private off(id: number) { return this.stackOffsets?.get(id) ?? { dx: 0, dy: 0 }; }
   pos(o: HitObject): Vec2 { const d = this.off(o.id); return { x: o.x + d.dx, y: o.y + d.dy }; }
   private prefillOf(kind: SliderNested['kind']) {
-    return kind === 'tick' ? 'smallTickHit' : kind === 'repeat' ? 'largeTickHit' : 'sliderTailHit';
+    // v709: lazer SliderTickJudgement / SliderEndJudgement 的 MaxResult 都是 LargeTickHit (不是 SmallTickHit 10 分)
+    return kind === 'tick' ? 'largeTickHit' : kind === 'repeat' ? 'largeTickHit' : 'sliderTailHit';
+  }
+
+  /** v709: 整图满分统计 (lazer ScoreProcessor 在 SimulateAutoplay 后保存的 maximum*) */
+  private buildScoreMaximums(): ScoreMaximums {
+    const events: { t: number; v: number }[] = [];
+    let bonus = 0;
+    for (const o of this.bm.hitObjects) {
+      const rt = this.rt.get(o.id)!;
+      if (rt.kind === 'circle') {
+        events.push({ t: o.time, v: 300 });
+      } else if (rt.kind === 'slider') {
+        events.push({ t: o.time, v: 300 });
+        for (const n of rt.nested) {
+          // tail 在 lazer 由 -36ms 宽限触发, 用同一时刻排序以贴近实际判定顺序
+          const t = n.n.kind === 'tail' ? n.n.time + TAIL_LENIENCY : n.n.time;
+          events.push({ t, v: n.n.kind === 'tail' ? 150 : 30 });
+        }
+      } else {
+        events.push({ t: endTimeOf(this.bm, o), v: 300 });
+        bonus += spinnerMaximumBonus(this.spinReq.get(o.id)!);
+      }
+    }
+    events.sort((a, b) => a.t - b.t);
+    let maximumComboPortion = 0;
+    for (let i = 0; i < events.length; i++) maximumComboPortion += events[i]!.v * Math.sqrt(i + 1);
+    return { maximumComboPortion, maximumAccuracyJudgements: events.length, maximumBonusPortion: bonus };
   }
 
   /** v423: time 是否处于 break 休息段内 */
   inBreak(time: number): boolean { return breakAt(this.breaks, time) !== null; }
 
-  /** 击打动作 (Z/X/鼠标按下): 判 meh 窗口内且光标在物件半径内的最近物件; 过早点击忽略 (lazer 语义) */
+  /** v709: 击打动作 (Z/X/鼠标按下) — 光标在半径内且在窗口内时, 判所有符合条件的待判物件。
+   *  lazer 的 HitReceptor 对每次按键独立响应, 同一按键可同时命中光标下多个叠放的圈; 过早点按忽略。 */
   hit(time: number, p: Vec2) {
-    let best: { o: HitObject; rt: ObjRt; delta: number; result: MainResult } | null = null;
     for (const o of this.bm.hitObjects) {
       const rt = this.rt.get(o.id)!;
       const isCircle = rt.kind === 'circle' && rt.state === 'pending';
@@ -132,20 +163,41 @@ export class TestPlaySession {
       if (!result) continue; // 过早/过晚 → 该物件不吃这次点击
       const c = this.pos(o);
       if (Math.hypot(p.x - c.x, p.y - c.y) > this.radius) continue;
-      if (!best || Math.abs(delta) < Math.abs(best.delta)) best = { o, rt, delta, result };
+      this.score.apply(result);
+      this.popups.push({ x: c.x, y: c.y, at: time, result });
+      if (rt.kind === 'circle') { rt.state = 'hit'; rt.hitAt = time; rt.result = result; }
+      else if (rt.kind === 'slider') {
+        rt.head = 'hit'; rt.headAt = time; rt.headResult = result;
+        rt.rearm = Math.hypot(p.x - c.x, p.y - c.y) <= this.radius * 2.4; // v709: 头命中时按大圈进入跟踪
+      }
     }
-    if (!best) return;
-    const c = this.pos(best.o);
-    this.score.apply(best.result);
-    this.popups.push({ x: c.x, y: c.y, at: time, result: best.result });
-    if (best.rt.kind === 'circle') { best.rt.state = 'hit'; best.rt.hitAt = time; best.rt.result = best.result; }
-    else if (best.rt.kind === 'slider') { best.rt.head = 'hit'; best.rt.headAt = time; best.rt.headResult = best.result; }
+  }
+
+  /**
+   * v709: lazer OsuModRelax.Update —
+   *   仅在 time >= 物件开始时间 - RELAX_LENIENCY (12ms) 且光标悬停、命中窗口仍可判定时自动按键。
+   *   原来的实现会在 meh 窗口打开的第一帧 (-149.5ms @OD5) 就自动击打, 所有圈都被判成 50 (acc 16.67%)。
+   */
+  private relaxHit(time: number, p: Vec2) {
+    for (const o of this.bm.hitObjects) {
+      const rt = this.rt.get(o.id)!;
+      const isCircle = rt.kind === 'circle' && rt.state === 'pending';
+      const isHead = rt.kind === 'slider' && rt.head === 'pending';
+      if (!isCircle && !isHead) continue;
+      const delta = time - o.time;
+      if (delta < -RELAX_LENIENCY) continue; // lazer: 尚未进入自动按键时机
+      if (!judgeDelta(delta, this.win)) continue; // CanBeHit 不成立
+      const c = this.pos(o);
+      if (Math.hypot(p.x - c.x, p.y - c.y) > this.radius) continue; // HitArea.IsHovered
+      this.hit(time, p); // 触发一次自动按键 (判所有悬停且可判定的物件)
+      return;
+    }
   }
 
   /** 逐帧推进 (time = store.positionMs(); cursor = osu 坐标; keyHeld = 有击打键按住; relax = v294 RX/AT 免按键自动击打+跟随) */
   update(time: number, cursor: Vec2, keyHeld: boolean, relax = false) {
-    // v294: Relax — 光标在半径内且进 meh 窗口即自动击打 (按实际 delta 判 300/100/50, lazer 同款, 非全 300)
-    if (relax) this.hit(time, cursor);
+    // v709: Relax 按 lazer OsuModRelax: 物件开始前 12ms 才触发自动击打 (按实际 delta 判 300/100/50)
+    if (relax) this.relaxHit(time, cursor);
     // v422: 被动 HP drain — 速率 hp × 0.018/s (hp 已经 EZ/HR adjustDifficulty 调整; 量纲取舍见 hud.hpDrainPerMs);
     //   首物件前与 break 段内不掉 (lazer DrainStartTime / PeriodTracker 语义);
     //   按帧差结算 (逐帧调用粒度 ~16ms, break 边界误差 ≤1 帧); 时间倒退 (seek) 不掉
@@ -219,11 +271,15 @@ export class TestPlaySession {
     }
     // 球位置 (与 renderer drawSlider 同公式: cycle 折返; v294: 提取 sliderBallAt 共用)
     const bp = this.sliderBallAt(o, time);
+    // v709: lazer SliderInputManager 的跟随区滞回 — 跟踪中用 2.4r 大圈保持, 丢失后重新开始需要回到 1r 内;
+    //   头刚命中 (rearm) 时允许以 2.4r 大圈进入跟踪 (PostProcessHeadJudgement)
     if (bp) {
-      rt.tracking = keyHeld && Math.hypot(cursor.x - bp.x, cursor.y - bp.y) <= this.radius * 2.4;
+      const limit = (rt.tracking || rt.rearm) ? this.radius * 2.4 : this.radius;
+      rt.tracking = keyHeld && Math.hypot(cursor.x - bp.x, cursor.y - bp.y) <= limit;
     } else {
       rt.tracking = false;
     }
+    rt.rearm = false;
     // nested 判定 (tail 有 TAIL_LENIENCY 宽限)
     for (const t of rt.nested) {
       if (t.state !== 'pending') continue;
@@ -231,7 +287,8 @@ export class TestPlaySession {
       if (time < judgeAt) continue;
       const hit = rt.tracking;
       t.state = hit ? 'hit' : 'miss';
-      if (t.n.kind === 'tick') this.score.apply(hit ? 'smallTickHit' : 'smallTickMiss');
+      // v709: lazer SliderTickJudgement / SliderEndJudgement 都是 LargeTickHit/LargeTickMiss (30 分, 断 combo, 进准确率)
+      if (t.n.kind === 'tick') this.score.apply(hit ? 'largeTickHit' : 'largeTickMiss');
       else if (t.n.kind === 'repeat') this.score.apply(hit ? 'largeTickHit' : 'largeTickMiss');
       else this.score.apply(hit ? 'sliderTailHit' : 'sliderTailMiss');
     }

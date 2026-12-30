@@ -46,10 +46,10 @@ section('store.ts: starRating 字段 + setter');
 section('App.tsx: 左下角谱面信息追加 ★ + 防抖异步计算');
 {
   const src = readSrc('src/App.tsx');
-  assert(/import \{ computeStarRating \} from '@\/osu\/starRating'/.test(src), '引入 computeStarRating');
+  assert(/import \{ computeStarRatingSafe \} from '@\/osu\/starRatingSafe'/.test(src), '引入 computeStarRatingSafe (v717 极端谱面保护)');
   assert(/store\.starRating !== null && <> · <Star className="inline w-3 h-3 -mt-0\.5 fill-current" \/>/.test(src) && src.includes('starRating.toFixed(2)'), '谱面信息结尾追加 ★x.xx (toFixed(2); v181: ★ → lucide Star)');
   assert(/store\.getDataVersion\(\)/.test(src), '以数据版本驱动重算');
-  assert(/setTimeout\(\(\) => \{[\s\S]*?computeStarRating\(store\.beatmap[\s\S]*?\}, 200\)/.test(src), 'setTimeout 200ms 防抖异步计算');
+  assert(/setTimeout\(\(\) => \{[\s\S]*?computeStarRatingSafe\(store\.beatmap[\s\S]*?\}, 200\)/.test(src), 'setTimeout 200ms 防抖异步计算');
   assert(/return \(\) => clearTimeout\(timer\)/.test(src), 'effect 清理 (clearTimeout)');
 }
 

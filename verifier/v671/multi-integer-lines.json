@@ -1,0 +1,785 @@
+{
+  "version": "v671-multi-integer-lines-v1",
+  "summary": {
+    "rangeMs": [
+      21649.0,
+      27042.0
+    ],
+    "splitCandidateCount": 76,
+    "status": "provisional_two_integer_lines",
+    "meaningfulImprovement": true,
+    "lowMeanGaussianGain": 0.0863657503315135,
+    "fullMeanGaussianGain": 0.19673956436389262,
+    "combinedMeanGaussianGain": 0.2831053146954061,
+    "lowWithin3Gain": 2,
+    "fullWithin3Gain": 3,
+    "single": {
+      "model": {
+        "bpm": 194.4647498255197,
+        "offsetMs": 21763.00296928225
+      },
+      "low": {
+        "gridCount": 18,
+        "matched": 17,
+        "within3": 13,
+        "within6": 17,
+        "medianAbsMs": 2.153065106853319,
+        "p90AbsMs": 3.7722462246129,
+        "meanGaussian3": 0.7644784781508756
+      },
+      "full": {
+        "gridCount": 18,
+        "matched": 16,
+        "within3": 9,
+        "within6": 15,
+        "medianAbsMs": 2.799718890220902,
+        "p90AbsMs": 3.921785901871772,
+        "meanGaussian3": 0.6141439823402556
+      }
+    },
+    "integerSingles": {
+      "193": {
+        "model": {
+          "bpm": 193.0,
+          "offsetMs": 21757.25296928225
+        },
+        "low": {
+          "gridCount": 17,
+          "matched": 14,
+          "within3": 10,
+          "within6": 13,
+          "medianAbsMs": 1.9144759445262025,
+          "p90AbsMs": 3.7609248067601584,
+          "meanGaussian3": 0.7142431242004977
+        },
+        "full": {
+          "gridCount": 17,
+          "matched": 15,
+          "within3": 13,
+          "within6": 15,
+          "medianAbsMs": 1.524662712454301,
+          "p90AbsMs": 2.9787288873158104,
+          "meanGaussian3": 0.79202227455772
+        }
+      },
+      "194": {
+        "model": {
+          "bpm": 194.0,
+          "offsetMs": 21759.25296928225
+        },
+        "low": {
+          "gridCount": 18,
+          "matched": 17,
+          "within3": 12,
+          "within6": 16,
+          "medianAbsMs": 2.1631358076156175,
+          "p90AbsMs": 4.022475671048596,
+          "meanGaussian3": 0.7012944288271022
+        },
+        "full": {
+          "gridCount": 18,
+          "matched": 16,
+          "within3": 10,
+          "within6": 16,
+          "medianAbsMs": 2.189316082109144,
+          "p90AbsMs": 5.020703977992525,
+          "meanGaussian3": 0.6661256956246285
+        }
+      },
+      "195": {
+        "model": {
+          "bpm": 195.0,
+          "offsetMs": 21775.00296928225
+        },
+        "low": {
+          "gridCount": 18,
+          "matched": 16,
+          "within3": 10,
+          "within6": 16,
+          "medianAbsMs": 2.24316928317603,
+          "p90AbsMs": 3.797310213169112,
+          "meanGaussian3": 0.6812786110497021
+        },
+        "full": {
+          "gridCount": 18,
+          "matched": 15,
+          "within3": 11,
+          "within6": 15,
+          "medianAbsMs": 1.4837373387672415,
+          "p90AbsMs": 3.296392738884606,
+          "meanGaussian3": 0.7635209771693854
+        }
+      },
+      "196": {
+        "model": {
+          "bpm": 196.0,
+          "offsetMs": 21727.50296928225
+        },
+        "low": {
+          "gridCount": 18,
+          "matched": 16,
+          "within3": 11,
+          "within6": 13,
+          "medianAbsMs": 1.4127728031544393,
+          "p90AbsMs": 7.0474148133907875,
+          "meanGaussian3": 0.7026898998016096
+        },
+        "full": {
+          "gridCount": 18,
+          "matched": 14,
+          "within3": 11,
+          "within6": 14,
+          "medianAbsMs": 1.9580394106560561,
+          "p90AbsMs": 4.342464083292725,
+          "meanGaussian3": 0.7254751146325014
+        }
+      }
+    },
+    "twoLines": {
+      "splitMs": 24266.26,
+      "low": {
+        "gridCount": 18,
+        "matched": 16,
+        "within3": 15,
+        "within6": 16,
+        "medianAbsMs": 1.4829502801658236,
+        "p90AbsMs": 2.5928803869937838,
+        "meanGaussian3": 0.850844228482389
+      },
+      "full": {
+        "gridCount": 18,
+        "matched": 14,
+        "within3": 12,
+        "within6": 14,
+        "medianAbsMs": 1.543830130582137,
+        "p90AbsMs": 2.3977221778295643,
+        "meanGaussian3": 0.8108835467041482
+      }
+    },
+    "warning": "两段模型参数更多；即使指标改善也仍需听辨，不自动视为最终timing。"
+  },
+  "segments": [
+    {
+      "model": {
+        "bpm": 196.0,
+        "offsetMs": 21726.602969282245
+      },
+      "rangeMs": [
+        21649.0,
+        24266.26
+      ],
+      "low": {
+        "gridCount": 9,
+        "matched": 8,
+        "within3": 8,
+        "within6": 8,
+        "medianAbsMs": 0.9512793950143532,
+        "p90AbsMs": 1.6011827404145151,
+        "meanGaussian3": 0.9149446646558268
+      },
+      "full": {
+        "gridCount": 9,
+        "matched": 7,
+        "within3": 5,
+        "within6": 7,
+        "medianAbsMs": 1.644311121188366,
+        "p90AbsMs": 3.8018632045495906,
+        "meanGaussian3": 0.7427226736736473
+      }
+    },
+    {
+      "model": {
+        "bpm": 195.0,
+        "offsetMs": 24236.641430820706
+      },
+      "rangeMs": [
+        24266.26,
+        27042.0
+      ],
+      "low": {
+        "gridCount": 9,
+        "matched": 8,
+        "within3": 7,
+        "within6": 8,
+        "medianAbsMs": 1.9937527489619242,
+        "p90AbsMs": 2.8565366733964765,
+        "meanGaussian3": 0.7867437923089512
+      },
+      "full": {
+        "gridCount": 9,
+        "matched": 7,
+        "within3": 7,
+        "within6": 7,
+        "medianAbsMs": 1.5039229224021256,
+        "p90AbsMs": 2.1275464714526606,
+        "meanGaussian3": 0.8790444197346492
+      }
+    }
+  ],
+  "topCoarse": [
+    {
+      "splitMs": 24266.26,
+      "first": {
+        "bpm": 196,
+        "offsetMs": 21726.50296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 8,
+          "within6": 8,
+          "meanGaussian3": 0.9152620811264556,
+          "score": 1.0485954144597889
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 5,
+          "within6": 7,
+          "meanGaussian3": 0.7414704378398903,
+          "score": 0.858137104506557
+        },
+        "combinedScore": 1.4776639667130673
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24236.54143082071,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080975,
+          "score": 0.9179758186414309
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677018529,
+          "score": 0.9994608343685196
+        },
+        "combinedScore": 1.4177062358256907
+      },
+      "rawScore": 1.447685101269379,
+      "penalizedScore": 1.437685101269379
+    },
+    {
+      "splitMs": 24278.97,
+      "first": {
+        "bpm": 196,
+        "offsetMs": 21726.50296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 8,
+          "within6": 8,
+          "meanGaussian3": 0.9152620811264556,
+          "score": 1.0485954144597889
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 5,
+          "within6": 7,
+          "meanGaussian3": 0.7414704378398903,
+          "score": 0.858137104506557
+        },
+        "combinedScore": 1.4776639667130673
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24236.54143082071,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080975,
+          "score": 0.9179758186414309
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677018529,
+          "score": 0.9994608343685196
+        },
+        "combinedScore": 1.4177062358256907
+      },
+      "rawScore": 1.447685101269379,
+      "penalizedScore": 1.437685101269379
+    },
+    {
+      "splitMs": 24315.613,
+      "first": {
+        "bpm": 196,
+        "offsetMs": 21726.50296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 8,
+          "within6": 8,
+          "meanGaussian3": 0.9152620811264556,
+          "score": 1.0485954144597889
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 5,
+          "within6": 7,
+          "meanGaussian3": 0.7414704378398903,
+          "score": 0.858137104506557
+        },
+        "combinedScore": 1.4776639667130673
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24236.54143082071,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080975,
+          "score": 0.9179758186414309
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677018529,
+          "score": 0.9994608343685196
+        },
+        "combinedScore": 1.4177062358256907
+      },
+      "rawScore": 1.447685101269379,
+      "penalizedScore": 1.437685101269379
+    },
+    {
+      "splitMs": 24327.38,
+      "first": {
+        "bpm": 196,
+        "offsetMs": 21726.50296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 8,
+          "within6": 8,
+          "meanGaussian3": 0.9152620811264556,
+          "score": 1.0485954144597889
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 5,
+          "within6": 7,
+          "meanGaussian3": 0.7414704378398903,
+          "score": 0.858137104506557
+        },
+        "combinedScore": 1.4776639667130673
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24236.54143082071,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080975,
+          "score": 0.9179758186414309
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677018529,
+          "score": 0.9994608343685196
+        },
+        "combinedScore": 1.4177062358256907
+      },
+      "rawScore": 1.447685101269379,
+      "penalizedScore": 1.437685101269379
+    },
+    {
+      "splitMs": 24377.473,
+      "first": {
+        "bpm": 196,
+        "offsetMs": 21726.50296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 8,
+          "within6": 8,
+          "meanGaussian3": 0.9152620811264556,
+          "score": 1.0485954144597889
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 5,
+          "within6": 7,
+          "meanGaussian3": 0.7414704378398903,
+          "score": 0.858137104506557
+        },
+        "combinedScore": 1.4776639667130673
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24236.54143082071,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080975,
+          "score": 0.9179758186414309
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677018529,
+          "score": 0.9994608343685196
+        },
+        "combinedScore": 1.4177062358256907
+      },
+      "rawScore": 1.447685101269379,
+      "penalizedScore": 1.437685101269379
+    },
+    {
+      "splitMs": 24388.704,
+      "first": {
+        "bpm": 196,
+        "offsetMs": 21726.50296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 8,
+          "within6": 8,
+          "meanGaussian3": 0.9152620811264556,
+          "score": 1.0485954144597889
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 5,
+          "within6": 7,
+          "meanGaussian3": 0.7414704378398903,
+          "score": 0.858137104506557
+        },
+        "combinedScore": 1.4776639667130673
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24544.23373851302,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080685,
+          "score": 0.9179758186414018
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677019108,
+          "score": 0.9994608343685775
+        },
+        "combinedScore": 1.4177062358256904
+      },
+      "rawScore": 1.447685101269379,
+      "penalizedScore": 1.437685101269379
+    },
+    {
+      "splitMs": 24397.725,
+      "first": {
+        "bpm": 196,
+        "offsetMs": 21726.50296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 8,
+          "within6": 8,
+          "meanGaussian3": 0.9152620811264556,
+          "score": 1.0485954144597889
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 5,
+          "within6": 7,
+          "meanGaussian3": 0.7414704378398903,
+          "score": 0.858137104506557
+        },
+        "combinedScore": 1.4776639667130673
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24544.23373851302,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080685,
+          "score": 0.9179758186414018
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677019108,
+          "score": 0.9994608343685775
+        },
+        "combinedScore": 1.4177062358256904
+      },
+      "rawScore": 1.447685101269379,
+      "penalizedScore": 1.437685101269379
+    },
+    {
+      "splitMs": 24416.669,
+      "first": {
+        "bpm": 196,
+        "offsetMs": 21726.50296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 8,
+          "within6": 8,
+          "meanGaussian3": 0.9152620811264556,
+          "score": 1.0485954144597889
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 5,
+          "within6": 7,
+          "meanGaussian3": 0.7414704378398903,
+          "score": 0.858137104506557
+        },
+        "combinedScore": 1.4776639667130673
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24544.23373851302,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080685,
+          "score": 0.9179758186414018
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677019108,
+          "score": 0.9994608343685775
+        },
+        "combinedScore": 1.4177062358256904
+      },
+      "rawScore": 1.447685101269379,
+      "penalizedScore": 1.437685101269379
+    },
+    {
+      "splitMs": 24428.859,
+      "first": {
+        "bpm": 196,
+        "offsetMs": 21726.50296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 8,
+          "within6": 8,
+          "meanGaussian3": 0.9152620811264556,
+          "score": 1.0485954144597889
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 5,
+          "within6": 7,
+          "meanGaussian3": 0.7414704378398903,
+          "score": 0.858137104506557
+        },
+        "combinedScore": 1.4776639667130673
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24544.23373851302,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080685,
+          "score": 0.9179758186414018
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677019108,
+          "score": 0.9994608343685775
+        },
+        "combinedScore": 1.4177062358256904
+      },
+      "rawScore": 1.447685101269379,
+      "penalizedScore": 1.437685101269379
+    },
+    {
+      "splitMs": 24231.317,
+      "first": {
+        "bpm": 196,
+        "offsetMs": 21726.50296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 8,
+          "within6": 8,
+          "meanGaussian3": 0.9152620811264556,
+          "score": 1.0485954144597889
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 5,
+          "within6": 7,
+          "meanGaussian3": 0.7414704378398903,
+          "score": 0.858137104506557
+        },
+        "combinedScore": 1.4776639667130673
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24236.54143082071,
+        "low": {
+          "gridCount": 10,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080975,
+          "score": 0.9046424853080975
+        },
+        "full": {
+          "gridCount": 10,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677018529,
+          "score": 0.9877941677018529
+        },
+        "combinedScore": 1.3985395691590239
+      },
+      "rawScore": 1.4360195469477812,
+      "penalizedScore": 1.4260195469477812
+    },
+    {
+      "splitMs": 24266.26,
+      "first": {
+        "bpm": 195,
+        "offsetMs": 21743.75296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.8424975180458968,
+          "score": 0.9758308513792301
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 9,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7493992233819031,
+          "score": 0.8827325567152364
+        },
+        "combinedScore": 1.4171971297368482
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24236.54143082071,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080975,
+          "score": 0.9179758186414309
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677018529,
+          "score": 0.9994608343685196
+        },
+        "combinedScore": 1.4177062358256907
+      },
+      "rawScore": 1.4174516827812695,
+      "penalizedScore": 1.4074516827812695
+    },
+    {
+      "splitMs": 24278.97,
+      "first": {
+        "bpm": 195,
+        "offsetMs": 21743.75296928225,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.8424975180458968,
+          "score": 0.9758308513792301
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 9,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7493992233819031,
+          "score": 0.8827325567152364
+        },
+        "combinedScore": 1.4171971297368482
+      },
+      "second": {
+        "bpm": 195,
+        "offsetMs": 24236.54143082071,
+        "low": {
+          "gridCount": 9,
+          "matched": 8,
+          "within3": 7,
+          "within6": 8,
+          "meanGaussian3": 0.7846424853080975,
+          "score": 0.9179758186414309
+        },
+        "full": {
+          "gridCount": 9,
+          "matched": 7,
+          "within3": 7,
+          "within6": 7,
+          "meanGaussian3": 0.8827941677018529,
+          "score": 0.9994608343685196
+        },
+        "combinedScore": 1.4177062358256907
+      },
+      "rawScore": 1.4174516827812695,
+      "penalizedScore": 1.4074516827812695
+    }
+  ]
+}

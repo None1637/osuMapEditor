@@ -59,7 +59,8 @@ const app = readSrc('src/App.tsx');
 assert(/onTestPlay=\{\(\) => setTestPlay\(true\)\}/.test(app), 'App 传 onTestPlay 给底栏 (v390)');
 const tl = readSrc('src/components/Timelines.tsx');
 assert(/data-testplay-btn/.test(tl) && /onTestPlay/.test(tl), '底栏右下角测试游玩按钮 (v390)');
-assert(/showLibrary \|\| showSkin \|\| testPlay\) return/.test(app), '全局热键门控含 testPlay');
+assert(/showLibrary \|\| showSkin \|\| testPlay\) return/.test(app) && /if \(showBackups\) \{[\s\S]{0,900}seek-left/.test(app),
+  '全局热键屏蔽 testPlay; 备份预览只放行播放/时间轴浏览 (v718)');
 assert(/testPlayRef\.current\) return/.test(app), '菜单命令门控 (F6 等不打断游玩)');
 assert(/\{testPlay && <TestPlayOverlay/.test(app), 'App 挂载覆盖层');
 

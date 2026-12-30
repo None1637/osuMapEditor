@@ -1,12 +1,13 @@
 // v700 纯函数断言: 图形尺寸取「当前选中锚点 → 下一个锚点」的距离
-//   圆弧 = 直径 (R=d/2)；正多边形/星形 = 生成路径的边长；最后一个锚点无下一个锚点 → 退回手动 radius。
+//   v700 最初的圆弧=整圆；v701 已按反馈改为只把 A→B 段替换为以 AB 为直径的半圆弧 (旧调用 radius 不加 opts 的整圆仍兼容)。
 import { generateShapeAfterNode, shapeAnchorEdgeLength, DEFAULT_SHAPE_GEN_PARAMS, type ShapeGenParams } from '../../src/osu/convert/shapeGen';
-import { sliderGeometryLength } from '../../src/osu/sliderPath';
+import { SliderPath, sliderGeometryLength } from '../../src/osu/sliderPath';
 import type { HitObject, Vec2 } from '../../src/osu/parser';
 
 let failures = 0;
 const assert = (cond: boolean, msg: string) => { if (!cond) { failures++; console.error('  FAIL:', msg); } else console.log('  ok:', msg); };
 const near = (a: number, b: number, eps = 0.01) => Math.abs(a - b) <= eps;
+const samePt2 = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
 const ptsOf = (o: HitObject): Vec2[] => [{ x: o.x, y: o.y }, ...(o.curvePoints ?? [])];
 const P = (patch: Partial<ShapeGenParams> = {}): ShapeGenParams => ({ ...DEFAULT_SHAPE_GEN_PARAMS, ...patch });
 function hasSubsequence(all: Vec2[], sub: Vec2[]): boolean {
@@ -36,7 +37,7 @@ function mk(id: number, curveType: string, pts: Vec2[]): HitObject {
   assert(shapeAnchorEdgeLength(l, -1) === null && shapeAnchorEdgeLength(l, 9) === null, '越界索引 → null');
 }
 
-// 2) 圆弧 (整圆环): 距离 d = 直径; d 由源锚点距离决定, 不读 params.radius
+// 2) 圆弧 (v701 起): 把 A→B 一段替换为以 AB 为直径的半圆弧; 不再额外插整圆环
 {
   const bPts = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 100 }];
   const b = mk(700011, 'B', bPts); const snap = JSON.stringify(b); const oldLen = b.length ?? 0;
@@ -44,10 +45,25 @@ function mk(id: number, curveType: string, pts: Vec2[]): HitObject {
   const r = generateShapeAfterNode(b, 1, P({ kind: 'arc', radius: 30, direction: 1 }), { useAnchorEdge: true });
   assert(!!r.object && r.error === null, `B 中段红锚点圆弧可生成 (${r.error})`);
   assert(JSON.stringify(b) === snap, '不修改原滑条入参');
-  const fin = ptsOf(r.object!); const hp = fin[r.handleIndex!]; const start = fin[r.handleIndex! - 4];
-  assert(near(Math.hypot(hp.x - start.x, hp.y - start.y), d, 0.1), `圆弧: 直径 = 两点距离 141.42 → 手柄在对侧 2R=d (实际 ${Math.hypot(hp.x - start.x, hp.y - start.y).toFixed(2)})`);
-  assert(near((r.object!.length ?? 0) - oldLen, Math.PI * d, 2), `圆周长 = π×直径 = π×141.42 ≈444.29 (实际 +${((r.object!.length ?? 0) - oldLen).toFixed(2)})`);
-  assert(hasSubsequence(fin, bPts), '插入圆弧后原滑条全部锚点仍保留');
+  assert(r.handleIndex === null, '半圆弧替换段没有额外大小手柄 (直径由 AB 固定)');
+  const fin = ptsOf(r.object!);
+  assert(samePt2(fin[fin.length - 1], { x: 200, y: 100 }), '半圆弧终点 = 下一个锚点 B (200,100)');
+  // 检查 A→B 段落在圆 (圆心=AB中点, 半径=d/2) 上, 且确实是半圆 (非整圆、非旧直线)
+  const samples = SliderPath.computeRawPath('B', fin);
+  let maxErr = 0, maxPerp = 0;
+  for (const p of samples) {
+    if (p.x < 100 - 0.01) continue; // 跳过 A 之前的原 head→A 直线段
+    const err = Math.abs(Math.hypot(p.x - 150, p.y - 50) - R);
+    if (err > maxErr) maxErr = err;
+    const vx = p.x - 100, vy = p.y - 0; // 相对 A; 到 AB 弦的垂直距离
+    const perp = Math.abs(vx * 100 - vy * 100) / d;
+    if (p.x >= 100 - 0.01 && perp > maxPerp) maxPerp = perp;
+  }
+  assert(maxErr < 0.3, `A→B 圆弧在直径圆上: 圆心(150,50), R=70.71, 最大径向误差 ${maxErr.toFixed(3)}px`);
+  assert(maxPerp > R * 0.9, `弧鼓起到半圆高度 (最大垂距 ${maxPerp.toFixed(1)}px ≈ R=${R.toFixed(1)})`);
+  assert(near((r.object!.length ?? 0) - 100, Math.PI * d / 2, 1.5),
+    `只替换 A→B: 总长 = 原 head→A 直线100 + 半圆弧 πd/2≈222.14 (总长 ${(r.object!.length ?? 0).toFixed(2)})`);
+  assert(hasSubsequence(fin, bPts), '插入半圆弧后原滑条全部锚点仍保留');
   const old = generateShapeAfterNode(b, 1, P({ kind: 'arc', radius: 30, direction: 1 }));
   assert(near(old.object!.length! - oldLen, 2 * Math.PI * 30, 2), '不启用 useAnchorEdge 的旧调用仍用手动 radius=30 (v690 兼容)');
 }

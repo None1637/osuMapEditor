@@ -1,6 +1,6 @@
 // 验证器 v11: hitsound 与 osu! 行为对齐 (lazer 参照)
 //  - 音量: hitSample.volume 覆盖 timing point volume, 下限 5% (MINIMUM_SAMPLE_VOLUME)
-//  - 滑条 hitSample 只取 bank: 节点音量 = 节点时刻 timing point volume
+//  - v712: 滑条 hitSample.volume 同样覆盖 timing point volume (与普通物件一致; 0 = 继承)
 //  - slidertick 距离制排布 (SliderEventGenerator): tickDistance = velocity×beatLength/tickRate,
 //    距端点 velocity×10ms 等效距离内不排; 反向 span 位置镜像
 //  - 头节点继承 edgeSounds[0]/edgeSets[0]
@@ -51,14 +51,21 @@ section('音量: 绿线 volume 生效 (含 0 -> 5% 下限)');
   assert(objectVolume(bm2.timingPoints, 10000, 0) === 5, '绿线 volume 0 -> 下限 5%');
 }
 
-section('滑条音量: 节点时刻 timing point volume (hitSample.volume 对滑条不生效, stable 一致)');
+section('滑条音量: hitSample.volume 覆盖 timing point volume (v712; 0 = 继承)');
 {
+  const base = mk('256,192,10000,2,0,B|356:192|356:192,2,140',
+    '1000,500,4,1,0,80,1,0\n10400,-100,4,1,0,40,0,0');
+  const inherited = planSliderSounds(base, base.hitObjects[0]);
+  assert(inherited.head.every(h => h.volume === 80), `未设物件音量: 头部继承 timing volume 80, 实际 ${inherited.head.map(h => h.volume)}`);
+  assert(inherited.edges.every(e => e.volume === 40), `未设物件音量: 边缘继承 timing volume 40, 实际 ${inherited.edges.map(e => e.volume)}`);
+  assert(inherited.slide?.volume === 80, `未设物件音量: slide 继承 80, 实际 ${inherited.slide?.volume}`);
   const bm = mk('256,192,10000,2,0,B|356:192|356:192,2,140,,,0:0:0:60:',
     '1000,500,4,1,0,80,1,0\n10400,-100,4,1,0,40,0,0');
   const plan = planSliderSounds(bm, bm.hitObjects[0]);
-  assert(plan.head.every(h => h.volume === 80), `头部 volume 80 (绿线 10400 未生效), 实际 ${plan.head.map(h => h.volume)}`);
-  assert(plan.edges.every(e => e.volume === 40), `边缘 volume 40 (非 hitSample 60), 实际 ${plan.edges.map(e => e.volume)}`);
-  assert(plan.slide?.volume === 80, `slide volume 80, 实际 ${plan.slide?.volume}`);
+  assert(plan.head.every(h => h.volume === 60), `头部 volume 60 (hitSample 覆盖 timing 80), 实际 ${plan.head.map(h => h.volume)}`);
+  assert(plan.edges.every(e => e.volume === 60), `边缘 volume 60 (hitSample 覆盖 timing 40), 实际 ${plan.edges.map(e => e.volume)}`);
+  assert(plan.ticks.every(t => t.volume === 60), `tick volume 60, 实际 ${plan.ticks.map(t => t.volume)}`);
+  assert(plan.slide?.volume === 60, `slide volume 60, 实际 ${plan.slide?.volume}`);
 }
 
 section('slidertick: 距离制排布 (tickDistance = 140px @ SM1.4/beatLength500/tickRate1)');

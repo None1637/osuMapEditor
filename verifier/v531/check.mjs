@@ -14,7 +14,7 @@ console.log('== A: 源码契约');
 {
   const layout = read('src/osu/uiLayout.ts'), setup = read('src/components/SetupPage.tsx'), timing = read('src/components/TimingPanel.tsx');
   for (const id of ['timing.panel', 'timing.row-delete']) assert(layout.includes(id), id);
-  assert(layout.includes("['general', 'editor', 'metadata', 'difficulty']") && layout.includes("'slider-multiplier', 'slider-tick-rate'"), 'Setup 分区和字段注册');
+  assert(layout.includes("['general', 'editor', 'metadata', 'difficulty', 'resources']") && layout.includes("'slider-multiplier', 'slider-tick-rate'") && !layout.includes("'distance-spacing', 'distance-lock'"), 'Setup 分区/字段注册 (v705 去掉 distance-lock, v706 +resources)');
   assert(setup.includes('id={`setup.${id}`}') && setup.includes('id="setup.slider-multiplier"'), 'Setup 字段稳定 ID');
   assert(timing.includes('id="timing.row-time"') && timing.includes('id="timing.row-delete"'), 'Timing 动态行模板 ID');
   assert(timing.includes('id="timing.detect-bpm"') && timing.includes('id={`timing.tab-${k}`}'), 'Timing 工具栏和页签 ID');

@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld("osuEditor", {
   // v185: 谱面备份 (主进程写 exe 同目录 backup_beatmaps; 内容与上次相同则改名去重)
   backupBeatmap: (payload) => ipcRenderer.invoke("backup-beatmap", payload),
   openBackupFolder: (info) => ipcRenderer.invoke("open-backup-folder", info),
+  listBackups: (info) => ipcRenderer.invoke("list-backups", info), // v707
+  readBackup: (info) => ipcRenderer.invoke("read-backup", info), // v707
   // v209: 编辑菜单置灰状态 (有谱面/有选中/剪贴板有内容)
   menuEditState: (s) => ipcRenderer.send("edit-menu-state", s),
   // v263: 窗口条隐藏开关 (写 settings.json, 重启生效)

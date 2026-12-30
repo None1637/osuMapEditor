@@ -149,7 +149,7 @@ section('App.tsx: 弹窗挂载 + 置灰上报');
   assert(/import \{ SymSliderDialog \} from '@\/components\/convert\/SymSliderDialog'/.test(src), 'SymSliderDialog 导入');
   assert(/store\.conversionDialog === 'symSlider' && <SymSliderDialog \/>/.test(src), 'conversionDialog === symSlider 时挂载');
   assert(/selSingleSlider: selCount === 1 && !!bm && bm\.hitObjects\.some\(o => store\.selected\.has\(o\.id\) && o\.type === 'slider'\)/.test(src), 'selSingleSlider 计算上报');
-  assert(/\$\{s\.selMulti\}\|\$\{s\.selSingleSlider\}/.test(src), '去重 key 含 selSingleSlider');
+  assert(/\$\{s\.selMulti\}\|\$\{s\.selMultiSliders\}\|\$\{s\.selSingleSlider\}/.test(src), '去重 key 含 selMultiSliders 与 selSingleSlider');
 }
 
 if (failures) { console.error(`\nV236_FAILED: ${failures} 处失败`); process.exit(1); }

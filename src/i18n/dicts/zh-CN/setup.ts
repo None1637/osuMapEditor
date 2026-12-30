@@ -5,6 +5,7 @@ export const zhCN: Record<string, string> = {
   'setup.section_editor': '[Editor] 编辑器行为',
   'setup.section_metadata': '[Metadata] 元数据',
   'setup.section_difficulty': '[Difficulty] 难度',
+  'setup.section_resources': '[Resources] 资源',
   'setup.audio_filename': 'AudioFilename 音频文件',
   'setup.audio_lead_in': 'AudioLeadIn 提前量',
   'setup.audio_lead_in_hint': '音乐开始前预留 ms',
@@ -19,8 +20,6 @@ export const zhCN: Record<string, string> = {
   'setup.widescreen_storyboard_hint': '宽屏故事板',
   'setup.distance_spacing': 'DistanceSpacing 锁定间距',
   'setup.distance_spacing_hint': '新note与上个note的距离 = 倍率×100×间隔拍数',
-  'setup.distance_lock_enable': '启用锁定间距',
-  'setup.distance_lock_enable_hint': '放置物件时自动保持固定间距',
   'setup.beat_divisor': 'BeatDivisor 节拍细分',
   'setup.beat_divisor_hint': '时间轴吸附与节拍线: 1/n',
   'setup.grid_size': 'GridSize 网格大小',
@@ -36,7 +35,22 @@ export const zhCN: Record<string, string> = {
   'setup.circle_size_hint': '圆圈大小, 实时生效',
   'setup.approach_rate_hint': '缩圈速度, 实时生效',
   'setup.slider_multiplier': 'SliderMultiplier 滑条速度',
+  'setup.slider_multiplier_hint': '范围 0.4–3.6',
   'setup.slider_tick_rate': 'SliderTickRate 滑条点率',
+  'setup.slider_tick_rate_hint': '范围 0.5–8',
+  // v706: 背景图导入 (lazer Setup > Resources 位置)
+  'setup.background': '背景图',
+  'setup.background_select': '选择背景图…',
+  'setup.background_replace': '更换背景图…',
+  'setup.background_empty': '未选择背景图',
+  'setup.background_drag_hint': '点击选择背景图，或把图片拖到这里',
+  'setup.background_current': '当前背景: {name}',
+  'setup.background_importing': '正在导入背景…',
+  'setup.background_imported': '已导入背景 {name}，按 Ctrl+S 保存谱面。',
+  'setup.background_failed': '背景导入失败: {msg}',
+  'setup.background_unsupported': '当前谱面没有可写入的歌曲目录',
+  'setup.background_invalid_type': '请选择 jpg / jpeg / png / bmp / webp 图片',
+  'setup.background_hint': '图片会写入歌曲目录；已有同名文件时自动使用 bg2 / bg3，不覆盖旧图。',
   // v612: 另存为新难度
   'setup.save_as_title': 'Song Setup - 另存为新难度',
   'setup.save_as_version_required': '请输入难度名。',
@@ -47,11 +61,13 @@ export const zhCN: Record<string, string> = {
   'setup.save_as_saving': '保存中…',
   'setup.save_as_failed': '新难度保存失败。',
   // v480: 改基础滑条速度后的绿线 SV 补偿弹窗
-  'setup.sv_comp_title': '同步调整绿线 SV?',
-  'setup.sv_comp_body': '基础滑条速度 {from} → {to}。是否将所有绿线的 SV 乘以 {f}, 以保持滑条速度不变?',
-  'setup.sv_comp_insert': '无绿线覆盖的位置将插入 {n} 条绿线 (SV = {f})。',
-  'setup.sv_comp_clamp_warn': '注意: {n} 处补偿后的 SV 超出 0.1~10, 将被钳制到边界 (这些位置的滑条速度仍会变化); 不会插入红线。',
-  'setup.sv_comp_apply': '同步调整',
+  'setup.sv_comp_title': '保留滑条速度还是时长?',
+  'setup.sv_comp_body': '基础滑条速度 {from} → {to}。请选择保留哪一项: 保持速度 (同步调整绿线 SV) 或保持时长 (缩放全部滑条长度)。',
+  'setup.sv_comp_insert': '保持速度时: 无绿线覆盖的位置将插入 {n} 条绿线 (SV = {f})。',
+  'setup.sv_comp_clamp_warn': '注意: 保持速度时 {n} 处补偿后的 SV 超出 0.1~10, 将被钳制到边界 (这些位置的滑条速度仍会变化); 不会插入红线。',
+  'setup.sv_comp_apply': '保持速度',
+  'setup.sv_comp_keep_duration_hint': '保持时长: 将全部滑条长度乘以 {k}，滑条速度随之改变，持续时长不变。只有红线或有绿线都适用。', // v713
+  'setup.sv_comp_keep_duration': '保持时长', // v713
   'setup.sv_comp_skip': '不调整',
 
   // FirstRunWizard

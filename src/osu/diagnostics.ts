@@ -24,6 +24,13 @@ export interface EditorDiagnostics {
 // v658: 诊断字段集中声明。
   __tpPerf?: Record<string, number[]>;
   __tpSkip?: Record<string, boolean>;
+  // v709: 测试游玩计分器探针 (验证器读取 acc / 各判定计数; 与 __tpPerf 同生命周期)
+  __tpScore?: {
+    accuracy: number; score: number; combo: number; maxCombo: number; hp: number;
+    baseScore: number; maxBaseScore: number; counts: Record<string, number>;
+    bonusPortion: number; accuracyJudgements: number; maximumAccuracyJudgements: number;
+    comboPortion: number; maximumComboPortion: number;
+  };
 // v658: 诊断字段集中声明。
 }
 

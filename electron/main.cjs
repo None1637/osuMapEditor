@@ -23,7 +23,7 @@ let backupCore = null
 let updateCheckCore = null
 let timingHandler = null // v672: Timing Lab 分析接口 (与 vite dev 共用 server/timingCore.mjs)
 // v185: 备份根目录 = exe 同目录/backup_beatmaps (开发时 = app/backup_beatmaps)
-const BACKUP_ROOT = () => path.join(app.isPackaged ? path.dirname(app.getPath("exe")) : path.join(__dirname, ".."), "backup_beatmaps")
+const BACKUP_ROOT = () => process.env.OSU_EDITOR_BACKUP_ROOT || path.join(app.isPackaged ? path.dirname(app.getPath("exe")) : path.join(__dirname, ".."), "backup_beatmaps")
 
 // ---------- 设置持久化 ----------
 const settingsFile = () => path.join(app.getPath("userData"), "settings.json")
@@ -350,12 +350,12 @@ let timingState = { meter: null, metronome: false }
 //   hasMap = 已加载谱面, hasSelection = 有选中物件, hasClipboard = 剪贴板有内容
 // v212: 扩 hasSlider (选中含滑条) / selMulti (选中 >=2) — 作图菜单置灰用
 // v236: 扩 selSingleSlider (恰好选中 1 个滑条) — 作图菜单「对称滑条」置灰用
-let editState = { hasMap: false, hasSelection: false, hasClipboard: false, hasSlider: false, selMulti: false, selSingleSlider: false }
+let editState = { hasMap: false, hasSelection: false, hasClipboard: false, hasSlider: false, selMulti: false, selMultiSliders: false, selSingleSlider: false }
 
 ipcMain.on("edit-menu-state", (_e, s) => {
   editState = {
     hasMap: !!s?.hasMap, hasSelection: !!s?.hasSelection, hasClipboard: !!s?.hasClipboard,
-    hasSlider: !!s?.hasSlider, selMulti: !!s?.selMulti, selSingleSlider: !!s?.selSingleSlider,
+    hasSlider: !!s?.hasSlider, selMulti: !!s?.selMulti, selMultiSliders: !!s?.selMultiSliders, selSingleSlider: !!s?.selSingleSlider,
   }
   buildMenu()
 })
@@ -396,6 +396,21 @@ ipcMain.handle("backup-beatmap", (_e, p) => {
     if (!p || typeof p.content !== "string") return { ok: false, error: "no content" }
     const r = backupCore.performBackup({ rootDir: BACKUP_ROOT(), artist: p.artist, title: p.title, origFile: p.origFile, content: p.content })
     return { ok: true, action: r.action, folder: r.folder, file: r.file }
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) } }
+})
+
+// v707: 备份浏览器 — 列出当前难度备份 + 读取全文 (不写当前 .osu; 恢复确认由渲染端显式调用)
+ipcMain.handle("list-backups", (_e, p) => {
+  try {
+    const folder = path.join(BACKUP_ROOT(), backupCore.backupFolderName(p && p.artist, p && p.title))
+    return { ok: true, files: backupCore.listBackupEntries(folder, p && p.origFile) }
+  } catch (e) { return { ok: false, files: [], error: String((e && e.message) || e) } }
+})
+ipcMain.handle("read-backup", (_e, p) => {
+  try {
+    const folder = path.join(BACKUP_ROOT(), backupCore.backupFolderName(p && p.artist, p && p.title))
+    const content = backupCore.readBackup(folder, p && p.origFile, p && p.file)
+    return content === null ? { ok: false, error: "backup not found" } : { ok: true, content }
   } catch (e) { return { ok: false, error: String((e && e.message) || e) } }
 })
 
@@ -504,6 +519,7 @@ const MENU_LABELS = {
   "menu.open_difficulty": { en: "Open a Difficulty", "zh-CN": "打开一个难度", "zh-TW": "開啟一個難度" },
   "menu.no_beatmap": { en: "(no beatmap loaded)", "zh-CN": "(未加载谱面)", "zh-TW": "(未載入譜面)" },
   "menu.open_recent": { en: "Open Recent Difficulty", "zh-CN": "打开最近的难度", "zh-TW": "開啟最近的難度" },
+  "menu.open_aimod": { en: "Open AiMod", "zh-CN": "打开 AiMod", "zh-TW": "開啟 AiMod" }, // v716
   "menu.none": { en: "(none)", "zh-CN": "(无)", "zh-TW": "(無)" },
   "menu.open_song_folder": { en: "Open Song Folder", "zh-CN": "打开歌曲文件夹", "zh-TW": "開啟歌曲資料夾" },
   "menu.view_backups": { en: "View Backups", "zh-CN": "查看备份", "zh-TW": "檢視備份" },
@@ -535,6 +551,7 @@ const MENU_LABELS = {
   "menu.polygon": { en: "Create Polygon...", "zh-CN": "多边形生成...", "zh-TW": "多邊形生成..." },
   "menu.stream": { en: "Convert Slider to Stream...", "zh-CN": "滑条转连打...", "zh-TW": "滑條轉連打..." },
   "menu.merge": { en: "Merge Sliders", "zh-CN": "合并滑条", "zh-TW": "合併滑條" },
+  "menu.merge_order": { en: "Merge Sliders (Custom Anchor Order)...", "zh-CN": "按自定义锚点顺序合并滑条...", "zh-TW": "按自訂錨點順序合併滑條..." }, // v719
   "menu.sym_slider": { en: "Symmetrical Slider...", "zh-CN": "对称滑条...", "zh-TW": "對稱滑條..." },
   "menu.convert_b4": { en: "Convert All B4 Sliders to Bezier", "zh-CN": "全部B4滑条转贝塞尔", "zh-TW": "全部B4滑條轉貝塞爾" }, // v387
   "menu.convert_bezier_b4": { en: "Convert All Bezier Sliders to B4", "zh-CN": "全部贝塞尔滑条转B4", "zh-TW": "全部貝塞爾滑條轉B4" }, // v464
@@ -552,6 +569,8 @@ const MENU_LABELS = {
   "menu.b4_convert_settings": { en: "B4 to Bezier Settings...", "zh-CN": "B4转贝塞尔设置...", "zh-TW": "B4轉貝塞爾設置..." }, // v589
   "menu.timing_setup": { en: "Timing Setup...", "zh-CN": "Timing设置...", "zh-TW": "Timing設置..." },
   "menu.resnap_all": { en: "Resnap All Objects", "zh-CN": "全部重新对齐", "zh-TW": "全部重新對齊" },
+  "menu.align_all": { en: "Align All (Objects 1/48 / Slider Tails / Spinner Ends)", "zh-CN": "一键对齐全部（物件 1/48 / 滑条尾 / 转盘尾）", "zh-TW": "一鍵對齊全部（物件 1/48 / 滑條尾 / 轉盤尾）" }, // v711; v712: 新对齐语义
+  "menu.align_ends": { en: "Align Object Ends (Slider Tails / Spinner Ends)", "zh-CN": "对齐物件尾（滑条尾 / 转盘尾）", "zh-TW": "對齊物件尾（滑條尾 / 轉盤尾）" }, // v715
   "menu.shift_all": { en: "Shift All Objects' Time...", "zh-CN": "整体平移所有物件的时间...", "zh-TW": "整體平移所有物件的時間..." },
   "menu.recalc_sliders": { en: "Recalculate Slider Lengths", "zh-CN": "重新计算滑条长度", "zh-TW": "重新計算滑條長度" },
   "menu.delete_all_timing": { en: "Delete All Timing Points", "zh-CN": "删除所有Timing区间", "zh-TW": "刪除所有Timing區間" },
@@ -562,6 +581,7 @@ const MENU_LABELS = {
   "menu.bookmarks": { en: "Bookmarks", "zh-CN": "书签", "zh-TW": "書籤" }, // v597
   "menu.bookmark_add": { en: "Add Bookmark", "zh-CN": "添加书签", "zh-TW": "新增書籤" },
   "menu.bookmark_remove": { en: "Remove Closest Bookmark", "zh-CN": "删除最近的书签", "zh-TW": "刪除最近的書籤" },
+  "menu.bookmark_clear": { en: "Remove All Bookmarks", "zh-CN": "删除所有书签", "zh-TW": "刪除所有書籤" }, // v712
   "menu.settings": { en: "Settings", "zh-CN": "设置", "zh-TW": "設置" },
   "menu.reconfigure": { en: "Reconfigure osu! Folder & Skin", "zh-CN": "重新配置 osu! 目录与皮肤", "zh-TW": "重新配置 osu! 目錄與皮膚" },
   // v386: 设置菜单可勾选项 (editorPrefs, 原快捷键设置面板通用区)
@@ -628,6 +648,7 @@ function buildMenu() {
               }))
             : [{ label: mT("menu.none"), enabled: false }],
         },
+        { label: mT("menu.open_aimod"), enabled: !!menuState, click: () => send({ type: "open-aimod" }) }, // v716: AiMod 问题检查窗口
         { type: "separator" },
         {
           label: mT("menu.open_song_folder"),
@@ -699,6 +720,7 @@ function buildMenu() {
           e2("compose-polygon", mT("menu.polygon"), "CmdOrCtrl+Shift+D", editState.hasMap),
           e2("compose-stream", mT("menu.stream"), "CmdOrCtrl+Shift+F", editState.hasSlider), // v396: 默认快捷键 (改键经 acc() 同步)
           e2("compose-merge", mT("menu.merge"), null, editState.selMulti),
+          e2("compose-merge-order", mT("menu.merge_order"), null, editState.selMultiSliders), // v719
           e2("compose-sym-slider", mT("menu.sym_slider"), null, editState.selSingleSlider), // v236
           e2("compose-convert-b4", mT("menu.convert_b4"), null, editState.hasMap), // v387: B4 全图转贝塞尔 (无 B4 时渲染端 toast 提示)
           e2("compose-convert-bezier-b4", mT("menu.convert_bezier_b4"), null, editState.hasMap), // v464: 反向 — 贝塞尔全图转 B4
@@ -732,6 +754,8 @@ function buildMenu() {
         { label: mT("menu.bpm_detect_bookmark"), enabled: !!menuState, click: () => send({ type: "bpm-detect-bookmark" }) },
         { label: mT("menu.timing_setup"), accelerator: acc("timing-open-settings", "F6"), click: () => send({ type: "timing-open-settings" }) },
         { type: "separator" },
+        { label: mT("menu.align_all"), accelerator: acc("timing-align-all", "CmdOrCtrl+Shift+A"), enabled: !!menuState, click: () => send({ type: "timing-align-all" }) }, // v711
+        { label: mT("menu.align_ends"), enabled: !!menuState, click: () => send({ type: "timing-align-ends" }) }, // v715: 单独对齐物件尾 (不移动起点)
         { label: mT("menu.resnap_all"), enabled: !!menuState, click: () => send({ type: "timing-resnap-all" }) },
         { label: mT("menu.shift_all"), enabled: !!menuState, click: () => send({ type: "timing-shift-all" }) },
         { label: mT("menu.recalc_sliders"), enabled: !!menuState, click: () => send({ type: "timing-recalc-sliders" }) },
@@ -744,6 +768,7 @@ function buildMenu() {
           submenu: [
             { label: mT("menu.bookmark_add"), accelerator: acc("bookmark-add", "CmdOrCtrl+B"), enabled: !!menuState, click: () => send({ type: "bookmark-add" }) },
             { label: mT("menu.bookmark_remove"), accelerator: acc("bookmark-remove", "CmdOrCtrl+Shift+B"), enabled: !!menuState, click: () => send({ type: "bookmark-remove" }) },
+            { label: mT("menu.bookmark_clear"), accelerator: acc("bookmark-clear", "CmdOrCtrl+Alt+B"), enabled: !!menuState, click: () => send({ type: "bookmark-clear" }) }, // v712
           ],
         },
       ],

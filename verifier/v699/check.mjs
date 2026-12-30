@@ -20,11 +20,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 console.log('== A) 更新误报: 本地小版本号必须已经是 699 (> 远端 v0.1.4-v698)');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 700, `package.json version=0.1.4, osuMapEditorBuild=700 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 721, `package.json version=0.1.4, osuMapEditorBuild=721 (实际 ${pkg.osuMapEditorBuild})`);
   const latest = { tag_name: 'v0.1.4-v698', name: 'v0.1.4', draft: false,
     body: '把版本号升到了1.0.4\n修了一堆bug\n尝试加入了测bpm、UI编辑功能，效果很差。因为加了一个模型自动测timing，体积+80MB\n将慢放调整为与osu!一致\n修复开启间距锁定时Ctrl+G会使物件间距异常的bug',
     html_url: 'https://github.com/None1637/osuMapEditor/releases/tag/v0.1.4-v698', published_at: '2026-10-22T15:52:01Z' };
-  assert(pickUpdateInfo(latest, '0.1.4', 700) === null, '本地 0.1.4+v700 vs 远端 0.1.4+v698 → 不提示更新 (误报已消)');
+  assert(pickUpdateInfo(latest, '0.1.4', 708) === null, '本地 0.1.4+v708 vs 远端 0.1.4+v698 → 不提示更新 (误报已消)');
   assert(pickUpdateInfo(latest, '0.1.4', 696)?.build === 698, '对照: 旧包本地还报 696 时确实会把 v698 当更新 (定位根因)');
   const main = read('electron/main.cjs');
   assert(/currentBuild: APP_BUILD/.test(main) && /pickUpdateInfo\(rel, APP_VERSION, APP_BUILD\)/.test(main), 'main.cjs 仍把 APP_BUILD (699) 用于比较/返回');
@@ -67,7 +67,7 @@ console.log('== B) 白屏: 自定义布局中 dialog.display-panel 旧位置超�
     await send('Runtime.enable'); await send('Page.enable');
     await normalizeEnv(evalJs);
     const real = await evalJs(`window.osuEditor.checkUpdate()`);
-    assert(real && real.current === '0.1.4' && real.currentBuild === 700, `check-update IPC 返回 currentBuild=700 (${JSON.stringify({ ok: real?.ok, currentBuild: real?.currentBuild })})`);
+    assert(real && real.current === '0.1.4' && real.currentBuild === 721, `check-update IPC 返回 currentBuild=721 (${JSON.stringify({ ok: real?.ok, currentBuild: real?.currentBuild })})`);
 
     const waitReady = async () => { let ok = false; for (let i = 0; i < 80 && !ok; i++) { await sleep(300); try { ok = await evalJs('!!(window.__osuStore && window.__osuStore.beatmap && window.__osuToClient)'); } catch { /* loading */ } } if (!ok) throw new Error('reload 后页面未就绪'); };
 

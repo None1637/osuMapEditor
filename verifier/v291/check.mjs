@@ -33,8 +33,8 @@ assert(/export function placeholderFromDirName/.test(li), 'placeholderFromDirNam
 assert(/fileName: '',/.test(li), '占位条目 fileName 空标记');
 
 const sl = readSrc('src/components/SongLibrary.tsx');
-assert(/w-\[1380px\]/.test(sl), '窗口宽度 +50% (920→1380)');
-assert(/w-\[380px\] shrink-0/.test(sl), '右栏固定宽度 (不随谱面内容变化)');
+assert(/w-\[96vw\]/.test(sl) && /h-\[92vh\]/.test(sl), '窗口接近全屏 (v710: 96vw×92vh, stable 风格)');
+assert(/w-\[420px\] shrink-0/.test(sl), '右栏固定宽度 (v710: 420px, 不随谱面内容变化)');
 // v299: 占位条目机制已被文件名骨架取代 (enumerateDifficultySkeletons — 纯枚举 .osu 文件名,
 // 从 "Artist - Title (Creator) [Version].osu" 解析出完整行信息, key 与索引后一致)
 assert(/enumerateDifficultySkeletons/.test(sl) && /enumerateDifficultySkeletons/.test(li), 'v299: 文件名骨架接入 startScan');

@@ -7,9 +7,9 @@ export const EDITOR_COMMAND_IDS = [
   'undo', 'redo', 'cut', 'copy', 'paste', 'select-all',
   'duplicate', 'reverse', 'open-rotate', 'open-scale', 'open-symmetry',
   'clear-hs-selected', 'clear-hs-all', 'reset-combo', 'reset-breaks',
-  'nudge-time-prev', 'nudge-time-next', 'bookmark-add', 'bookmark-remove',
+  'nudge-time-prev', 'nudge-time-next', 'bookmark-add', 'bookmark-remove', 'bookmark-clear',
   'timing-add-red', 'timing-add-green', 'timing-delete-current',
-  'polygon', 'stream', 'merge', 'sym-slider', 'split', 'anchor-stamp', 'shape-gen',
+  'polygon', 'stream', 'merge', 'merge-order', 'sym-slider', 'split', 'anchor-stamp', 'shape-gen',
   'convert-all-b4', 'convert-all-bezier-b4',
 ] as const;
 export type EditorCommandId = typeof EDITOR_COMMAND_IDS[number];
@@ -23,7 +23,7 @@ export type EditorCommandStore = Pick<typeof store,
   | 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAllObjects'
   | 'openConversion' | 'reverseSelected' | 'openTransformDialog'
   | 'clearHitSounds' | 'resetComboFlags' | 'resetBreaks' | 'nudgeSelectedBySnap'
-  | 'addBookmark' | 'removeBookmarkNear' | 'timingAddPoint' | 'timingDeleteCurrent'
+  | 'addBookmark' | 'removeBookmarkNear' | 'clearBookmarks' | 'timingAddPoint' | 'timingDeleteCurrent'
   | 'applyConversion' | 'convertAllBSplineSliders' | 'convertAllBezierSlidersToB4'
 >;
 
@@ -31,6 +31,14 @@ function selectedSingleSlider(s: EditorCommandStore) {
   if (!s.beatmap || s.selected.size !== 1) return null;
   const o = s.beatmap.hitObjects.find(o => s.selected.has(o.id));
   return o?.type === 'slider' ? o : null;
+}
+
+/** v719: 恰好选中 2 个以上且全部是滑条才可打开自定义锚点顺序合并窗口 */
+function selectedMultiSliders(s: EditorCommandStore) {
+  if (!s.beatmap || s.selected.size < 2) return null;
+  const sel = s.beatmap.hitObjects.filter(o => s.selected.has(o.id));
+  if (sel.length < 2 || sel.some(o => o.type !== 'slider')) return null;
+  return sel;
 }
 
 export function executeEditorCommand(id: EditorCommandId, s: EditorCommandStore = store): void {
@@ -54,6 +62,7 @@ export function executeEditorCommand(id: EditorCommandId, s: EditorCommandStore 
     case 'nudge-time-next': s.nudgeSelectedBySnap(1); return;
     case 'bookmark-add': s.addBookmark(s.currentTime); return;
     case 'bookmark-remove': s.removeBookmarkNear(s.currentTime); return;
+    case 'bookmark-clear': s.clearBookmarks(); return;
     case 'timing-add-red': s.timingAddPoint(true); return;
     case 'timing-add-green': s.timingAddPoint(false); return;
     case 'timing-delete-current': s.timingDeleteCurrent(); return;
@@ -70,6 +79,7 @@ export function executeEditorCommand(id: EditorCommandId, s: EditorCommandStore 
       if (slider) s.applyConversion(sel.map(o => o.id), [slider]);
       return;
     }
+    case 'merge-order': if (selectedMultiSliders(s)) s.openConversion('mergeOrder'); return;
     case 'sym-slider': if (selectedSingleSlider(s)) s.openConversion('symSlider'); return;
     case 'split': if (selectedSingleSlider(s)) s.openConversion('split'); return;
     case 'anchor-stamp': if (selectedSingleSlider(s)) s.openConversion('anchorStamp'); return;

@@ -1,0 +1,3 @@
+# v669 AUDIO-ONLY GLOBAL OPENING GRID; BPM and offset estimated from audio; evaluated through 21649 ms.
+# timeMs,beatLength,meter,sampleSet,sampleIndex,volume,uninherited,effects
+2098,337.078651685393,4,2,0,100,1,0

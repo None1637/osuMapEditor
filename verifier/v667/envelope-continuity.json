@@ -1,0 +1,138 @@
+{
+  "version": "v667-full-envelope-continuity-v1",
+  "results": [
+    {
+      "region": "line2",
+      "model": "current",
+      "firstGridMs": 6959.0,
+      "bpm": 178.0,
+      "grid": {
+        "beats": 5,
+        "score": 0.10626598239848553,
+        "sum": 0.5313299119924276
+      },
+      "quarterBeatControl": {
+        "beats": 5,
+        "score": 0.014858939455475492,
+        "sum": 0.07429469727737746
+      },
+      "halfBeatControl": {
+        "beats": 5,
+        "score": 0.012952245672496462,
+        "sum": 0.06476122836248231
+      },
+      "gridAdvantageOverHalf": 0.09331373672598907
+    },
+    {
+      "region": "line2",
+      "model": "single178",
+      "firstGridMs": 7154.087477404071,
+      "bpm": 178.0,
+      "grid": {
+        "beats": 5,
+        "score": 0.047091920657368946,
+        "sum": 0.23545960328684473
+      },
+      "quarterBeatControl": {
+        "beats": 4,
+        "score": 0.020044213022977115,
+        "sum": 0.08017685209190846
+      },
+      "halfBeatControl": {
+        "beats": 4,
+        "score": 0.03480917632266034,
+        "sum": 0.13923670529064136
+      },
+      "gridAdvantageOverHalf": 0.012282744334708606
+    },
+    {
+      "region": "line3",
+      "model": "current",
+      "firstGridMs": 8537.0,
+      "bpm": 179.39682876314612,
+      "grid": {
+        "beats": 16,
+        "score": 0.07049165675326466,
+        "sum": 1.1278665080522345
+      },
+      "quarterBeatControl": {
+        "beats": 15,
+        "score": 0.045714244802172455,
+        "sum": 0.6857136720325868
+      },
+      "halfBeatControl": {
+        "beats": 15,
+        "score": 0.032693871172175606,
+        "sum": 0.4904080675826341
+      },
+      "gridAdvantageOverHalf": 0.03779778558108905
+    },
+    {
+      "region": "line3",
+      "model": "single178",
+      "firstGridMs": 8839.480735831037,
+      "bpm": 178.0,
+      "grid": {
+        "beats": 15,
+        "score": 0.07656782256278641,
+        "sum": 1.1485173384417962
+      },
+      "quarterBeatControl": {
+        "beats": 14,
+        "score": 0.049811809018806934,
+        "sum": 0.6973653262632971
+      },
+      "halfBeatControl": {
+        "beats": 14,
+        "score": 0.02817141703531288,
+        "sum": 0.3943998384943803
+      },
+      "gridAdvantageOverHalf": 0.04839640552747353
+    },
+    {
+      "region": "line4",
+      "model": "current",
+      "firstGridMs": 13559.0,
+      "bpm": 178.0,
+      "grid": {
+        "beats": 12,
+        "score": 0.14308991865061724,
+        "sum": 1.7170790238074067
+      },
+      "quarterBeatControl": {
+        "beats": 11,
+        "score": 0.029749099041195323,
+        "sum": 0.32724008945314853
+      },
+      "halfBeatControl": {
+        "beats": 11,
+        "score": 0.02241421991092942,
+        "sum": 0.24655641902022363
+      },
+      "gridAdvantageOverHalf": 0.12067569873968781
+    },
+    {
+      "region": "line4",
+      "model": "single178",
+      "firstGridMs": 13895.660511111937,
+      "bpm": 178.0,
+      "grid": {
+        "beats": 11,
+        "score": 0.12431642602613556,
+        "sum": 1.367480686287491
+      },
+      "quarterBeatControl": {
+        "beats": 10,
+        "score": 0.03323157265604503,
+        "sum": 0.33231572656045033
+      },
+      "halfBeatControl": {
+        "beats": 10,
+        "score": 0.03616548744178385,
+        "sum": 0.3616548744178385
+      },
+      "gridAdvantageOverHalf": 0.08815093858435172
+    }
+  ],
+  "note": "包络分数只是辅助证据；密集音符下必须与强音整数拍/半拍覆盖和人工图核查共同使用。"
+}

@@ -49,11 +49,16 @@ section('TestScore (lazer 数值/combo/血量)');
   assert(s.score === 1_000_000, '全 great → 标准分 100 万');
   s.apply('smallTickHit');
   assert(s.combo === 1 && s.baseScore === 310, '小 tick 不影响 combo (lazer AffectsCombo=false), +10 分');
+  s.apply('largeTickHit');
+  assert(s.combo === 2 && s.baseScore === 340, '大 tick (slider tick / repeat) 影响 combo, +30 分 (v709)');
   s.apply('largeTickMiss');
-  assert(s.combo === 0, 'repeat miss 断 combo (LargeTickMiss AffectsCombo=true)');
+  assert(s.combo === 0, 'LargeTickMiss 断 combo (lazer AffectsCombo=true; v709: slider tick 漏判也走这个结果)');
   const hp0 = s.hp;
   s.apply('miss');
   assert(Math.abs(s.hp - (hp0 - 0.10)) < 1e-9 && s.counts.miss === 1, 'miss: HP -0.10, miss 计数');
+  const tailHp = s.hp;
+  s.apply('sliderTailMiss');
+  assert(s.hp === tailHp, 'slider tail 漏判 = IgnoreMiss, 血量不变, combo 不变 (v709)');
   const s2 = new TestScore();
   s2.prefill('great');
   assert(s2.combo === 1 && s2.baseScore === 300 && s2.counts.great === 1 && s2.accuracy === 1, 'prefill 满分预填 (lazer markPreviousObjectsHit)');
@@ -106,23 +111,24 @@ section('会话: 滑条 head/tick/tail 跟踪判定 (lazer tracking = 2.4r 内 +
   s.hit(7000, { x: 100, y: 100 });
   assert(s.score.counts.great === 1, '滑条头点击 great');
   s.update(7501, { x: 240, y: 100 }, true); // 球在 (240,100), 光标按住 → tracking → tick hit
-  assert(s.score.baseScore === 310, 'tick 跟踪命中 +10 (实际 ' + s.score.baseScore + ')');
+  assert(s.score.baseScore === 330, 'tick 跟踪命中 +30 (lazer LargeTickHit; 实际 ' + s.score.baseScore + ')');
   assert(s.renderInfo().get(1)!.tracking === true, '2.4r 内按住 → tracking');
   s.update(7680, { x: 100, y: 300 }, true); // 光标远离球 → tail miss
-  assert(s.score.baseScore === 310, '尾未跟踪 → sliderTailMiss 不得分 (实际 ' + s.score.baseScore + ')');
+  assert(s.score.baseScore === 330, '尾未跟踪 → sliderTailMiss 不得分 (实际 ' + s.score.baseScore + ')');
+  assert(Math.abs(s.score.accuracy - 330 / 480) < 1e-9, `tick/tail 都进准确率: 330/480 (实际 ${s.score.accuracy})`);
   s.update(7720, { x: 0, y: 0 }, false);
   assert(s.renderInfo().get(1)!.state === 'done', '滑条结束 done');
-  // 对照: 全程不跟踪 → tick miss (smallTickMiss 不断 combo)
+  // 对照: 全程不跟踪 → tick miss (lazer LargeTickMiss 断 combo, 且进准确率分母)
   const s2 = new TestPlaySession(bm, 0);
   s2.hit(7000, { x: 100, y: 100 });
   s2.update(7501, { x: 0, y: 0 }, false);
-  assert(s2.score.combo === 1 && s2.score.baseScore === 300, 'tick miss 不断 combo 不得分');
+  assert(s2.score.combo === 0 && s2.score.baseScore === 300, 'tick miss 断 combo 不得分 (v709)');
   // 头 miss 不阻止后续跟踪 (lazer 同款)
   const s3 = new TestPlaySession(bm, 0);
   s3.update(7160, { x: 0, y: 0 }, false); // 头超 meh 窗
   assert(s3.score.counts.miss === 1, '头超时 miss');
   s3.update(7501, { x: 240, y: 100 }, true);
-  assert(s3.score.baseScore === 10, '头 miss 后 tick 仍可跟踪命中');
+  assert(s3.score.baseScore === 30, '头 miss 后 tick 仍可跟踪命中 (+30, v709)');
 }
 
 section('会话: 转盘摇转 (光标绕心累计转角 → 圈 tick + 结束判定)');
@@ -135,7 +141,7 @@ section('会话: 转盘摇转 (光标绕心累计转角 → 圈 tick + 结束判
   }
   s.update(10001, { x: 256, y: 192 }, false);
   assert(s.score.counts.great === 1, '3/2 圈 → progress≥1 → great');
-  assert(s.score.baseScore === 300 + 30, `3 圈 tick +30 (实际 ${s.score.baseScore})`);
+  assert(s.score.baseScore === 300 && s.score.bonusPortion === 30, `转盘圈 tick 只进 bonus portion: base 300 / bonus 30 (实际 ${s.score.baseScore}/${s.score.bonusPortion})`);
   // 对照: 不摇 → miss
   const s2 = new TestPlaySession(bm, 0);
   s2.update(10001, { x: 256, y: 192 }, false);

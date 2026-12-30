@@ -151,9 +151,11 @@ export function EditorCanvas() {
   };
   // 自定义原点标记可见条件: 自定义模式且有选区 (无选区时变换不生效, 标记无意义)
   // v165/v166: 批量复制窗口打开时改用弹窗独立的 dupOriginMode (勾选自定义即始终显示, 取消选中不消失; 与左侧栏变换互不干扰)
+  // v704: 普通自定义原点只属于旋转/缩放窗口; 关闭窗口 (或切到对称) 立即隐藏/不可拖拽
   const originMarkerVisible = () => store.conversionDialog === 'duplicate'
     ? store.dupOriginMode === 'custom'
-    : store.originMode === 'custom' && store.selected.size > 0;
+    : (store.transformDialog === 'rotate' || store.transformDialog === 'scale')
+      && store.originMode === 'custom' && store.selected.size > 0;
   // v166: 画布标记/拖拽当前绑定的自定义原点 (批量复制窗口打开 = 弹窗独立原点)
   const activeCustomOrigin = () => (store.conversionDialog === 'duplicate' ? store.dupCustomOrigin : store.customOrigin);
   const cursorRef = useRef<{ x: number; y: number; inside: boolean; over: boolean }>({ x: 0, y: 0, inside: false, over: false }); // v483: over = 光标在 canvas 元素上 (inside 是 osu 界语义, 平移/缩小后两者不再等价)
@@ -899,6 +901,7 @@ export function EditorCanvas() {
         const placingDrag = !!(drawCandRef.current || freehandRef.current);
         let bmRender = bmView;
         let pendingSkeleton = false;
+        let placedPreviewObjs: HitObject[] = []; // v702: 本帧放置预览幽灵, 供辅助线绘制作为来源
         diagnostics().__placeGhost = null; // v483: 验证/调试钩子 (与 __dragState 同款)
         if (!store.playing && (!store.canvasDragging || placingDrag) && !store.patternDrag && store.tool !== 'select'
           && (cur.over || !store.limitToPlayfield || placingDrag)) { // v163: 关「限制物件在游玩区域内」后区外同样预览; v483: 主门控改 over (光标在 canvas 上) — 开平移/缩小后 osu 界外仍是大片画布区, inside 门控会冻结预览
@@ -938,6 +941,7 @@ export function EditorCanvas() {
             bmRender = ghostViewRef.current.bmV;
           }
           diagnostics().__placeGhost = ghosts; // v483
+          placedPreviewObjs = ghosts; // v702: 当前放置 note 的预览也显示 (已启用类型的) 辅助线
         }
         const __pt0 = performance.now(); // v99: 渲染性能采样 (CDP 读 window.__perfRender)
         // v340: 暂停时启用物件场景静态层 (密集谱面框选/拖曳瓶颈); 播放/中键平移 (时间/变换逐帧变) 走原路径。
@@ -1229,7 +1233,10 @@ export function EditorCanvas() {
         // v84: 几何辅助 (Mapping Tools Geometry Dashboard 三种); v88: 来源 = geoScope (all 可见所有 / selection 选中+上次选中)
         // 直线延伸线 = 红色虚线 (裁剪到游玩区外扩 1000px 框); 三点圆 = 红色虚线整圆; 圆心 = 青色圆环+实心点
         if (store.geoLines || store.geoCircle || store.geoCenter) {
-          for (const o of geoSourceSliders(bm)) {
+          const helperSources = geoSourceSliders(bm);
+          // v702: 当前放置 note 的预览也作为几何辅助线来源 (滑条预览; 面板可关)
+          if (store.geoEnabled && store.geoPreview) helperSources.push(...placedPreviewObjs.filter(o => o.type === 'slider'));
+          for (const o of helperSources) {
             g.save();
             if (store.geoLines) {
               g.strokeStyle = 'rgba(255,60,60,0.85)';
@@ -1271,7 +1278,10 @@ export function EditorCanvas() {
         if (store.geoDist && store.geoEnabled) {
           const distR = csToRadius(bm.difficulty.cs) + store.geoDistValue;
           const offs = getStackOffsets(bm); // v133: 辅助线对齐堆叠后显示位置
-          for (const o of geoDistSources(store.geoScope, bm.hitObjects, store.selected, store.prevGeoIds, oo => isVisibleAt(bm, oo, store.currentTime))) {
+          const distSources = geoDistSources(store.geoScope, bm.hitObjects, store.selected, store.prevGeoIds, oo => isVisibleAt(bm, oo, store.currentTime));
+          // v702: 当前放置 note 的预览也显示间距辅助线 (圆圈/滑条; 面板可关)
+          if (store.geoPreview) distSources.push(...placedPreviewObjs.filter(o => o.type === 'circle' || o.type === 'slider'));
+          for (const o of distSources) {
             const so = offs.get(o.id);
             const dx = so?.dx ?? 0, dy = so?.dy ?? 0;
             if (o.type === 'circle') {
@@ -2549,7 +2559,7 @@ export function EditorCanvas() {
         const bm = store.beatmap; // v330: distance-lock-wheel 需要
         // v334 (F: soulten): Ctrl+滚轮 = 节拍吸附细分 ×2/÷2 (stable 语义; 上滚 ×2 更密/下滚 ÷2 更疏;
         //   结果不在配置中时 ÷2 往下(更小)取最近分割值, ×2 往上(更大)取最近分割值; 如 3÷2→1, 5×2→12)
-        if (e.ctrlKey) {
+        if (matchesHotkeyWheel(e, 'beat-snap-wheel')) {
           const cur = store.beatSnap, up = e.deltaY < 0, target = up ? cur * 2 : cur / 2;
           const next = up
             ? (BEAT_SNAP_OPTIONS.find(v => v >= target) ?? BEAT_SNAP_OPTIONS[BEAT_SNAP_OPTIONS.length - 1])

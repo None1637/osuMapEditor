@@ -40,6 +40,7 @@ export const zhCN: Record<string, string> = {
   'app.skin_title': '选择 osu! 皮肤文件夹 (贴图 + hitsound), 会记住选择',
   // ---- 左侧栏: 节拍吸附 / 锁定间距 / 锁定物件 ----
   'app.beat_snap_divisor': '节拍吸附 1/',
+  // v711: 一键对齐全部 (按钮仅在存在未对齐项时显示)
   'app.distance_snap': '锁定间距',
   'app.distance_snap_title': '锁定间距 (DistanceSpacing): 新物件与上个物件保持固定距离',
   'app.distance_snap_multiplier_title': '锁定间距倍率 (DistanceSpacing): 1x = 滑条球每拍行进距离 = 100×SliderMultiplier×当前SV px (lazer 同款, 随 SV 变化)',
@@ -99,6 +100,7 @@ export const zhCN: Record<string, string> = {
   'app.hk_bookmark_add': '添加书签',
   'app.hk_bookmark_remove': '删除书签',
   'app.hk_bookmark_jump': '跳到前/后一条书签',
+  'app.hk_bookmark_clear': '删除所有书签', // v712
   'app.hk_delete': '删除所选 (物件/选中锚点)',
   'app.hk_box_select': '空白处拖拽 框选 (Shift 追加)',
   'app.hk_ctrl_click': 'Ctrl+点击物件 添加/移除选中',
@@ -135,11 +137,13 @@ export const zhCN: Record<string, string> = {
   'b4_settings.tolerance': '拟合容差 px',
   'b4_settings.max_degree': '最高贝塞尔阶数',
   'b4_settings.hint': '容差越大通常锚点越少但偏差越大。阶数越高越容易用更多普通锚点完成单段拟合。',
+  'b4_settings.apply': '应用', // v712: 弹窗内确认应用; 关闭不应用
   // v493: 更新检测
   'update.badge': '发现新版本 v{v} (点击查看)',
   'update.dismiss': '本次忽略',
   'update.title': '发现新版本 v{v}',
   'update.current': '当前版本: v{v}',
+  'update.release_date': '新版本发布日期: {date}',
   'update.no_notes': '(无更新说明)',
   'update.accept': '立即更新',
   'update.skip': '跳过此版本',

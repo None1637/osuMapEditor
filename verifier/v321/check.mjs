@@ -52,9 +52,9 @@ section('F26: 吸附快捷键');
   assert(/BEAT_SNAP_OPTIONS\[parseInt\(e\.code\.slice\(5\)\) - 1\]/.test(app), 'Shift+Digit1-8 映射 BEAT_SNAP_OPTIONS');
   const wheel = canvas.match(/onWheel=\{\(e\) => \{[\s\S]{0,5000}?\n      \}\}/);
   assert(!!wheel, 'EditorCanvas onWheel 存在');
-  assert(!!wheel && /if \(e\.ctrlKey\) \{[\s\S]{0,400}?cur \* 2 : cur \/ 2/.test(wheel[0]), '游玩区 Ctrl+滚轮节拍细分 ×2/÷2 (v334 stable 语义)');
-  // v330: Alt 分支改绑定匹配 (matchesHotkeyWheel), Ctrl 分支仍最先
-  assert(!!wheel && wheel[0].indexOf('e.ctrlKey') > 0 && wheel[0].indexOf('e.ctrlKey') < wheel[0].indexOf('matchesHotkeyWheel'), 'Ctrl 分支先于滚轮绑定分支');
+assert(!!wheel && /if \(matchesHotkeyWheel\(e, 'beat-snap-wheel'\)\) \{[\s\S]{0,400}?cur \* 2 : cur \/ 2/.test(wheel[0]), '游玩区 Ctrl+滚轮节拍细分 ×2/÷2 (v718 起走已注册 beat-snap-wheel)');
+// v718: Ctrl 分支改为已注册 beat-snap-wheel, 仍先于游玩区滚轮绑定分支
+assert(!!wheel && wheel[0].indexOf('beat-snap-wheel') > 0 && wheel[0].indexOf('beat-snap-wheel') < wheel[0].indexOf("'playfield-zoom-wheel'"), '节拍吸附细分分支先于游玩区滚轮绑定分支');
   const topWheel = timelines.match(/onWheel=\{\(e\) => \{\s*const bm = store\.beatmap;[\s\S]{0,1500}?\}\} \/>/);
   assert(!!topWheel && /if \(matchesHotkeyWheel\(e, 'timeline-zoom-wheel'\)\) \{[\s\S]{0,400}?adjustTimelineZoom\(units\)/.test(topWheel[0]), '上时间轴滚轮缩放时间轴 (v358: 可改键, 默认 Alt+滚轮; lazer 加性步进)');
   assert(!!topWheel && topWheel[0].indexOf('timeline-zoom-wheel') < topWheel[0].indexOf('wheelSeek'), '缩放分支优先于 wheelSeek');

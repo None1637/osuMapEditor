@@ -39,6 +39,7 @@ export const zhCN: Record<string, string> = {
   'inspector.no_selection': '未选中物件',
   'inspector.convert_title': '转换',
   'inspector.merge_to_slider': '合并为滑条',
+  'inspector.merge_order_to_slider': '按自定义锚点顺序合并…',
   'inspector.generate_title': '生成',
   'inspector.polygon_generate': '多边形生成', // v429: 快捷键挪进 tooltip
   'inspector.polygon_tip': '生成多边形单点 ({key})', // v429
@@ -63,8 +64,8 @@ export const zhCN: Record<string, string> = {
   'inspector.split_at_anchors': '在锚点处分割',
   'inspector.symmetric_slider': '对称滑条',
   'inspector.anchor_stamp': '插入锚点 (弹簧)', // v486
-  'inspector.shape_gen': '在选中点后插入图形', // v690
-  'inspector.shape_gen_tip': '在选中控制点后插入正圆弧或正多边形 (保留前后所有锚点)', // v690
+  'inspector.shape_gen': '在两锚点间插入图形', // v690; v719 两点语义
+  'inspector.shape_gen_tip': '在同一个滑条上选中两个锚点后插入正圆弧或正多边形 (替换两点之间的滑条段)', // v690; v719 两点语义
   'inspector.delete': '删除', // v429: (Del) 挪进 tooltip
   'inspector.delete_tip': '删除选中物件 ({key})', // v429
   // v387: B 样条 curveType

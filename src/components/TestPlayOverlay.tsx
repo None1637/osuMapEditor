@@ -181,6 +181,7 @@ export function TestPlayOverlay({ onClose }: { onClose: () => void }) {
     // v445: profile 钩子 — window.__tpPerf (分段耗时采样: clear/bg/scene/popup/trail/hud/frame)
     //   / window.__tpSkip (分阶段跳过, 定位瓶颈用); 缺省不采样, 每帧仅几次布尔判断
     const __tpw = diagnostics();
+    __tpw.__tpScore = session.score; // v709: 计分器探针 (验证器/诊断)
     const __mark = (k: string, s: number) => {
       const p = __tpw.__tpPerf;
       if (!p) return;
@@ -326,7 +327,10 @@ export function TestPlayOverlay({ onClose }: { onClose: () => void }) {
       g.save();
       const mX = 8, mTop = 8 * scale, comboBot = r.height - 12 * scale; // v492: 窗口边缘留白 (combo 底抬高避开进度条)
       // v298: 血条 — 皮肤 scorebar-bg + scorebar-colour (按贴图固有宽高比, hp 裁剪填充), 缺失回退色条
-      if (skin.scorebarBg && skin.scorebarColour) {
+      // v709: 1×1 占位贴图 (部分皮肤用透明占位隐藏血条) 不当作有效血条, 回退程序化色条 —
+      //   resetSkinToDefault 不会清除可选的 scorebar 字段, 否则换回默认后血条仍不可见
+      if (skin.scorebarBg && skin.scorebarColour && skin.scorebarBg.width > 1 && skin.scorebarBg.height > 1
+        && skin.scorebarColour.width > 1 && skin.scorebarColour.height > 1) {
         const bh = 14 * scale;
         const bw = bh * (skin.scorebarBg.width / skin.scorebarBg.height);
         const by = mTop; // v492: 窗口左上
@@ -441,6 +445,7 @@ export function TestPlayOverlay({ onClose }: { onClose: () => void }) {
 
     return () => {
       store.testPlayOpen = false; // v445: 恢复编辑器/时间轴渲染循环
+      __tpw.__tpScore = undefined; // v709: 退出时清除计分器探针
       displaySettings.hitAnimation = prevHitAnimation; // v467: 恢复编辑器显示设置
       cancelAnimationFrame(raf);
       window.removeEventListener('mousemove', onMouseMove);

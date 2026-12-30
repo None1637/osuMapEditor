@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, X } from 'lucide-react'; // v181: ✕ → lucide; v531: 跳转箭头可配置
 import { store, useEditor, usePlaybackFrame } from '@/osu/store';
 import type { TimingPoint } from '@/osu/parser';
-import { defaultNewPoint, setEffectBit, EFFECT_KIAI, EFFECT_OMIT_BARLINE, formatMsTime, parseMsTime, activeGreenAt, scrollTargetIndex, sampleSetCode, fmtTpPrec, fmtBpm, fmtSv } from '@/osu/timingEdit';
+import { defaultNewPoint, setEffectBit, EFFECT_KIAI, EFFECT_OMIT_BARLINE, formatMsTime, parseMsTime, activeGreenAt, scrollTargetIndex, sampleSetCode, fmtTpPrec, fmtBpm, fmtSv, stableMs } from '@/osu/timingEdit';
 import { hotkeyLabel } from '@/osu/hotkeys'; // v321 (F21): 快捷键提示随改键同步
 import { TimingBatchDialog } from './TimingBatchDialog'; // v522: 多选批量修改弹窗
 import { useT } from '@/i18n';
 import { UiControl, UiIcon, UiText } from './uiLayout/UiControl'; // v531
+import { adjustObjectsForBpmChange } from '@/osu/timingAdjust'; // v713
 
 /** v372: 高精度数值输入 (BPM/SV) — 聚焦期间保留用户原文 ( controlled 值重算会吞掉输入中的 "." ),
  *  失焦后回到规范显示 (最多 13 位有效小数, stable 同精度); 输入过程中每次合法值即时提交 */
@@ -95,7 +96,7 @@ export function TimingPanel({ full = false }: { full?: boolean }) {
 
   const addTimingPoint = (uninherited: boolean) => {
     store.pushUndo();
-    const time = Math.round(store.currentTime);
+    const time = stableMs(store.currentTime);
     // v62 (lazer ControlPointList.addNew): 克隆当前生效同类点的全部字段 (含音效集/序号/音量/kiai)
     const np = defaultNewPoint(bm.timingPoints, time, uninherited);
     bm.timingPoints.push(np);
@@ -108,8 +109,15 @@ export function TimingPanel({ full = false }: { full?: boolean }) {
 
   const updateTp = (i: number, patch: Partial<TimingPoint>) => {
     store.pushUndo();
-    Object.assign(bm.timingPoints[i], patch);
+    const tp = bm.timingPoints[i];
+    const oldTime = tp.time;
+    const oldBeatLength = tp.beatLength;
+    const volumeChanged = !!tp && patch.volume !== undefined && tp.volume !== patch.volume;
+    Object.assign(tp, patch);
     bm.timingPoints.sort((a, b) => a.time - b.time);
+    // v713: 修改红线 BPM 时保持物件拍位 (lazer EditorAdjustExistingObjectsOnTimingChanges 默认行为)
+    if (tp.uninherited && tp.time === oldTime && patch.beatLength !== undefined) adjustObjectsForBpmChange(bm, tp, oldBeatLength);
+    if (volumeChanged) store.inheritObjectVolumeAt([tp.time]); // v712: 单行改音量同样清除物件音量覆盖
     store.emit();
   };
 
@@ -150,7 +158,8 @@ export function TimingPanel({ full = false }: { full?: boolean }) {
           {(['cs', 'ar', 'od', 'hp'] as const).map(k => (
             <label key={k} className="flex items-center gap-1">
               <span className="uppercase text-white/60">{k}</span>
-              <UiControl id={`timing.difficulty.${k}`}><input type="number" step="0.1" min="0" max="10" value={bm.difficulty[k]}
+              {/* v705: HP/CS/OD/AR 不限制上下限 (用户明确) */}
+              <UiControl id={`timing.difficulty.${k}`}><input type="number" step="0.1" value={bm.difficulty[k]}
                 onChange={e => updateDiff(k, parseFloat(e.target.value) || 0)}
                 className={`w-14 ${inp}`} /></UiControl>
             </label>
@@ -253,7 +262,7 @@ export function TimingPanel({ full = false }: { full?: boolean }) {
                   <EditCell className={td} dataDisplay="time"
                     display={<span className="tabular-nums" data-tp-fmt>{formatMsTime(tp.time)}</span>}
                     edit={() => (<>
-                      <UiControl id="timing.row-time"><input type="number" autoFocus defaultValue={Math.round(tp.time)} data-tp-input="time" title="ms"
+                      <UiControl id="timing.row-time"><input type="number" autoFocus defaultValue={stableMs(tp.time)} data-tp-input="time" title="ms"
                         onChange={e => updateTp(i, { time: parseFloat(e.target.value) || 0 })}
                         className={`w-20 ${inp}`} /></UiControl>
                       <UiControl id="timing.row-time-format"><input type="text" defaultValue={formatMsTime(tp.time)} data-tp-input="timeFmt" title="h:mm:ss.mmm"

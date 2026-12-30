@@ -84,7 +84,8 @@ export const DEFAULT_SLIDER_STEMS: string[] =
 // ---------- 滑条音效规划 (头/边缘 repeat 音 / slidertick / sliderslide) ----------
 // 参照 lazer: SliderEventGenerator(距离制 tick) + ConvertHitObjectParser(节点采样继承)
 // 音量规则 (lazer SampleControlPoint.ApplyTo): hitSample.volume > 0 ? hitSample.volume : timing point volume
-// 注意 stable/lazer 对滑条 hitSample 只取 bank (banksOnly), 节点音量一律取节点时刻的 timing point volume
+// v712: 滑条节点/边缘/tick/slide 音量也读取物件 hitSample.volume (0 = 继承 timing point volume),
+//   与普通物件同一规则; 因此 Bookmark 区间 Hitsound 的音量对滑条头同样生效。
 import { sliderVelocityAt, timingAt, type Beatmap, type HitObject, type TimingPoint } from '../parser';
 
 /** lazer DrawableHitObject.MINIMUM_SAMPLE_VOLUME: 采样音量下限 5% */
@@ -147,13 +148,13 @@ export function planSliderSounds(bm: Beatmap, o: HitObject): SliderSoundPlan {
     return { n: parseInt(n ?? '0') || 0, a: parseInt(a ?? '0') || 0 };
   });
 
-  // 节点音效: stable/lazer 对滑条 hitSample 只取 bank, 音量取节点时刻 timing point volume
+  // 节点音效: 音量 = 物件 hitSample.volume (>0 时覆盖) 或节点时刻 timing point volume
   const nodeSounds = (k: number, timeMs: number): PlannedSound[] => {
     const bits = edgeSounds?.[k] ?? (o.hitSound ?? 0);
     const sets = edgeSets?.[k];
     const normal = sets?.n || objNormal;
     const addition = sets?.a || objAddition;
-    const volume = clampVolume(sampleVolumeAt(bm.timingPoints, timeMs));
+    const volume = objectVolume(bm.timingPoints, timeMs, hs.volume);
     const out: PlannedSound[] = [];
     for (const sid of soundsForHitSound(bits)) {
       const set = sid === 'hitnormal' ? normal : addition;
@@ -168,7 +169,7 @@ export function planSliderSounds(bm: Beatmap, o: HitObject): SliderSoundPlan {
   for (let k = 1; k <= slides; k++) edges.push(...nodeSounds(k, o.time + k * span));
 
   // slidertick: 距离制几何与渲染共用 sliderTickPoints
-  const startVolume = clampVolume(sampleVolumeAt(bm.timingPoints, o.time));
+  const startVolume = objectVolume(bm.timingPoints, o.time, hs.volume);
   const tickCands = stemCandidates('slidertick', objNormal, 0);
   const ticks: PlannedSound[] = sliderTickPoints(bm, o).map(t => ({
     timeMs: t.timeMs, soundId: tickCands[0], fallbacks: tickCands.slice(1), volume: startVolume,

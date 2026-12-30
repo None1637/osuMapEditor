@@ -75,7 +75,7 @@ ok(/void this\.backupNow\('save', r\.text\)/.test(store), 'Ctrl+S 保存成功�
 ok(/async openBackupFolder\(/.test(store), 'store.openBackupFolder');
 const app = read('src/App.tsx');
 ok(/setInterval\(\(\) => \{ void store\.backupNow\('auto'\); \}, 10 \* 60 \* 1000\)/.test(app), 'App: 每 10 分钟自动备份定时器');
-ok(/cmd\.type === 'open-backups'\) \{ void store\.openBackupFolder\(\)/.test(app), 'App: open-backups 菜单命令 → 打开备份文件夹');
+ok(/cmd\.type === 'open-backups'\) \{ if \(store\.beatmap && store\.mapSource\) setShowBackups\(true\)/.test(app), 'App: open-backups 菜单命令 → 打开备份浏览器 (v707)');
 
 // ---------- gitignore ----------
 ok(/backup_beatmaps\//.test(read('.gitignore')), '.gitignore 含 backup_beatmaps/');

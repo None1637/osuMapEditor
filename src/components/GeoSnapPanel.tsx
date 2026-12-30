@@ -51,6 +51,19 @@ export function GeoSnapPanel() {
             px
           </label>
         </div>
+        {/* v702: 当前放置 note 预览的辅助线开关 */}
+        <div className="flex items-center gap-2.5" data-geo-row="geoPreview">
+          <UiAutoControl localId="toggle.geoPreview" kind="button"><button onClick={() => store.setGeoPreview(!store.geoPreview)}
+            data-geo-toggle="geoPreview"
+            className={`w-9 h-5 rounded-full relative shrink-0 transition-colors ${store.geoPreview ? 'bg-sky-500' : 'bg-white/15'}`}
+            title={store.geoPreview ? t('geo.toggle_off', 'Click to disable') : t('geo.toggle_on', 'Click to enable')}>
+            <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${store.geoPreview ? 'left-[18px]' : 'left-0.5'}`} />
+          </button></UiAutoControl>
+          <div className="min-w-0">
+            <div className={`text-xs ${store.geoPreview ? 'text-white/90' : 'text-white/45'}`}>{t('geo.preview_name', 'Guides on Placement Preview')}</div>
+            <div className="text-[10px] text-white/40 leading-4">{t('geo.preview_desc', 'The note currently being placed (circle/slider preview) also shows the enabled geometry and distance guides; the guide-type switches above still apply')}</div>
+          </div>
+        </div>
         <div className="text-[10px] text-white/35 pt-1 border-t border-white/10">
           {t('geo.hint', 'Guide shapes only apply to selected sliders; objects and control points snap automatically within 6.4px while placing/dragging (same as the object snap threshold). Distance Guides apply to Hit Circles + Sliders and also support snapping (v139: object centers snap directly to the visible band lines).')}
         </div>

@@ -1,0 +1,165 @@
+{
+  "version": "v663-band-conflict-review-v1",
+  "rows": [
+    {
+      "band": "full",
+      "index": 9,
+      "gridCount": 3,
+      "gridMedianMs": 4.516448499642138,
+      "objectCount": 0,
+      "objectMedianMs": null
+    },
+    {
+      "band": "full",
+      "index": 17,
+      "gridCount": 4,
+      "gridMedianMs": 3.5369334601455193,
+      "objectCount": 1,
+      "objectMedianMs": -7.489687100627634
+    },
+    {
+      "band": "full",
+      "index": 19,
+      "gridCount": 3,
+      "gridMedianMs": -5.4789348665945,
+      "objectCount": 5,
+      "objectMedianMs": -0.8985799008150934
+    },
+    {
+      "band": "full",
+      "index": 56,
+      "gridCount": 3,
+      "gridMedianMs": -3.492881033453159,
+      "objectCount": 3,
+      "objectMedianMs": 1.642171113024233
+    },
+    {
+      "band": "full",
+      "index": 147,
+      "gridCount": 3,
+      "gridMedianMs": 8.38417688163463,
+      "objectCount": 2,
+      "objectMedianMs": -5.106858224986354
+    },
+    {
+      "band": "low",
+      "index": 9,
+      "gridCount": 3,
+      "gridMedianMs": 0.3140977001421561,
+      "objectCount": 0,
+      "objectMedianMs": null
+    },
+    {
+      "band": "low",
+      "index": 17,
+      "gridCount": 4,
+      "gridMedianMs": 1.523749599171424,
+      "objectCount": 1,
+      "objectMedianMs": 4.4595653734431835
+    },
+    {
+      "band": "low",
+      "index": 19,
+      "gridCount": 3,
+      "gridMedianMs": 1.4715706576753291,
+      "objectCount": 5,
+      "objectMedianMs": -0.7775852929335088
+    },
+    {
+      "band": "low",
+      "index": 56,
+      "gridCount": 3,
+      "gridMedianMs": -2.645227777189575,
+      "objectCount": 3,
+      "objectMedianMs": -0.7774834476294927
+    },
+    {
+      "band": "low",
+      "index": 147,
+      "gridCount": 3,
+      "gridMedianMs": 2.120158200035803,
+      "objectCount": 2,
+      "objectMedianMs": 4.659510652592871
+    },
+    {
+      "band": "mid",
+      "index": 9,
+      "gridCount": 3,
+      "gridMedianMs": 3.8368300522561185,
+      "objectCount": 0,
+      "objectMedianMs": null
+    },
+    {
+      "band": "mid",
+      "index": 17,
+      "gridCount": 4,
+      "gridMedianMs": 1.9587561342013942,
+      "objectCount": 1,
+      "objectMedianMs": 0.9446054628788261
+    },
+    {
+      "band": "mid",
+      "index": 19,
+      "gridCount": 3,
+      "gridMedianMs": -0.7514506369698211,
+      "objectCount": 5,
+      "objectMedianMs": -0.07042338987230323
+    },
+    {
+      "band": "mid",
+      "index": 56,
+      "gridCount": 3,
+      "gridMedianMs": -0.10845974864787422,
+      "objectCount": 3,
+      "objectMedianMs": 0.21634178655222058
+    },
+    {
+      "band": "mid",
+      "index": 147,
+      "gridCount": 3,
+      "gridMedianMs": 3.1462416072026826,
+      "objectCount": 2,
+      "objectMedianMs": 2.343902911292389
+    },
+    {
+      "band": "high",
+      "index": 9,
+      "gridCount": 3,
+      "gridMedianMs": 1.1391097480118333,
+      "objectCount": 0,
+      "objectMedianMs": null
+    },
+    {
+      "band": "high",
+      "index": 17,
+      "gridCount": 4,
+      "gridMedianMs": -2.9443465384720184,
+      "objectCount": 1,
+      "objectMedianMs": -7.6823177601836505
+    },
+    {
+      "band": "high",
+      "index": 19,
+      "gridCount": 3,
+      "gridMedianMs": 0.6599738415607135,
+      "objectCount": 5,
+      "objectMedianMs": 0.1379901454638457
+    },
+    {
+      "band": "high",
+      "index": 56,
+      "gridCount": 3,
+      "gridMedianMs": -4.421940491098212,
+      "objectCount": 3,
+      "objectMedianMs": 6.419519866176415
+    },
+    {
+      "band": "high",
+      "index": 147,
+      "gridCount": 3,
+      "gridMedianMs": -2.3135744060273282,
+      "objectCount": 2,
+      "objectMedianMs": -0.2336543608980719
+    }
+  ]
+}

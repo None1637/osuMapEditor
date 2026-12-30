@@ -25,18 +25,22 @@ fs.unlinkSync(out);
 console.log('== A) 源码: 尺寸来源 + 所有源数据转换的实时刷新');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 700, 'v700 当前小版本号 = 700 (package.json osuMapEditorBuild)');
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 721, '当前小版本号 = 711 (v711 一键对齐 + 曲库排序方向后递增)');
   const sg = read('src/osu/convert/shapeGen.ts');
   assert(/export function shapeAnchorEdgeLength\(o: HitObject, nodeIndex: number\): number \| null/.test(sg), 'v700: 导出 shapeAnchorEdgeLength');
   assert(/export interface ShapeGenOptions[\s\S]{0,200}useAnchorEdge\?: boolean/.test(sg), 'v700: ShapeGenOptions.useAnchorEdge');
   assert(/opts: ShapeGenOptions = \{\}/.test(sg) && /const edge = opts\.useAnchorEdge \? shapeAnchorEdgeLength\(o, nodeIndex\) : null;/.test(sg), '生成器显式开启才按锚点距离取尺寸 (旧调用兼容)');
-  assert(/R = edge \/ 2; \/\/ 用户确认: 两点距离 d = 整圆直径/.test(sg), '圆弧: d = 直径 → R = d/2');
-  assert(/R = edge \/ \(2 \* Math\.abs\(Math\.sin\(step \* Math\.PI \/ n\)\)\);/.test(sg), '多边形/星形: 路径边长 = d → 反算外接半径');
+  assert(/R = edgeForSize \/ 2; \/\/ 半圆弧半径 = AB\/2 \(AB 为直径\)/.test(sg), '圆弧: AB = 直径 → R = AB/2');
+  assert(/export function semicircleArcPoints/.test(sg) && /if \(edge !== null && params\.kind === 'arc'\) \{/.test(sg)
+    && /semicircleArcPoints\(start, target, params\.direction\)/.test(sg)
+    && /\[\.\.\.points\.slice\(0, insertAfter \+ 1\), \.\.\.arc\.slice\(1\), \.\.\.points\.slice\(endIdx \+ 1\)\]/.test(sg),
+    'v701: 有下一锚点的圆弧只替换 A→B 段 (prefix + 半圆弧 + B 后原后缀), 不再 + 整圆环');
+  assert(/R = edgeForSize \/ \(2 \* Math\.abs\(Math\.sin\(step \* Math\.PI \/ n\)\)\);/.test(sg), '多边形/星形: 路径边长 = d → 反算外接半径');
   const dlg = read('src/components/convert/ShapeGenDialog.tsx');
   assert(/const sourceSig = slider \? JSON\.stringify\(slider\) : '';/.test(dlg), 'ShapeGenDialog: 源滑条内容签名 (原地改节点也刷新)');
-  assert(/\[bm, slider, nodeIndex, params, sourceSig\]/.test(dlg), 'ShapeGenDialog result useMemo 依赖 sourceSig');
-  assert(/generateShapeAfterNode\(slider, nodeIndex, params, \{ useAnchorEdge: true \}\)/.test(dlg), 'ShapeGenDialog 启用 useAnchorEdge');
-  assert(/data-conv="shape-edge-distance"/.test(dlg) && /edgeLength !== null \?/.test(dlg) && /setSelectedNodes[\s\S]{0,80}|data-conv="shape-radius"/.test(dlg), 'ShapeGenDialog: 有下一锚点显示距离, 末点显示手动半径');
+  assert(/\[bm, slider, firstIdx, secondIdx, params, sourceSig\]/.test(dlg), 'ShapeGenDialog result useMemo 依赖 sourceSig + 两选中锚点');
+  assert(/generateShapeBetweenAnchors\(slider, firstIdx, secondIdx, params\)/.test(dlg), 'ShapeGenDialog 调用 v719 两点替换');
+  assert(/data-conv="shape-edge-distance"/.test(dlg) && /shapeAnchorGroupsForSelection/.test(dlg) && !/testid="shape-radius"/.test(dlg), 'ShapeGenDialog: 两个选中锚点显示距离, 不再有手动半径回退');
   const st = read('src/components/convert/StreamDialog.tsx');
   assert(/selectedSliders\.map\(o => JSON\.stringify\(o\)\)\.join\('\|'\)/.test(st) && /\[bm, store\.conversionDialog, store\.historySeq, sourceSig\]/.test(st), 'StreamDialog: selectedSliders 按源滑条内容签名刷新');
   const sp = read('src/components/convert/SplitDialog.tsx');
@@ -79,7 +83,7 @@ console.log('== A) 源码: 尺寸来源 + 所有源数据转换的实时刷新')
         curveType: 'L', curvePoints: [{ x: 160, y: 120 }, { x: 220, y: 120 }], slides: 1, length: 120 };
       store.load({ ...base, timingPoints: [{ ...red }], hitObjects: [slider] }, store.audioUrl);
       store.pause && store.pause(); store.tool = 'select'; store.seek(time);
-      store.select([700101]); store.setSelectedNodes([[700101, 0]]); store.openConversion('shapeGen');
+      store.select([700101]); store.setSelectedNodes([[700101, 0], [700101, 1]]); store.openConversion('shapeGen');
     })()`);
     await sleep(330);
     const shape1 = await evalJs(`(() => { const s = window.__osuStore, pv = s.conversionPreview, el = document.querySelector('[data-dialog="shapeGen"]');
@@ -87,7 +91,7 @@ console.log('== A) 源码: 尺寸来源 + 所有源数据转换的实时刷新')
         origLen: s.beatmap.hitObjects[0].length, plen: pv?.objects?.[0]?.length ?? null, hint: el?.innerText.slice(0, 500) ?? '' }; })()`);
     assert(shape1.dialog && /60\.00/.test(shape1.edge), `默认 L 头点 (100,120) → 下一锚点 (160,120) = 60.00px (实际 "${shape1.edge}")`);
     assert(shape1.radius === null, '有下一个锚点时隐藏手动半径输入 (用距离)');
-    assert(shape1.plen !== null && near(shape1.plen - shape1.origLen, Math.PI * 60, 2), `圆弧按直径60生成: 新增长度≈π×60=188.5 (${shape1.origLen} → ${shape1.plen?.toFixed(1)})`);
+    assert(shape1.plen !== null && near(shape1.plen, shape1.origLen - 60 + Math.PI * 60 / 2, 2), `半圆弧替换 A→B 段(直径60): 原长120 − 直线60 + 半圆弧π×30=94.25 → ≈154.25 (实际 ${shape1.plen?.toFixed(1)})`);
     assert(errors.length === 0, 'ShapeGen 打开无异常');
 
     // 原地移动「下一个锚点」160→180: d 从60→80; 源锚点形状变化应实时刷新预览
@@ -97,17 +101,22 @@ console.log('== A) 源码: 尺寸来源 + 所有源数据转换的实时刷新')
     const shape2 = await evalJs(`(() => { const s = window.__osuStore, pv = s.conversionPreview, el = document.querySelector('[data-dialog="shapeGen"]');
       return { edge: el?.querySelector('[data-conv="shape-edge-distance"]')?.textContent ?? '', radius: el?.querySelector('[data-conv="shape-radius"]')?.value ?? null, plen: pv?.objects?.[0]?.length ?? null }; })()`);
     assert(/80\.00/.test(shape2.edge) && shape2.radius === null, `实时: 把下一个锚点拖到180 → 距离显示 80.00px (实际 "${shape2.edge}")`);
-    assert(shape2.plen !== null && near(shape2.plen - shape1.plen, Math.PI * 20, 2), `源锚点改动后预览自动重算: 长度随直径60→80 增 ≈π×20=62.8 (${shape1.plen?.toFixed(1)} → ${shape2.plen?.toFixed(1)})`);
+    assert(shape2.plen !== null && near(shape2.plen, 165.66, 2) && shape2.plen > shape1.plen, `源锚点改动后预览自动重算: 直径60→80, 原长120 − 直线80 + 半圆弧π×40=125.66 → ≈165.66 (${shape1.plen?.toFixed(1)} → ${shape2.plen?.toFixed(1)})`);
     assert(errors.length === 0, '源改动预览重算无异常');
 
-    // 选末点 -> 无下一个锚点 -> 回退现在的 radius 输入
+    // v719: 单点不再生效 (无手动半径回退); 改选 0 与 2 两个锚点 → A→B 整段替换
     await evalJs(`(() => { const s = window.__osuStore; s.setSelectedNodes([[700101, 2]]); })()`);
+    await sleep(260);
+    const shapeSingle = await evalJs(`(() => { const s = window.__osuStore, el = document.querySelector('[data-dialog="shapeGen"]');
+      return { warning: !!el?.querySelector('[data-conv="shape-need-two"]'), apply: !!document.querySelector('[data-dialog="shapeGen"] [data-conv="apply"]'), pv: !!s.conversionPreview }; })()`);
+    assert(shapeSingle.warning && !shapeSingle.apply && !shapeSingle.pv, '只选 1 个锚点: 提示需要两个锚点, 无预览/无手动半径回退');
+    await evalJs(`(() => { const s = window.__osuStore; s.setSelectedNodes([[700101, 0], [700101, 2]]); })()`);
     await sleep(260);
     const shape3 = await evalJs(`(() => { const s = window.__osuStore, pv = s.conversionPreview, el = document.querySelector('[data-dialog="shapeGen"]');
       return { edge: el?.querySelector('[data-conv="shape-edge-distance"]')?.textContent ?? null, radius: el?.querySelector('[data-conv="shape-radius"]')?.value ?? null, plen: pv?.objects?.[0]?.length ?? null, origLen: s.beatmap.hitObjects[0].length }; })()`);
-    assert(shape3.edge === null && shape3.radius !== null, `选末点: 无下一个锚点 → 显示手动半径输入 (radius=${shape3.radius})`);
-    assert(shape3.plen !== null && near(shape3.plen - shape3.origLen, 2 * Math.PI * Number(shape3.radius), 2), `末点回退手动半径${' '}${shape3.radius}: 新增≈2πR (${shape3.origLen} → ${shape3.plen?.toFixed(1)})`);
-    assert(errors.length === 0, '末点回退无异常');
+    assert(/120\.00/.test(shape3.edge ?? '') && shape3.radius === null, `选 0 与 2 两个锚点: 距离 120.00, 无手动半径输入 (实际 "${shape3.edge}")`);
+    assert(shape3.plen !== null && near(shape3.plen, Math.PI * 60, 1.2), `A→(中间点)→B 被替换为直径 120 半圆弧: 总长≈π×60≈188.50 (实际 ${shape3.plen?.toFixed(1)})`);
+    assert(errors.length === 0, '两锚点替换无异常');
     await evalJs(`window.__osuStore.closeConversion()`); await sleep(150);
 
     console.log('== C) StreamDialog: 原地拖动源滑条, 预览连打跟着移动');

@@ -46,6 +46,7 @@ export const zhCN: Record<string, string> = {
   'hotkey.action.ctrl_down': '下移选中1px (无选区: 跳到后一条书签)',
   'hotkey.action.bookmark_add': '当前位置添加书签',
   'hotkey.action.bookmark_remove': '删除最近的书签',
+  'hotkey.action.bookmark_clear': '删除所有书签', // v712
   'hotkey.action.bookmark_prev': '跳到前一条书签',
   'hotkey.action.bookmark_next': '跳到后一条书签',
   'hotkey.action.test_hit_1': '游玩击打键 1',
@@ -55,10 +56,12 @@ export const zhCN: Record<string, string> = {
   'hotkey.action.timing_add_green': '添加绿线 (继承区间)',
   'hotkey.action.timing_delete_current': '删除当前Timing区间',
   'hotkey.action.timing_open_settings': 'Timing设置',
+  'hotkey.action.align_all': '一键对齐全部', // v711
   'hotkey.action.playfield_pan_drag': '平移游玩区 (按住拖动, 需开启平移)',
   'hotkey.action.playfield_zoom_wheel': '缩放游玩区 (滚轮, 需开启平移)',
   'hotkey.action.distance_lock_wheel': '锁定间距调整 (滚轮, 未开平移的游玩区)',
   'hotkey.action.timeline_zoom_wheel': '缩放上方时间轴 (滚轮)',
+  'hotkey.action.beat_snap_wheel': '调整节拍吸附细分 (滚轮)', // v718
   // 分类
   'hotkey.cat.playback_file': '播放/文件',
   'hotkey.cat.edit': '编辑',

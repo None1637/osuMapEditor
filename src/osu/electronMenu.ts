@@ -16,14 +16,14 @@ import { diagnostics } from './diagnostics'; // v658
 // v646: Electron 命令 ID → 共享命令 ID；业务门控和参数不再在菜单 switch 中重复实现。
 const MENU_EDITOR_COMMANDS: Partial<Record<ElectronMenuCommand['type'], EditorCommandId>> = {
   'timing-add-red': 'timing-add-red', 'timing-add-green': 'timing-add-green', 'timing-delete-current': 'timing-delete-current',
-  'bookmark-add': 'bookmark-add', 'bookmark-remove': 'bookmark-remove',
+  'bookmark-add': 'bookmark-add', 'bookmark-remove': 'bookmark-remove', 'bookmark-clear': 'bookmark-clear',
   'edit-undo': 'undo', 'edit-redo': 'redo', 'edit-cut': 'cut', 'edit-copy': 'copy', 'edit-paste': 'paste',
   'edit-select-all': 'select-all', 'edit-duplicate': 'duplicate', 'edit-reverse': 'reverse',
   'edit-open-rotate': 'open-rotate', 'edit-open-scale': 'open-scale', 'edit-open-symmetry': 'open-symmetry',
   'edit-clear-hs-selected': 'clear-hs-selected', 'edit-clear-hs-all': 'clear-hs-all',
   'edit-reset-combo': 'reset-combo', 'edit-reset-breaks': 'reset-breaks',
   'edit-nudge-prev': 'nudge-time-prev', 'edit-nudge-next': 'nudge-time-next',
-  'compose-polygon': 'polygon', 'compose-stream': 'stream', 'compose-merge': 'merge', 'compose-sym-slider': 'sym-slider',
+  'compose-polygon': 'polygon', 'compose-stream': 'stream', 'compose-merge': 'merge', 'compose-merge-order': 'merge-order', 'compose-sym-slider': 'sym-slider',
   'compose-convert-b4': 'convert-all-b4', 'compose-convert-bezier-b4': 'convert-all-bezier-b4',
 };
 
@@ -105,6 +105,9 @@ export async function handleMenuCommand(cmd: ElectronMenuCommand, onCreated?: ()
     case 'timing-resnap-bookmarks': store.timingResnap('bookmarks'); return; // v355
     case 'timing-hitsound-bookmarks': store.openBookmarkHitSound(); return; // v585
     case 'timing-resnap-all': store.timingResnap('all'); return;
+    case 'timing-align-all': store.alignAll(); return; // v711: 一键对齐 (timing/物件/转盘/滑条)
+    case 'timing-align-ends': store.alignObjectEnds(); return; // v715: 只对齐物件尾 (滑条尾 / 转盘尾)
+    case 'open-aimod': store.setAiModOpen(true); return; // v716: AiMod 问题检查窗口
     case 'timing-recalc-sliders': store.timingRecalcSliders(); return;
     case 'timing-delete-all': store.timingDeleteAll(); return;
     case 'timing-set-preview': store.timingSetPreview(); return;

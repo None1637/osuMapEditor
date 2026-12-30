@@ -96,5 +96,10 @@ export function serverDir(root: ServerRoot, rel: string, name: string): FsDirLik
       const res = await fetch(`api/local-fs/write?root=${root}&rel=${encodeURIComponent(childRel(n))}`, { method: 'POST', body: content });
       if (!res.ok) throw new Error(tNow('fs.save_request_failed', 'Save failed ({status}): {file}', { status: res.status, file: n }));
     },
+    // v706: 二进制写回 (背景图导入; 与 writeFile 共用越界防护端点)
+    async writeBinary(n: string, data: Blob | ArrayBuffer) {
+      const res = await fetch(`api/local-fs/write?root=${root}&rel=${encodeURIComponent(childRel(n))}`, { method: 'POST', body: data });
+      if (!res.ok) throw new Error(tNow('fs.save_request_failed', 'Save failed ({status}): {file}', { status: res.status, file: n }));
+    },
   };
 }

@@ -96,9 +96,11 @@ export function UpdatePrompt() {
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50" data-update-dialog>
           <UiControl id="update.dialog"><div className="w-[480px] max-h-[70vh] flex flex-col rounded-lg bg-[#1a1a24] border border-white/15 p-4 space-y-2 text-sm text-white/85 shadow-xl">
             <div className="text-base font-bold text-white" data-update-new-version={fmtVersion(dialog.info.version, dialog.info.build)}>{t('update.title', 'New version v{v} available', { v: fmtVersion(dialog.info.version, dialog.info.build) })}</div>
+            {dialog.info.publishedAt && (
+              <div className="text-xs text-white/40" data-update-release-date>{t('update.release_date', 'New release date: {date}', { date: dialog.info.publishedAt.slice(0, 10) })}</div>
+            )}
             <div className="text-white/50">
               <span data-update-current-version={fmtVersion(dialog.current, dialog.currentBuild)}>{t('update.current', 'Current: v{v}', { v: fmtVersion(dialog.current, dialog.currentBuild) })}</span>
-              {dialog.info.publishedAt ? ` · ${dialog.info.publishedAt.slice(0, 10)}` : ''}
             </div>
             <div className="flex-1 min-h-[80px] overflow-y-auto whitespace-pre-wrap rounded bg-black/30 p-2 text-white/75" data-update-body>
               {dialog.info.body || t('update.no_notes', '(no release notes)')}

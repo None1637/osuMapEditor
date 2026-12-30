@@ -10,12 +10,12 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 function section(name) { console.log('== ' + name); }
 function readSrc(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 
-section('EditorCanvas.tsx: originMarkerVisible 放宽');
+section('EditorCanvas.tsx: 自定义原点限定在旋转/缩放窗口');
 {
   const src = readSrc('src/components/EditorCanvas.tsx');
-  // v166 适配: 批量复制窗口打开时改用弹窗独立 dupOriginMode; 否则保持"自定义模式 + 有选区"
-  assert(/const originMarkerVisible = \(\) => store\.conversionDialog === 'duplicate'\s*\? store\.dupOriginMode === 'custom'\s*: store\.originMode === 'custom' && store\.selected\.size > 0;/.test(src),
-    '批量复制窗口: dupOriginMode=custom 即显示 (无需选区); 否则自定义+有选区');
+  // v704 适配: 批量复制窗口打开时改用弹窗独立 dupOriginMode; 其余情况只有旋转/缩放窗口打开才显示
+  assert(/const originMarkerVisible = \(\) => store\.conversionDialog === 'duplicate'\s*\? store\.dupOriginMode === 'custom'\s*: \(store\.transformDialog === 'rotate' \|\| store\.transformDialog === 'scale'\)\s*&& store\.originMode === 'custom' && store\.selected\.size > 0;/.test(src),
+    '批量复制窗口: dupOriginMode=custom 即显示; 普通路径仅 rotate/scale 窗口 + 自定义 + 选区');
   // 绘制与命中共用同一函数 (调用点 2 处 + 定义 1 处)
   const calls = src.match(/originMarkerVisible\(\)/g) ?? [];
   assert(calls.length === 2, `绘制 + 命中拖拽 共 2 处调用 (实际 ${calls.length})`);
@@ -25,12 +25,12 @@ section('EditorCanvas.tsx: originMarkerVisible 放宽');
     '无选区时锚点仍可拖拽 (命中走同一可见条件)');
 }
 
-section('回归: v34 旧行为不破 (普通自定义模式仍需选区)');
+section('v704: 关闭变换窗口后指示器隐藏');
 {
   const src = readSrc('src/components/EditorCanvas.tsx');
-  // v166 适配: 非批量复制窗口时保持 originMode=custom + 有选区
-  assert(/: store\.originMode === 'custom' && store\.selected\.size > 0;/.test(src),
-    '无窗口时: 自定义模式+有选区才显示 (旧路径在三元右侧)');
+  assert(/\(store\.transformDialog === 'rotate' \|\| store\.transformDialog === 'scale'\)/.test(src)
+    && !/: store\.originMode === 'custom' && store\.selected\.size > 0;/.test(src),
+    '无旋转/缩放窗口时: 自定义模式 + 选区不再单独显示');
 }
 
 console.log(failures ? `\nV165 FAILED: ${failures}` : '\nV165 ALL PASSED');

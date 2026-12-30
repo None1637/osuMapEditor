@@ -45,7 +45,7 @@ assert(/counts\.set\(bl/.test(idx) && /60000 \/ bestBl/.test(idx), 'BPM 众数 b
 assert(/spinner end time/.test(idx), 'lengthMs: spinner 取第 6 字段 end time');
 assert(/export async function\* buildLibraryIndex/.test(idx) && /batch\.length >= 50/.test(idx) && /await new Promise\(r => setTimeout\(r\)\)/.test(idx), 'buildLibraryIndex 分批 yield + 让出主线程');
 assert(/hit\.size === file\.size && hit\.lastModified === file\.lastModified/.test(idx), '增量 reconcile: size+lastModified 比对复用缓存');
-assert(/export async function runStarQueue/.test(idx) && /e\.mode === 0 && e\.star == null/.test(idx) && /computeStarRating\(parseOsu\(text\)\)/.test(idx), 'runStarQueue: 仅 mode=0 无 star, parseOsu+computeStarRating');
+assert(/export async function runStarQueue/.test(idx) && /e\.mode === 0 && e\.star == null/.test(idx) && /computeStarRatingFromText\(text\)/.test(idx), 'runStarQueue: 仅 mode=0 无 star, 走安全星数入口');
 assert(/sinceFlush >= 20/.test(idx) && /onFlush/.test(idx), '星级队列节流落库 (每 20 张)');
 
 // library.ts: DB 升级 + 索引 store 持久化
@@ -55,10 +55,11 @@ assert(/DB_STORE_LIBRARY_INDEX = 'libraryIndex'/.test(lib), "store 'libraryIndex
 assert(/if \(!db\.objectStoreNames\.contains\(DB_STORE_LIBRARY_INDEX\)\) db\.createObjectStore/.test(lib), 'onupgradeneeded contains 守卫补建 (兼容旧库)');
 assert(/export async function idbLibraryIndexGet/.test(lib) && /export async function idbLibraryIndexPut/.test(lib), 'idbLibraryIndexGet/Put 导出');
 
-// SongLibrary.tsx: 扁平难度列表 + 查询搜索 + 保留既有行为
+// SongLibrary.tsx: v703 歌曲卡片列表 (同曲多难度合并; 右侧难度列表按星数) + 查询搜索 + 保留既有行为
 const sl = readSrc('src/components/SongLibrary.tsx');
 assert(/parseLibraryQuery\(filter\)/.test(sl) && /matchLibraryEntry\(query, e\)/.test(sl), '搜索框接 parseLibraryQuery + matchLibraryEntry');
-assert(/const ROW_H = 44;/.test(sl) && /filtered\.length \* ROW_H/.test(sl), '扁平难度列表虚拟化 (ROW_H 44; v303 F01 字号增大 34→44)');
+assert(/const ROW_H = 44;/.test(sl) && /rowTops/.test(sl) && /style=\{\{ height: totalHeight, position: 'relative' \}\}/.test(sl),
+  'v703: 歌曲卡片 + 分组标题混合高度虚拟化 (ROW_H 44 保留)');
 assert(!/countDifficulties/.test(sl), 'countDifficulties 徽标懒加载链路删除');
 assert(/onDoubleClick=\{\(\) => \{ selectEntry\(e\); void openDiff\(e\.fileName\); \}\}/.test(sl), '双击行打开难度');
 assert(/if \(!store\.guardUnsaved\(\(\) => \{ void openDiff\(fileName\); \}\)\) return;/.test(sl), 'openDiff: v120 guardUnsaved 保留');
@@ -68,11 +69,11 @@ const dictLib = fs.readFileSync(path.join(root, 'src/i18n/dicts/zh-CN/library.ts
 assert(/dirHandleFromDropEx/.test(sl) && /permNeeded/.test(sl)
   && /textKey="library\.grant_access"/.test(sl) && dictLib.includes("'library.grant_access': '授权访问'"),
   '拖拽导入 + 授权流程保留 (UiText 使用 library.grant_access + zh-CN 译文)');
-// v296: 全局星数队列已屏蔽 (太慢), 头部不再显示「星级计算中 x/y」; runStarQueue 导出保留 (见上)
-assert(!/setStarProg/.test(sl)
+// v703: 星级队列恢复但改为 worker 计算 + 每 8 张一批合并; 头部状态行保持
+assert(/const starProgress = useMemo/.test(sl) && /feedStars/.test(sl) && /runLibraryStarQueue/.test(sl)
   && /t\('library\.header_stats', '\{root\} · \{diffs\} difficulties \/ \{dirs\} directories'/.test(sl)
   && dictLib.includes("'library.header_stats': '{root} · {diffs} 难度 / {dirs} 目录'"),
-  '头部状态行 (N 难度 / M 目录; v296 星数进度已移除; v346: i18n key library.header_stats + zh-CN 译文)');
+  '头部状态行 (N 难度 / M 目录) + v710 增量 worker 星级进度; i18n key library.header_stats + zh-CN 译文');
 assert(/tNow\('library\.restored_from_index_cache', 'Restored \{n\} difficulties from index cache/.test(sl) && /idbLibraryIndexGet/.test(sl)
   && dictLib.includes("'library.restored_from_index_cache': '已从索引缓存恢复 {n} 难度, 后台校验更新…'"),
   '启动读索引缓存立即可搜 (v346: i18n key library.restored_from_index_cache + zh-CN 译文)');

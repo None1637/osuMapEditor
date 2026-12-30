@@ -1,0 +1,83 @@
+{
+  "version": "v664-audio-only-constant-184-check-v1",
+  "bpm": 184.0,
+  "reference": {
+    "phaseMs": 22100.97811436329,
+    "score": 0.09733038005824796,
+    "halfBeatScore": 0.03151439491817227
+  },
+  "windows": [
+    {
+      "startMs": 20000,
+      "endMs": 24000,
+      "phaseMs": 20093.837221741724,
+      "score": 0.08335052304005137,
+      "halfBeatScore": 0.0401578558980663,
+      "deltaFromReferenceMs": -50.61915349113161
+    },
+    {
+      "startMs": 22000,
+      "endMs": 26000,
+      "phaseMs": 22271.52824501181,
+      "score": 0.08391830590037978,
+      "halfBeatScore": 0.06637508964887541,
+      "deltaFromReferenceMs": -155.53682587321885
+    },
+    {
+      "startMs": 24000,
+      "endMs": 28000,
+      "phaseMs": 24231.385826531536,
+      "score": 0.07598087551185813,
+      "halfBeatScore": 0.030471768421125367,
+      "deltaFromReferenceMs": -152.20098348392816
+    },
+    {
+      "startMs": 26000,
+      "endMs": 30000,
+      "phaseMs": 26014.489903525788,
+      "score": 0.11422059526283296,
+      "halfBeatScore": 0.04456643815856371,
+      "deltaFromReferenceMs": 0.4683109016281719
+    },
+    {
+      "startMs": 28000,
+      "endMs": 32000,
+      "phaseMs": 28297.301490804944,
+      "score": 0.2135816553476829,
+      "halfBeatScore": 0.026646452882901083,
+      "deltaFromReferenceMs": 0.671202528611559
+    },
+    {
+      "startMs": 30000,
+      "endMs": 34000,
+      "phaseMs": 30253.792745823826,
+      "score": 0.17195778150032712,
+      "halfBeatScore": 0.02399350153958119,
+      "deltaFromReferenceMs": 0.6407184170587357
+    },
+    {
+      "startMs": 32000,
+      "endMs": 36000,
+      "phaseMs": 32209.58180999225,
+      "score": 0.07342379698260874,
+      "halfBeatScore": 0.02286058790685865,
+      "deltaFromReferenceMs": -0.09195654495164263
+    },
+    {
+      "startMs": 34000,
+      "endMs": 38000,
+      "phaseMs": 34120.70795222718,
+      "score": 0.07858078874395875,
+      "halfBeatScore": 0.05153064488778228,
+      "deltaFromReferenceMs": -45.487553440455656
+    },
+    {
+      "startMs": 36000,
+      "endMs": 40000,
+      "phaseMs": 36190.25484467102,
+      "score": 0.09752799095894471,
+      "halfBeatScore": 0.06076876953595803,
+      "deltaFromReferenceMs": 67.53759987294876
+    }
+  ]
+}

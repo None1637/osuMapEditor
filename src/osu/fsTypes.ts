@@ -14,6 +14,8 @@ export interface FsDirLike {
   getFileHandle(name: string): Promise<FsFileLike>;
   /** 可选写回能力 (目前仅服务器直读目录实现, 供 Ctrl+S 保存谱面); 原生句柄走 File System Access 另判 */
   writeFile?(name: string, content: string): Promise<void>;
+  /** v706: 图片等二进制写回 (服务器直读目录; 原生句柄走 createWritable) */
+  writeBinary?(name: string, data: Blob | ArrayBuffer): Promise<void>;
   /** v77: 服务器直读目录在 songs/skin 根内的相对路径 (Electron 菜单 "打开歌曲文件夹/最近难度" 用) */
   serverRel?: string;
   /** v611: 服务器根类型与 Songs 外目录绝对路径 (用于重载、最近打开和原生菜单) */

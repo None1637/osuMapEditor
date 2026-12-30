@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FolderOpen, Star, TriangleAlert, X } from 'lucide-react'; // v181: 📁/⚠/✕/★ → lucide
+import { ArrowDown, ArrowUp, FolderOpen, Languages, Layers, Music, Search, Settings2, Star, TriangleAlert, X } from 'lucide-react'; // v181: 📁/⚠/✕/★ → lucide; v703: 歌曲难度数; v710: 曲库改版图标; v711: 排序方向/原文
 import { store } from '../osu/store';
-import { fetchServerDirs, serverDir } from '../osu/serverFs';
+import { fetchServerDirs, readServerFileBatch, serverDir } from '../osu/serverFs';
 import { getElectronAPI } from '../osu/electronBridge'; // v609
 import { openServerDifficulty } from '../osu/electronMenu';
 import { scanServerFileManifest, scanServerLibraryIndex, serverDirectories, serverSkeletons } from '../osu/serverLibraryIndex'; // v575/v576
@@ -12,18 +12,28 @@ import {
   persistSongsDirHandle, pickSongsDir, rememberSongsDir, requestReadPermission, restoreSongsDir, scanSongDirs,
   type FsDirLike, type FsFileLike,
 } from '../osu/library';
-import { buildLibraryIndexAuto, enumerateDifficultySkeletons, parseIndexEntry, type LibraryIndexEntry } from '../osu/libraryIndex'; // v290/v297 (worker 索引)/v299 (文件名骨架); v296: runStarQueue 移除 (全局星数计算太慢, 已屏蔽); v403: parseIndexEntry (选中谱面插队解析)
+import { buildLibraryIndexAuto, enumerateDifficultySkeletons, parseIndexEntry, type LibraryIndexEntry } from '../osu/libraryIndex'; // v290/v297 (worker 索引)/v299 (文件名骨架); v403: parseIndexEntry (选中谱面插队解析); v703: 星级改由 libraryStars worker 计算
 import { matchLibraryEntry, matchLibraryEntryPartial, partialQueryNeedsIndex, parseLibraryQuery } from '../osu/librarySearch'; // v290; v403: 骨架条目文件名可搜
+import { buildLibrarySongs, groupLibrarySongs, loadLibraryViewPrefs, saveLibraryViewPrefs, sortLibrarySongs, songArtist, songTitle, type LibraryGroupBy, type LibraryMetadataMode, type LibrarySong, type LibrarySortBy, type LibrarySortDir } from '../osu/libraryView'; // v703; v711: 排序方向/原文显示
+import { runLibraryStarQueue } from '../osu/libraryStars'; // v703
 import { tNow, useT } from '@/i18n'; // v346: 曲库面板 i18n
 import { UiControl, UiIcon, UiText } from './uiLayout/UiControl'; // v537
 
 type DirEntry = { name: string; handle: FsDirLike };
 
-const ROW_H = 44; // v290: 扁平难度行高(px, 两行), 虚拟化渲染用; v303: F01 基础字号增大 (34→44 容纳 text-sm+text-sm 两行)
+const ROW_H = 44; // v703: 歌曲卡片行高(px, 两行), 左侧虚拟化渲染用 (沿用 v303 的 44px 两行高度)
+const GROUP_H = 28; // v703: 分组标题行高
 const entryKey = (e: LibraryIndexEntry) => `${e.dirName}/${e.fileName}`;
+// v717: 每轮星级泵最多处理 512 张后结束当前 Worker (下一轮自动新建)。
+//   star 计算长驻 Worker 会按每张谱面留下一些无法回收的 V8 内存 (实测 ~0.2MB/张),
+//   53k 曲库在单 Worker 里跑到数十张后会把 renderer 推到 OOM; 分块重建 Worker 释放 isolate 内存。
+const STAR_PUMP_LIMIT = 512;
+// v704: 只把真实文件拖放当作歌曲目录导入; 拖选文字/链接不进入导入状态
+const isFileDrag = (e: React.DragEvent) => [...e.dataTransfer.types].includes('Files');
 
-// v290: 排序选项 (目录=默认, 难度数=目录内难度计数)
-type SortBy = 'dir' | 'title' | 'artist' | 'creator' | 'bpm' | 'star' | 'length' | 'diffs';
+type LibraryListRow =
+  | { kind: 'group'; key: string; label: string; count: number }
+  | { kind: 'song'; key: string; song: LibrarySong };
 
 // v128: 曲库会话缓存 — 第二次打开免重新扫描, 并记住上次位置 (滚动/搜索词/选中难度)。
 // v290: 缓存结构换为索引条目 (扁平难度列表), 规则不变:
@@ -50,7 +60,12 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
   const [scanError, setScanError] = useState<string | null>(null);
   const [uiError, setUiError] = useState<string | null>(null);
   const [filter, setFilter] = useState(() => libraryCache?.filter ?? '');
-  const [sortBy, setSortBy] = useState<SortBy>('dir');
+  // v703: 排序/分组条件从 localStorage 恢复; 重启/关闭面板都保持
+  const [sortBy, setSortBy] = useState<LibrarySortBy>(() => loadLibraryViewPrefs().sortBy);
+  const [sortDir, setSortDir] = useState<LibrarySortDir>(() => loadLibraryViewPrefs().sortDir); // v711: asc/desc
+  const [groupBy, setGroupBy] = useState<LibraryGroupBy>(() => loadLibraryViewPrefs().groupBy);
+  const [metadataMode, setMetadataMode] = useState<LibraryMetadataMode>(() => loadLibraryViewPrefs().metadataMode); // v711: 原文/罗马音
+  const [starActive, setStarActive] = useState(false); // v710: 星级队列有任务/正在计算 (进度由 entries 派生)
   // v291: 默认选中当前编辑器打开的谱面 (索引渐进到达, 条目出现后由定位 effect 补滚动/背景)
   const curMapKey = (() => { const s = store.mapSource; return s ? `${s.dir.name}/${s.fileName}` : null; })();
   const [selKey, setSelKey] = useState<string | null>(() => curMapKey ?? libraryCache?.selKey ?? null);
@@ -61,9 +76,23 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
   const scanGenRef = useRef(0);
   const dirsRef = useRef<DirEntry[]>([]);            // 目录名 → 句柄 (打开难度/取背景用, 不入缓存)
   const selKeyRef = useRef<string | null>(curMapKey ?? libraryCache?.selKey ?? null); // 双击同行 openDiff 时 state 尚未落地, 用 ref
+  const entriesRef = useRef<LibraryIndexEntry[]>(entries); // v703: 星级批次合并后的完整列表 (写回索引缓存/跨批次基准)
+  const starAbortRef = useRef<AbortController | null>(null); // v703: 关闭/重扫时终止星级队列
+  const starCacheTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null); // v703: 星级结果节流落 IDB
+  const starCacheWriteRef = useRef<(() => void) | null>(null);
+  // v712: 星级批次结果先合并到 Map, 每 250ms 才回写一次 entries — 大曲库避免每 8 张一次全列表重渲染
+  const starMergeRef = useRef<Map<string, number | null> | null>(null);
+  const starMergeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // v710: 增量星级队列 — 索引期间的新完整条目随时入队, 不再等索引全部结束
+  const starCtxRef = useRef<{ controller: AbortController; gen: number; rootName: string; serverMode: boolean } | null>(null);
+  const starPendingRef = useRef<LibraryIndexEntry[]>([]);
+  const starQueuedRef = useRef(new Set<string>());
+  const starRunningRef = useRef(false);
+  const pumpStarsRef = useRef<() => void>(() => {});
   const scrollToSelRef = useRef(!libraryCache);      // v291: 初次定位选中项后置 false (缓存恢复走旧滚动位置, 用户操作后不打扰)
   const programmaticScrollRef = useRef(false);       // v296: 程序 scrollTo 标记 (onScroll 里区分用户滚动, 避免误脱离跟随)
   const bgDirRef = useRef<string | null>(null);      // 当前背景所属目录 (同目录选中复用, 不重取)
+  const bgSeqRef = useRef(0);                         // v712: 背景请求序号 — 快速切换时丢弃过期结果并释放其 objectURL
   // v403: 选中谱面插队 — 骨架条目 (partial) 被选中时立即按需解析其目录升级, 不等后台索引队列;
   //   upgradesRef = 升级叠加层 (后台批次同 key 到达时内容一致, 幂等); demandParsedRef 防重复触发
   const upgradesRef = useRef(new Map<string, LibraryIndexEntry>());
@@ -77,6 +106,7 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
 
   // 诊断日志(面板底部可见, 用于定位不同浏览器环境下的问题)
   const [log, setLog] = useState<string[]>([]);
+  const [showLog, setShowLog] = useState(false); // v710: 诊断日志默认收起, 不再长期占底部空间
   const say = useCallback((s: string) => {
     console.log('[曲库]', s);
     setLog(prev => [...prev.slice(-6), new Date().toLocaleTimeString('zh-CN', { hour12: false }) + ' ' + s]);
@@ -85,6 +115,157 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
   // 虚拟滚动状态; v128: 滚动位置初值取会话缓存 (记住上次位置)
   const listRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: libraryCache?.scrollTop ?? 0, height: 400 });
+
+  useEffect(() => { entriesRef.current = entries; }, [entries]);
+  useEffect(() => { saveLibraryViewPrefs({ sortBy, sortDir, groupBy, metadataMode }); }, [sortBy, sortDir, groupBy, metadataMode]); // v703: 排序/分组记忆; v711: +方向/原文
+
+  // v710: 后台星级队列改为「索引期间增量运行」。
+  //   每次 entries 刷新 (索引批次/缓存恢复) 后, 新出现的完整 osu!standard 条目立即入队;
+  //   选中歌曲目录优先, worker 每批结果回写 entries + 节流落 IDB。
+  //   旧实现只在索引全部完成后才启动, 大曲库在「索引中」阶段整列没有星数。
+  /** v712: 把积累的星级结果一次性合并进 entries (合并期间保留最新值, 后到覆盖先到) */
+  const flushStarMerges = useCallback(() => {
+    if (starMergeTimerRef.current) { clearTimeout(starMergeTimerRef.current); starMergeTimerRef.current = null; }
+    const pending = starMergeRef.current;
+    starMergeRef.current = null;
+    if (!pending || !pending.size) return;
+    const prev = entriesRef.current;
+    let changed = false;
+    const next = prev.map(e => {
+      const st = pending.get(entryKey(e));
+      if (st === undefined || Object.is(e.star, st)) return e;
+      changed = true;
+      return { ...e, star: st };
+    });
+    if (changed) { entriesRef.current = next; setEntries(next); }
+  }, []);
+
+  const flushStarCache = useCallback(() => {
+    flushStarMerges();
+    if (starCacheTimerRef.current) { clearTimeout(starCacheTimerRef.current); starCacheTimerRef.current = null; }
+    const write = starCacheWriteRef.current;
+    starCacheWriteRef.current = null;
+    write?.();
+  }, [flushStarMerges]);
+
+  /** 新扫描/新根目录: 结束旧队列并建立新的队列上下文 (gen 跟随 scanGenRef) */
+  const resetStarQueue = useCallback((rootName: string, serverMode: boolean, gen: number) => {
+    flushStarCache();
+    if (starMergeTimerRef.current) { clearTimeout(starMergeTimerRef.current); starMergeTimerRef.current = null; }
+    starMergeRef.current = null;
+    starAbortRef.current?.abort();
+    starAbortRef.current = null;
+    starPendingRef.current = [];
+    starQueuedRef.current.clear();
+    starRunningRef.current = false;
+    const controller = new AbortController();
+    starAbortRef.current = controller;
+    starCtxRef.current = { controller, gen, rootName, serverMode };
+    setStarActive(false);
+  }, [flushStarCache]);
+
+  const pumpStars = useCallback(() => {
+    if (starRunningRef.current) return;
+    const ctx = starCtxRef.current;
+    if (!ctx || ctx.gen !== scanGenRef.current) return;
+    const batch = starPendingRef.current.splice(0, STAR_PUMP_LIMIT);
+    if (!batch.length) { setStarActive(false); return; }
+    starRunningRef.current = true;
+    setStarActive(true);
+
+    const cacheWrite = () => { void idbLibraryIndexPut(ctx.rootName, entriesRef.current.filter(e => !e.partial)).catch(() => {}); };
+    starCacheWriteRef.current = cacheWrite;
+    const scheduleCache = () => {
+      if (starCacheTimerRef.current) clearTimeout(starCacheTimerRef.current);
+      starCacheTimerRef.current = setTimeout(() => {
+        starCacheTimerRef.current = null;
+        if (!ctx.controller.signal.aborted && scanGenRef.current === ctx.gen) cacheWrite();
+      }, 1500);
+    };
+
+    const readTexts = async (b: readonly LibraryIndexEntry[]): Promise<(string | null)[]> => {
+      if (ctx.serverMode) {
+        const files = await readServerFileBatch(b.map(e => `${e.dirName}/${e.fileName}`));
+        const byRel = new Map(files.map(f => [f.rel.replace(/\\/g, '/'), f.text]));
+        return b.map(e => byRel.get(`${e.dirName}/${e.fileName}`) ?? null);
+      }
+      return Promise.all(b.map(async e => {
+        try {
+          const d = dirsRef.current.find(x => x.name === e.dirName);
+          if (!d) return null;
+          const fh = await d.handle.getFileHandle(e.fileName);
+          return await (await fh.getFile()).text();
+        } catch {
+          return null;
+        }
+      }));
+    };
+
+    void runLibraryStarQueue({
+      entries: batch,
+      getPriorityDir: () => {
+        const k = selKeyRef.current;
+        return k ? k.slice(0, k.lastIndexOf('/')) : null;
+      },
+      readTexts,
+      onBatch: updates => {
+        if (ctx.controller.signal.aborted || scanGenRef.current !== ctx.gen) return;
+        // v712: 合并到待提交 Map, 由 250ms 定时器批量回写; 避免每个 8 张批次都复制/渲染整份列表
+        let pending = starMergeRef.current;
+        if (!pending) pending = starMergeRef.current = new Map();
+        for (const u of updates) pending.set(u.key, u.star);
+        if (starMergeTimerRef.current) return;
+        starMergeTimerRef.current = setTimeout(() => {
+          starMergeTimerRef.current = null;
+          if (ctx.controller.signal.aborted || scanGenRef.current !== ctx.gen) { starMergeRef.current = null; return; }
+          flushStarMerges();
+          scheduleCache();
+        }, 250);
+      },
+      isCancelled: () => ctx.controller.signal.aborted || scanGenRef.current !== ctx.gen,
+      signal: ctx.controller.signal,
+    }).then(() => {
+      if (ctx.controller.signal.aborted || scanGenRef.current !== ctx.gen) return;
+      flushStarCache(); // 完成时立即落库, 已算星数下次打开直接复用
+    }).catch(() => { /* 被终止/出错的批次不再重试 */ }).finally(() => {
+      if (starCtxRef.current !== ctx) return;
+      starRunningRef.current = false;
+      if (starPendingRef.current.length) pumpStarsRef.current();
+      else { flushStarCache(); setStarActive(false); }
+    });
+  }, [flushStarCache, flushStarMerges]);
+  pumpStarsRef.current = pumpStars;
+
+  /** 把当前 entries 里尚未入队/未算星的完整条目加入队列 */
+  const feedStars = useCallback((list: readonly LibraryIndexEntry[]) => {
+    const ctx = starCtxRef.current;
+    if (!ctx || ctx.gen !== scanGenRef.current || ctx.controller.signal.aborted) return;
+    let added = false;
+    for (const e of list) {
+      if (e.mode !== 0 || e.star != null || e.partial) continue;
+      const k = entryKey(e);
+      if (starQueuedRef.current.has(k)) continue;
+      starQueuedRef.current.add(k);
+      starPendingRef.current.push(e);
+      added = true;
+    }
+    if (added) { setStarActive(true); pumpStarsRef.current(); }
+  }, []);
+
+  // v703 接口保留: 扫描完成/缓存恢复时调用; 索引期间已增量入队的条目不会重复计算
+  const startStarQueue = useCallback((list: LibraryIndexEntry[], rootName: string, serverMode: boolean) => {
+    const cur = starCtxRef.current;
+    if (cur && cur.gen === scanGenRef.current && cur.rootName === rootName
+      && cur.serverMode === serverMode && !cur.controller.signal.aborted) {
+      feedStars(list);
+      return;
+    }
+    resetStarQueue(rootName, serverMode, scanGenRef.current);
+    feedStars(list);
+  }, [feedStars, resetStarQueue]);
+
+  // v710: 索引批次/缓存恢复刷新 entries 后, 立刻把新出现的完整条目送入星级队列
+  useEffect(() => { feedStars(entries); }, [entries, feedStars]);
 
   // 目录句柄枚举 (仅一层目录名, 不读文件 — 供打开难度/取背景)
   const collectDirs = useCallback(async (h: FsDirLike, myGen: number): Promise<DirEntry[] | null> => {
@@ -107,6 +288,8 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
   // 彻底校验 (手动「重新扫描」), 否则 trustNames 快路径 (文件名集合一致即整目录复用缓存)
   const startScan = useCallback(async (h: FsDirLike, native: FileSystemDirectoryHandle | null = null, thorough = false, preserveView = false) => {
     const myGen = ++scanGenRef.current;
+    // v710: 重扫先结束旧队列并把未落盘的星数写回; 新扫描从第一批 entries 起就增量算星
+    resetStarQueue(h.name, h.serverRel !== undefined, myGen);
     if (!preserveView) libraryCache = null; // v575: 续扫保留会话视图; 显式扫描仍失效旧缓存
     scanDoneRef.current = false;
     // v297: 清掉上一次扫描遗留的节流 flush (防过期列表覆盖新扫描)
@@ -115,7 +298,7 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
     upgradesRef.current.clear(); demandParsedRef.current.clear(); setUpgradeTick(0); // v403: 新扫描清空插队升级层
     setIndexing(true); setScanError(null);
     if (!preserveView) {
-      setEntries([]);
+      setEntries([]); entriesRef.current = [];
       // v291: 重扫后选中回退到当前打开的谱面, 并重置自动定位 (条目出现后滚动到位)
       const ck = (() => { const s = store.mapSource; return s ? `${s.dir.name}/${s.fileName}` : null; })();
       setSelKey(ck); selKeyRef.current = ck; scrollToSelRef.current = true;
@@ -138,13 +321,29 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
         if (!flushTimerRef.current) {
           flushTimerRef.current = setTimeout(() => {
             flushTimerRef.current = null;
-            if (pendingEntriesRef.current) { setEntries(pendingEntriesRef.current); pendingEntriesRef.current = null; }
+            if (pendingEntriesRef.current) {
+              entriesRef.current = pendingEntriesRef.current;
+              setEntries(pendingEntriesRef.current);
+              pendingEntriesRef.current = null;
+            }
           }, 250);
         }
       };
       const flushNow = (list: LibraryIndexEntry[]) => {
         if (flushTimerRef.current) { clearTimeout(flushTimerRef.current); flushTimerRef.current = null; }
         pendingEntriesRef.current = null;
+        // v716: 索引/解析批次结束时的整表 flush 不能把已算好的星数清空
+        //   (v710 回归: 索引中已显示星数, 终态 flush 后 0/41; 按 entryKey 保留已有星数)
+        const prevStars = new Map<string, number>();
+        for (const e of entriesRef.current) if (e.star != null) prevStars.set(entryKey(e), e.star);
+        if (prevStars.size) {
+          list = list.map(e => {
+            if (e.star != null) return e;
+            const st = prevStars.get(entryKey(e));
+            return st === undefined ? e : { ...e, star: st };
+          });
+        }
+        entriesRef.current = list;
         setEntries(list);
       };
       if (h.serverRel !== undefined) {
@@ -195,11 +394,12 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
         scanDoneRef.current = true;
         say(tNow('library.index_done', 'Indexing complete: {diffs} difficulties / {dirs} directories', { diffs: all.length, dirs: dirsRef.current.length }));
         try { await idbLibraryIndexPut(h.name, all.filter(e => !e.partial)); } catch { say(tNow('library.index_cache_write_failed', 'Failed to write index cache (does not affect this session)')); }
+        startStarQueue([...all], h.name, true);
         return;
       }
       const all: LibraryIndexEntry[] = [];
       if (cached?.length) {
-        setEntries(cached);
+        setEntries(cached); entriesRef.current = cached;
         say(tNow('library.restored_from_index_cache', 'Restored {n} difficulties from index cache, verifying in background…', { n: cached.length }));
         for await (const batch of buildLibraryIndexAuto(h, native, cached, null, () => scanGenRef.current !== myGen, prioDir, { trustNames: !thorough })) {
           if (scanGenRef.current !== myGen) return;
@@ -236,8 +436,8 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
       say(tNow('library.index_done', 'Indexing complete: {diffs} difficulties / {dirs} directories', { diffs: all.length, dirs: dirsRef.current.length }));
       // v299: 落库剔除骨架 (partial size=0 会导致下轮 reconcile 重解析; 损坏文件的骨架不入库)
       try { await idbLibraryIndexPut(h.name, all.filter(e => !e.partial)); } catch { say(tNow('library.index_cache_write_failed', 'Failed to write index cache (does not affect this session)')); }
-      // v296: 全局星数队列 (v290 runStarQueue) 已屏蔽 — 全库 parseOsu+computeStarRating 太慢且
-      // 每张某处写回触发整表重排重渲染, 选中/滚动全被打断; 已缓存的星数仍随索引 reconcile 保留显示
+      // v703: 索引完成后启动后台星级队列 (worker 计算, 每 8 张一批合并, 不再逐张打断列表)
+      startStarQueue([...all], h.name, false);
     } catch (e) {
       console.error('扫描 Songs 目录失败:', e);
       if (scanGenRef.current === myGen) {
@@ -248,18 +448,22 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
     } finally {
       if (scanGenRef.current === myGen) setIndexing(false);
     }
-  }, [collectDirs, say]);
+  }, [collectDirs, say, startStarQueue, resetStarQueue]);
 
   // v290: 取选中难度所在目录的背景 (同目录复用; objectURL 不跨挂载, 缓存恢复后需重建)
   const fetchBg = useCallback((dirName: string) => {
     if (bgDirRef.current === dirName) return;
     bgDirRef.current = dirName;
+    const seq = ++bgSeqRef.current;
     const d = dirsRef.current.find(x => x.name === dirName);
-    if (!d) { setSelBg(null); return; }
-    getDirBackgroundUrl(d.handle).then(url => setSelBg(prev => {
-      if (prev) URL.revokeObjectURL(prev);
-      return url;
-    })).catch(() => setSelBg(null)); // 无背景则留空
+    if (!d) { bgSeqRef.current++; setSelBg(null); return; }
+    getDirBackgroundUrl(d.handle).then(url => {
+      if (seq !== bgSeqRef.current) { if (url) URL.revokeObjectURL(url); return; } // 过期结果: 只释放不显示
+      setSelBg(prev => {
+        if (prev) URL.revokeObjectURL(prev);
+        return url;
+      });
+    }).catch(() => { if (seq === bgSeqRef.current) setSelBg(null); }); // 无背景则留空
   }, []);
 
   const selectEntry = useCallback((e: LibraryIndexEntry) => {
@@ -291,21 +495,23 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
               .map(name => ({ name, handle: serverDir('songs', name, name) }));
             const entry = libraryCache.entries.find(x => entryKey(x) === selKeyRef.current);
             if (entry) fetchBg(entry.dirName);
+            startStarQueue(libraryCache.entries, mem.dir.name, true); // v703: 缓存恢复后补齐缺失星数
           } else {
             const myGen = ++scanGenRef.current;
             // 原生模式仅重建目录表; 服务器模式上方已零请求恢复
             void collectDirs(mem.dir, myGen).then(ds => {
-              if (!ds || cancelled) return;
+              if (!ds || cancelled || scanGenRef.current !== myGen) return;
               dirsRef.current = ds;
               if (selKeyRef.current) {
                 const entry = libraryCache?.entries.find(x => entryKey(x) === selKeyRef.current);
                 if (entry) fetchBg(entry.dirName);
               }
+              startStarQueue(entriesRef.current, mem.dir.name, false); // v703: 缓存恢复也要补齐缺失星数
             });
           }
         } else {
           libraryCache = null;
-          setFilter(''); setSelKey(null); selKeyRef.current = null; setEntries([]); // 清掉按旧缓存初始化的状态
+          setFilter(''); setSelKey(null); selKeyRef.current = null; setEntries([]); entriesRef.current = []; // 清掉按旧缓存初始化的状态
           startScan(mem.dir, mem.native);
         }
         return;
@@ -344,7 +550,7 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
       } else setPermNeeded(true);
     })();
     return () => { cancelled = true; };
-  }, [supported, startScan, collectDirs, fetchBg, say]);
+  }, [supported, startScan, collectDirs, fetchBg, say, startStarQueue]);
 
   // v128: 缓存命中时恢复滚动位置 (root 就绪且列表挂载后, 一次性)
   const scrollRestoredRef = useRef(false);
@@ -368,6 +574,10 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
     // 用户在编辑器里"什么都没做"时界面被拖到未响应 (F: 曲库改搜索后经常卡死)
     scanGenRef.current++;
     if (flushTimerRef.current) { clearTimeout(flushTimerRef.current); flushTimerRef.current = null; } // v297
+    // v703/v710: 关闭面板时终止星级队列; 尚在节流中的结果立即落库
+    flushStarCache();
+    starAbortRef.current?.abort(); starAbortRef.current = null;
+    starPendingRef.current = []; starQueuedRef.current.clear(); starRunningRef.current = false; starCtxRef.current = null;
     const s = snapRef.current;
     if (!s.rootName) return;
     // v575: 扫描未完成也保存当前骨架/进度; 重开后台续扫而非从头清空
@@ -381,6 +591,20 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
   // v403: 骨架条目 (partial) 参与文件名可答条件 (自由文本/[diff]/artist/title/creator/diff 键),
   //   仅数值/length/keys/mode/tag/source 等文件内容条件才排除骨架并提示等待
   const needsIndexHint = indexing && filter.trim().length > 0 && partialQueryNeedsIndex(query);
+  // v710: 星级进度由 entries 实时派生 — 索引期间新完整条目入队后 total 增长, 每批结果回写后 computed 增长
+  const starProgress = useMemo(() => {
+    if (!starActive) return null;
+    let total = 0, computed = 0;
+    for (const e of entries) {
+      if (e.mode !== 0 || e.partial) continue;
+      total++;
+      if (e.star != null) computed++;
+    }
+    return { computed, total };
+  }, [starActive, entries]);
+  // v703: 星数条件在后台算星期间只覆盖已完成条目 (与索引提示分开展示, 索引提示断言保持 v403 原样)
+  const needsStarHint = query.filters.some(f => f.key === 'star' || f.key === 'stars' || f.key === 'sr')
+    && !!starProgress && starProgress.computed < starProgress.total;
   // v403: 升级叠加层视图 — 插队解析的完整条目覆盖同 key 骨架 (筛选/详情用它, 后台 flush 不互相覆盖)
   const viewEntries = useMemo(
     () => (upgradeTick > 0 && upgradesRef.current.size > 0 ? entries.map(e => upgradesRef.current.get(entryKey(e)) ?? e) : entries),
@@ -416,47 +640,77 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
   }, [entries, selKey]);
 
   const filtered = useMemo(() => {
-    const list = filter.trim()
+    return filter.trim()
       ? viewEntries.filter(e => (e.partial ? matchLibraryEntryPartial(query, e) : matchLibraryEntry(query, e))) // v403: 骨架条目按文件名可答条件可搜
       : [...viewEntries];
-    switch (sortBy) {
-      case 'title': list.sort((a, b) => (a.titleUnicode || a.title).localeCompare(b.titleUnicode || b.title)); break;
-      case 'artist': list.sort((a, b) => (a.artistUnicode || a.artist).localeCompare(b.artistUnicode || b.artist)); break;
-      case 'creator': list.sort((a, b) => a.creator.localeCompare(b.creator)); break;
-      case 'bpm': list.sort((a, b) => a.bpm - b.bpm); break;
-      case 'star': list.sort((a, b) => (a.star ?? Infinity) - (b.star ?? Infinity)); break;
-      case 'length': list.sort((a, b) => a.lengthMs - b.lengthMs); break;
-      case 'diffs': {
-        const cnt = new Map<string, number>();
-        for (const e of viewEntries) cnt.set(e.dirName, (cnt.get(e.dirName) ?? 0) + 1);
-        list.sort((a, b) => (cnt.get(b.dirName)! - cnt.get(a.dirName)!) || a.dirName.localeCompare(b.dirName));
-        break;
-      }
-      default: // dir: 目录名 → mode → 文件名 (沿用旧难度排序习惯)
-        list.sort((a, b) => a.dirName.localeCompare(b.dirName) || a.mode - b.mode || a.fileName.localeCompare(b.fileName));
-    }
-    return list;
-  }, [viewEntries, query, filter, sortBy]);
+  }, [viewEntries, query, filter]);
 
+  // v703: 歌曲条目 = 同目录多难度合并; 右侧详情用全量歌曲组, 左侧列表用当前过滤结果
+  const allSongs = useMemo(() => buildLibrarySongs(viewEntries), [viewEntries]);
+  const visibleSongDirs = useMemo(() => new Set(filtered.map(e => e.dirName)), [filtered]);
+  const songs = useMemo(
+    () => sortLibrarySongs(allSongs.filter(s => visibleSongDirs.has(s.key)), sortBy, sortDir, metadataMode),
+    [allSongs, visibleSongDirs, sortBy, sortDir, metadataMode],
+  );
   const selEntry = useMemo(() => viewEntries.find(e => entryKey(e) === selKey) ?? null, [viewEntries, selKey]); // v403: 详情走升级叠加层 (插队解析即时生效)
+  const selSong = useMemo(() => (selEntry ? allSongs.find(s => s.key === selEntry.dirName) ?? null : null), [allSongs, selEntry]);
   const dirCount = useMemo(() => new Set(entries.map(e => e.dirName)).size, [entries]);
+  // v710: stable 风格 — 没有选中项时自动选中第一首可见歌曲, 右侧详情与背景不留空
+  useEffect(() => {
+    if (selKeyRef.current || !songs.length) return;
+    const first = songs[0]!.entries[0];
+    if (first) selectEntry(first);
+  }, [songs, selectEntry]);
 
-  // 虚拟化可见窗口
-  const winStart = Math.max(0, Math.floor(view.top / ROW_H) - 10);
-  const winEnd = Math.min(filtered.length, winStart + Math.ceil(view.height / ROW_H) + 20);
+  // v703: 左栏行 = 分组标题 + 歌曲卡片; 分组内歌曲沿用上面 sortBy 次序, 组内难度星序在右侧展示
+  const groupedSongs = useMemo(() => groupLibrarySongs(songs, groupBy, metadataMode), [songs, groupBy, metadataMode]);
+  const rows = useMemo(() => {
+    const out: LibraryListRow[] = [];
+    for (const bucket of groupedSongs) {
+      if (groupBy !== 'none') out.push({ kind: 'group', key: `g:${bucket.key}`, label: bucket.label, count: bucket.songs.length });
+      for (const song of bucket.songs) out.push({ kind: 'song', key: `s:${song.key}`, song });
+    }
+    return out;
+  }, [groupedSongs, groupBy]);
+  const rowTops = useMemo(() => {
+    let top = 0;
+    return rows.map(r => {
+      const height = r.kind === 'group' ? GROUP_H : ROW_H;
+      const info = { top, height };
+      top += height;
+      return info;
+    });
+  }, [rows]);
+  const totalHeight = rowTops.length ? rowTops[rowTops.length - 1]!.top + rowTops[rowTops.length - 1]!.height : 0;
+
+  // 虚拟化可见窗口 (分组与歌曲混合高度, 二分找首行)
+  let winStart = 0, winEnd = 0;
+  if (rowTops.length) {
+    let lo = 0, hi = rowTops.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const r = rowTops[mid]!;
+      if (r.top + r.height < view.top) lo = mid + 1; else hi = mid;
+    }
+    winStart = Math.max(0, lo - 4);
+    const bottom = view.top + view.height;
+    winEnd = winStart;
+    while (winEnd < rowTops.length && rowTops[winEnd]!.top < bottom) winEnd++;
+    winEnd = Math.min(rows.length, Math.max(winEnd, Math.min(rows.length, winStart + 1)) + 12);
+  }
 
   // v291: 默认选中当前打开的谱面 — 条目出现后一次性滚动定位 + 补取背景
   // (缓存恢复走 v128 旧滚动位置不触发; 用户点击/滚动后 scrollToSelRef 置 false 不再打扰)
   // v299: 索引期间不再跟随滚动 (骨架条目与索引后同 key 同序, 行位置不再漂移, 无需跟随)
   useEffect(() => {
-    if (!scrollToSelRef.current || !selKey) return;
-    const idx = filtered.findIndex(e => entryKey(e) === selKey);
+    if (!scrollToSelRef.current || !selEntry) return;
+    const idx = rows.findIndex(r => r.kind === 'song' && r.song.key === selEntry.dirName);
     if (idx < 0) return;
     scrollToSelRef.current = false;
-    fetchBg(filtered[idx]!.dirName);
+    fetchBg(selEntry.dirName);
     programmaticScrollRef.current = true;
-    listRef.current?.scrollTo({ top: Math.max(0, idx * ROW_H - view.height / 2) });
-  }, [filtered, selKey, fetchBg, view.height]);
+    listRef.current?.scrollTo({ top: Math.max(0, rowTops[idx]!.top - view.height / 2) });
+  }, [rows, rowTops, selEntry, fetchBg, view.height]);
 
   // 列表容器实际高度 (ResizeObserver 持续跟踪, 初次 + 窗口变化都准确)
   useEffect(() => {
@@ -514,6 +768,7 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
 
   // 拖拽 Songs 文件夹导入 (getAsFileSystemHandle 通道可跨会话持久化)
   const onDropDir = async (e: React.DragEvent) => {
+    if (!isFileDrag(e)) return; // v704: 文字/链接拖放交给输入框原生处理
     e.preventDefault(); e.stopPropagation(); setDropActive(false);
     const item = [...e.dataTransfer.items].find(i => i.kind === 'file');
     if (!item) return;
@@ -585,20 +840,61 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
     mode === 0 ? null : ['', 'taiko', 'catch', 'mania'][mode] ?? `mode${mode}`;
 
   const fmtLen = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+  const fmtAdded = (ms: number) => {
+    if (!(ms > 0)) return '?';
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  // v710: 歌曲卡片左侧色块封面 (无封面图时的稳定占位; 依据目录名取色)
+  const tileBg = (key: string) => {
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    const a = 335 - (h % 110);
+    return { backgroundImage: `linear-gradient(135deg, hsl(${a} 55% 42%), hsl(${(a + 45) % 360} 45% 22%))` };
+  };
+
+  // v703: 左侧点歌曲 = 保留该曲当前难度, 否则选组内最简单难度; 双击歌曲打开同一目标
+  const resetListScroll = () => {
+    scrollToSelRef.current = false;
+    listRef.current?.scrollTo({ top: 0 });
+    setView(v => ({ ...v, top: 0 }));
+  };
+  const selectSong = (song: LibrarySong) => {
+    const current = song.entries.find(e => entryKey(e) === selKeyRef.current);
+    selectEntry(current ?? song.entries[0]!);
+  };
+  const openSong = (song: LibrarySong) => {
+    const target = song.entries.find(e => entryKey(e) === selKeyRef.current) ?? song.entries[0]!;
+    selectEntry(target);
+    void openDiff(target.fileName);
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center" data-dialog="song-library" // v431: 弹窗层级高于物件/锚点 (含 backdrop)
          onMouseDown={e => { backdropDownRef.current = e.target === e.currentTarget; }}
          onMouseUp={e => { if (e.target === e.currentTarget && backdropDownRef.current) onClose(); backdropDownRef.current = false; }}>
-      <UiControl id="library.panel"><div className="w-[1380px] max-w-[94vw] h-[78vh] bg-[#16161d] border border-[#333] rounded-lg flex flex-col overflow-hidden" // v291: 宽度 +50%
+      <UiControl id="library.panel"><div className="relative w-[96vw] max-w-[2400px] h-[92vh] bg-[#14141c] border border-white/10 rounded-2xl flex flex-col overflow-hidden shadow-2xl shadow-black/60" // v291: 宽度 +50%; v710: 接近全屏, stable 风格
            onClick={e => e.stopPropagation()}
-           onDragOver={e => { e.preventDefault(); e.stopPropagation(); setDropActive(true); }}
+           onDragOver={e => {
+             if (!isFileDrag(e)) return;
+             e.preventDefault(); e.stopPropagation(); setDropActive(true);
+           }}
            onDragLeave={e => { e.stopPropagation(); setDropActive(false); }}
            onDrop={onDropDir}>
-        <div className="flex items-center gap-3 px-4 py-2.5 border-b border-[#2c2c38] shrink-0">
-          <UiControl id="library.title"><span className="text-sm font-semibold flex items-center gap-1.5"><UiIcon id="library.title"><FolderOpen className="w-4 h-4" /></UiIcon><UiText id="library.title" textKey="library.title">Song Library</UiText></span></UiControl>
+        {/* v710: stable 风格背景 — 选中歌曲的背景图模糊铺底 + 深色渐变遮罩 */}
+        {/* v712: 移除 blur-3xl 全屏模糊层 — ANGLE/GL 下长时间停留 + 频繁换背景会累积巨大模糊纹理,
+            最终整块发黑 (用户反馈 越久越容易触发); 改为无滤镜暗色背景, 保留封面氛围 */}
+        {selBg && selEntry && (
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20" style={{ backgroundImage: `url(${selBg})` }} />
+        )}
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0d0d14]/40 via-[#0d0d14]/55 to-[#0d0d14]/80" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#14141c]/70 via-[#111119]/85 to-[#08080d]/95" />
+        <div className="relative z-10 flex-1 flex flex-col min-h-0">
+        {/* v710: stable 风格顶栏 — 大标题 + 右侧轻量操作按钮 */}
+        <div className="flex items-center gap-3 px-5 py-3 border-b border-white/10 shrink-0 bg-[#15151d]/90">
+          <UiControl id="library.title"><span className="text-lg font-semibold text-white flex items-center gap-2"><UiIcon id="library.title"><FolderOpen className="w-5 h-5 text-[#ff66aa]" /></UiIcon><UiText id="library.title" textKey="library.title">Song Library</UiText></span></UiControl>
           {root && (
-            <span className="text-sm text-slate-500 truncate">
+            <span className="text-xs text-slate-400 truncate" data-library-indexing={indexing ? 'running' : 'done'}>
               {t('library.header_stats', '{root} · {diffs} difficulties / {dirs} directories', { root: root.name, diffs: entries.length, dirs: dirCount })}
               {indexing && ` · ${t('library.indexing', 'Indexing…')}`}
               {!rootNative && ` · ${t('library.drop_import', 'drag & drop import')}`}
@@ -606,21 +902,31 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
           )}
           <div className="flex-1" />
           {getElectronAPI() && (
-            <UiControl id="library.open-specific"><button className="text-sm px-2 py-1 rounded bg-[#2c2c38] hover:bg-[#3c3c4c] disabled:opacity-40"
+            <UiControl id="library.open-specific"><button className="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-white/75 disabled:opacity-40 transition-colors"
               disabled={loadingBeatmap} onClick={() => { void openSpecific(); }}>
               <UiText id="library.open-specific" textKey="library.open_specific">Open .osu…</UiText>
             </button></UiControl>
           )}
-          <UiControl id="library.choose-dir"><button className="text-sm px-2 py-1 rounded bg-[#2c2c38] hover:bg-[#3c3c4c]" onClick={chooseDir}>
+          <UiControl id="library.choose-dir"><button className="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-white/75 transition-colors" onClick={chooseDir}>
             <UiText id="library.choose-dir" textKey={root ? 'library.change_dir' : 'library.choose_songs_dir'}>{root ? 'Change Folder' : 'Choose Songs Folder'}</UiText>
           </button></UiControl>
           {root && (
-            <UiControl id="library.rescan"><button className="text-sm px-2 py-1 rounded bg-[#2c2c38] hover:bg-[#3c3c4c] disabled:opacity-40"
+            <UiControl id="library.rescan"><button className="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-white/75 disabled:opacity-40 transition-colors"
                     disabled={indexing} onClick={() => startScan(root, rootNative, true)}> {/* v297: 手动重扫 = 逐文件 stat 彻底校验 */}
               <UiText id="library.rescan" textKey="library.rescan">Rescan</UiText>
             </button></UiControl>
           )}
-          <UiControl id="library.close"><button className="text-sm px-2 py-1 rounded bg-[#2c2c38] hover:bg-[#3c3c4c] flex items-center" onClick={onClose}><UiIcon id="library.close"><X className="w-3.5 h-3.5" /></UiIcon></button></UiControl>
+          {/* v711: 歌曲信息按原始语言 (TitleUnicode/ArtistUnicode) 或罗马音显示, 默认原文 */}
+          <button data-library-metadata={metadataMode} onClick={() => setMetadataMode(m => m === 'original' ? 'romanised' : 'original')}
+                  className={`text-xs px-3 py-1.5 rounded-full transition-colors flex items-center gap-1 ${metadataMode === 'original' ? 'bg-[#ff66aa]/20 text-pink-100' : 'bg-white/5 hover:bg-white/10 text-white/60'}`}
+                  title={t('library.meta_toggle_title', 'Switch song metadata display language: original / romanised')}>
+            <Languages className="w-3.5 h-3.5" />{metadataMode === 'original' ? t('library.meta_original', 'Original') : t('library.meta_romanised', 'Romanised')}
+          </button>
+          <button className={`text-xs px-3 py-1.5 rounded-full transition-colors flex items-center gap-1 ${showLog ? 'bg-[#ff66aa]/25 text-pink-100' : 'bg-white/5 hover:bg-white/10 text-white/60'}`}
+                  onClick={() => setShowLog(v => !v)} title={t('library.diagnostic_log', 'Diagnostic Log')}>
+            <Settings2 className="w-3.5 h-3.5" />{t('library.diagnostics_toggle', 'Log')}
+          </button>
+          <UiControl id="library.close"><button className="text-xs p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-white/70 transition-colors" onClick={onClose}><UiIcon id="library.close"><X className="w-4 h-4" /></UiIcon></button></UiControl>
         </div>
 
         {uiError && (
@@ -629,7 +935,7 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
 
         <div className="flex-1 flex flex-col min-h-0 relative">
           {dropActive && (
-            <div className="absolute inset-0 z-10 bg-[#e6437d]/15 border-2 border-dashed border-[#e6437d] flex items-center justify-center text-sm text-pink-200 pointer-events-none">
+            <div className="absolute inset-0 z-20 bg-[#ff66aa]/15 border-2 border-dashed border-[#ff66aa] flex items-center justify-center text-sm text-pink-100 pointer-events-none">
               {t('library.drop_to_import', 'Release to import the Songs folder')}
             </div>
           )}
@@ -642,7 +948,7 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
         ) : !root ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8">
             <div className="text-sm text-slate-400">{t('library.choose_dir_hint', "Choose osu!'s Songs folder to browse all songs and difficulties")}</div>
-            <UiControl id="library.choose-initial"><button className="px-4 py-2 rounded bg-[#e6437d] hover:bg-[#f0558e] text-sm font-medium" onClick={chooseDir}>
+            <UiControl id="library.choose-initial"><button className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#ff66aa] to-[#ff7fb5] hover:from-[#ff7fb5] hover:to-[#ff99c4] text-white text-sm font-semibold" onClick={chooseDir}>
               <UiText id="library.choose-initial" textKey="library.choose_songs_dir_ellipsis">Choose Songs Folder…</UiText>
             </button></UiControl>
             <div className="text-sm text-slate-600 text-center">
@@ -653,146 +959,259 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
         ) : permNeeded ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3">
             <div className="text-sm text-slate-400">{t('library.reauth_needed', 'Directory "{name}" remembered; read permission must be granted again', { name: rootNative?.name ?? root.name })}</div>
-            <UiControl id="library.grant"><button className="px-4 py-2 rounded bg-[#e6437d] hover:bg-[#f0558e] text-sm font-medium" onClick={grantPerm}><UiText id="library.grant" textKey="library.grant_access">Grant Access</UiText></button></UiControl>
+            <UiControl id="library.grant"><button className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#ff66aa] to-[#ff7fb5] hover:from-[#ff7fb5] hover:to-[#ff99c4] text-white text-sm font-semibold" onClick={grantPerm}><UiText id="library.grant" textKey="library.grant_access">Grant Access</UiText></button></UiControl>
           </div>
         ) : (
-          <div className="flex-1 flex min-h-0">
-            {/* left: 扁平难度列表 (v290, 虚拟化; v291: 弹性宽度) */}
-            <div className="flex-1 min-w-0 border-r border-[#2c2c38] flex flex-col min-h-0">
-              <div className="p-2 border-b border-[#2c2c38] shrink-0 flex items-center gap-2">
+          <div className="flex-1 flex flex-col min-h-0">
+            {/* v710: stable 风格工具条 — 大搜索框 + 分组/排序胶囊 + 星级进度 */}
+            <div className="flex items-center gap-3 px-4 py-3 shrink-0">
+              <div className="relative flex-1 max-w-[760px]">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" />
                 <UiControl id="library.search"><input value={filter} onChange={e => { setFilter(e.target.value); listRef.current?.scrollTo({ top: 0 }); setView(v => ({ ...v, top: 0 })); }}
                        placeholder={t('library.search_placeholder', 'Search (supports ar>8 bpm<180 creator="phrase")…')}
-                       className="flex-1 bg-[#0d0d12] border border-[#333] rounded px-2 py-1.5 text-sm outline-none focus:border-[#e6437d]" /></UiControl>
-                <UiControl id="library.sort"><select value={sortBy} onChange={e => setSortBy(e.target.value as SortBy)}
-                        className="bg-[#0d0d12] border border-[#333] rounded px-1 py-1.5 text-sm outline-none shrink-0">
+                       className="w-full bg-black/40 border border-white/10 rounded-full pl-10 pr-4 py-1.5 text-sm outline-none text-white placeholder:text-white/30 focus:border-[#ff66aa] transition-colors" /></UiControl>
+              </div>
+              <label className="flex items-center gap-1.5 text-xs text-white/40">
+                <span>{t('library.group_label', 'Group')}</span>
+                <UiControl id="library.group"><select value={groupBy}
+                        data-library-group
+                        onChange={e => { setGroupBy(e.target.value as LibraryGroupBy); resetListScroll(); }}
+                        className="bg-white/5 border border-white/10 rounded-full px-2.5 py-1.5 text-xs text-white/75 outline-none shrink-0 focus:border-[#ff66aa]">
+                  <option value="none">{t('library.group_none', 'No grouping')}</option>
+                  <option value="artist">{t('library.group_artist', 'Artist')}</option>
+                  <option value="creator">{t('library.group_creator', 'Mapper')}</option>
+                  <option value="title">{t('library.group_title', 'Title')}</option>
+                  <option value="star">{t('library.group_star', 'Star rating')}</option>
+                  <option value="bpm">BPM</option>
+                  <option value="length">{t('library.group_length', 'Length')}</option>
+                  <option value="source">{t('library.group_source', 'Source')}</option>
+                  <option value="added">{t('library.group_added', 'Date added')}</option>
+                </select></UiControl>
+              </label>
+              <label className="flex items-center gap-1.5 text-xs text-white/40">
+                <span>{t('library.sort_label', 'Sort')}</span>
+                <UiControl id="library.sort"><select value={sortBy}
+                        data-library-sort
+                        onChange={e => { setSortBy(e.target.value as LibrarySortBy); resetListScroll(); }}
+                        className="bg-white/5 border border-white/10 rounded-full px-2.5 py-1.5 text-xs text-white/75 outline-none shrink-0 focus:border-[#ff66aa]">
                   <option value="dir">{t('library.sort_dir', 'Directory')}</option>
                   <option value="title">{t('library.sort_title', 'Title')}</option>
                   <option value="artist">{t('library.sort_artist', 'Artist')}</option>
                   <option value="creator">{t('library.sort_creator', 'Mapper')}</option>
+                  <option value="added">{t('library.sort_added', 'Date added')}</option>
                   <option value="bpm">BPM</option>
                   <option value="star">{t('library.sort_star', 'Star Rating')}</option>
                   <option value="length">{t('library.sort_length', 'Length')}</option>
                   <option value="diffs">{t('library.sort_diffs', 'Difficulties')}</option>
                 </select></UiControl>
-                {indexing && <span className="text-xs text-slate-500 shrink-0 animate-pulse">{t('library.indexing_count', 'Indexing {n}', { n: entries.length })}</span>}
-              </div>
-              {needsIndexHint && ( // v291: 含条件的搜索依赖索引 — 建立中提示等待
-                <div className="px-3 py-1 text-xs text-amber-300/90 border-b border-[#2c2c38] shrink-0">
-                  {t('library.indexing_search_hint', 'Indexing in progress: conditional search currently only covers indexed entries; full results available after indexing completes…')}
-                </div>
-              )}
-              {scanError ? (
-                <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
-                  <div className="text-sm text-red-400">{t('library.scan_failed', 'Scan failed: {error}', { error: scanError })}</div>
-                  <UiControl id="library.retry"><button className="text-sm px-3 py-1.5 rounded bg-[#2c2c38] hover:bg-[#3c3c4c]" onClick={() => startScan(root, rootNative, true)}><UiText id="library.retry" textKey="library.retry">Retry</UiText></button></UiControl>
-                </div>
-              ) : (
-                <UiControl id="library.list"><div ref={listRef} className="flex-1 min-h-0 overflow-y-auto"
-                     onScroll={e => {
-                       setView({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight });
-                       // v296: 用户手动滚动 → 脱离选中跟随; 程序 scrollTo 触发的 onScroll 不算
-                       if (programmaticScrollRef.current) programmaticScrollRef.current = false;
-                       else scrollToSelRef.current = false;
-                     }}>
-                  <div style={{ height: filtered.length * ROW_H, position: 'relative' }}>
-                    {filtered.slice(winStart, winEnd).map((e, i) => {
-                      const k = entryKey(e);
-                      // v299: 骨架条目与索引后条目同 key 同外观 (文件名已解析出 artist/title/creator/version)
-                      return (
-                        <UiControl key={k} id="library.entry"><div
-                             style={{ position: 'absolute', top: (winStart + i) * ROW_H, height: ROW_H, left: 0, right: 0 }}
-                             className={`px-3 flex items-center gap-2 text-sm cursor-pointer ${selKey === k ? 'bg-[#e6437d]/25 text-white' : 'text-slate-300 hover:bg-[#22222c]'} ${loadingBeatmap ? 'pointer-events-none' : ''}`}
-                             title={k}
-                             onClick={() => selectEntry(e)}
-                             onDoubleClick={() => { selectEntry(e); void openDiff(e.fileName); }}>
-                          <div className="flex-1 min-w-0">
-                            <div className="truncate">
-                              {e.artistUnicode || e.artist || '?'} - {e.titleUnicode || e.title || e.fileName}
-                              <span className="text-[#e6437d] ml-1.5">[{e.version || '?'}]</span>
-                              {modeBadge(e.mode) && <span className="ml-1.5 text-xs px-1 rounded bg-[#2c2c38] text-slate-400">{modeBadge(e.mode)}</span>}
-                            </div>
-                            <div className="text-xs text-slate-500 truncate">{e.dirName}</div>
-                          </div>
-                          <div className="text-xs text-slate-500 shrink-0 text-right leading-tight">
-                            <div>{e.creator || '?'}{e.bpm > 0 ? ` · ${Math.round(e.bpm)} BPM` : ''}</div>
-                            {e.star != null && <div className="text-amber-300/80"><Star className="inline w-3 h-3 -mt-0.5 fill-current" />{e.star.toFixed(2)}</div>}
-                          </div>
-                        </div></UiControl>
-                      );
-                    })}
-                  </div>
-                  {!indexing && filtered.length === 0 && entries.length > 0 &&
-                    <div className="px-3 py-2 text-sm text-slate-500">{t('library.no_match', 'No matching difficulties')}</div>}
-                  {!indexing && entries.length === 0 &&
-                    <div className="px-3 py-2 text-sm text-slate-500">{t('library.no_song_dirs', 'No song folders found (each subfolder under Songs corresponds to one song)')}</div>}
-                </div></UiControl>
+              </label>
+              {/* v711: 正序/倒序切换 (所有排序字段统一受方向控制, 缺失值始终在末尾) */}
+              <button data-library-sort-dir={sortDir} onClick={() => { setSortDir(d => d === 'asc' ? 'desc' : 'asc'); resetListScroll(); }}
+                      className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-white/70 hover:bg-white/10 shrink-0"
+                      title={t('library.sort_dir_toggle_title', 'Toggle ascending / descending sort order')}>
+                {sortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />}
+                {sortDir === 'asc' ? t('library.sort_asc', 'Ascending') : t('library.sort_desc', 'Descending')}
+              </button>
+              {indexing && <span className="text-xs text-white/40 shrink-0 animate-pulse">{t('library.indexing_count', 'Indexing {n}', { n: entries.length })}</span>}
+              <div className="flex-1" />
+              {starProgress && (
+                <span className="text-xs text-amber-200/80 shrink-0 flex items-center gap-1" data-library-stars-progress={starProgress.computed < starProgress.total ? 'running' : 'done'}>
+                  <Star className="w-3 h-3 fill-current" />
+                  {t('library.stars_progress', 'Star ratings {computed}/{total}', { computed: starProgress.computed, total: starProgress.total })}
+                </span>
               )}
             </div>
-            {/* right: 详情/预览 (v290: 选中难度的完整元数据 + 打开按钮) */}
-            <UiControl id="library.details"><div className="w-[380px] shrink-0 flex flex-col min-h-0"> {/* v291: 固定宽度, 不随谱面内容变化 */}
-              {selBg && selEntry && (
-                <div className="shrink-0 h-24 border-b border-[#2c2c38] bg-cover bg-center" style={{ backgroundImage: `url(${selBg})` }}>
-                  <div className="h-full w-full bg-gradient-to-t from-[#16161d] via-transparent to-transparent flex items-end px-3 pb-1">
-                    <span className="text-xs text-white/80 drop-shadow truncate">{selEntry.dirName}</span>
+
+            <div className="flex-1 flex min-h-0 gap-4 px-4 pb-4">
+              {/* left: 歌曲卡片列表 (v703: 同曲多难度合并; 虚拟化保留; v710: 独立圆角面板) */}
+              <div className="flex-1 min-w-0 flex flex-col min-h-0 rounded-xl border border-white/10 bg-black/50 overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/5 shrink-0">
+                  <span className="text-xs font-semibold tracking-wider text-white/40 uppercase">{t('library.column_songs', 'Songs')}</span>
+                  <span className="text-xs text-white/30">{t('library.song_list_count', '{n} songs', { n: songs.length })}</span>
+                </div>
+                {needsIndexHint && ( // v291: 含条件的搜索依赖索引 — 建立中提示等待
+                  <div className="px-4 py-1.5 text-xs text-amber-200/80 border-b border-white/5 shrink-0">
+                    {t('library.indexing_search_hint', 'Indexing in progress: conditional search currently only covers indexed entries; full results available after indexing completes…')}
                   </div>
-                </div>
-              )}
-              <div className="px-3 py-2 border-b border-[#2c2c38] text-sm text-slate-500 shrink-0 truncate">
-                {selEntry ? selEntry.dirName : t('library.select_hint', 'Select a difficulty on the left to view details (double-click to open directly)')}
+                )}
+                {needsStarHint && ( // v703: 星级队列进行中, 星数条件只覆盖已完成条目
+                  <div className="px-4 py-1.5 text-xs text-amber-200/80 border-b border-white/5 shrink-0">
+                    {t('library.stars_search_hint', 'Star ratings are being calculated: star conditions cover completed difficulties and refresh automatically…')}
+                  </div>
+                )}
+                {scanError ? (
+                  <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
+                    <div className="text-sm text-red-400">{t('library.scan_failed', 'Scan failed: {error}', { error: scanError })}</div>
+                    <UiControl id="library.retry"><button className="text-sm px-4 py-1.5 rounded-full bg-white/5 hover:bg-white/10" onClick={() => startScan(root, rootNative, true)}><UiText id="library.retry" textKey="library.retry">Retry</UiText></button></UiControl>
+                  </div>
+                ) : (
+                  <UiControl id="library.list"><div ref={listRef} className="flex-1 min-h-0 overflow-y-auto"
+                       onScroll={e => {
+                         setView({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight });
+                         // v296: 用户手动滚动 → 脱离选中跟随; 程序 scrollTo 触发的 onScroll 不算
+                         if (programmaticScrollRef.current) programmaticScrollRef.current = false;
+                         else scrollToSelRef.current = false;
+                       }}>
+                    <div style={{ height: totalHeight, position: 'relative' }}>
+                      {rows.slice(winStart, winEnd).map((row, i) => {
+                        const pos = rowTops[winStart + i]!;
+                        if (row.kind === 'group') {
+                          return (
+                            <div key={row.key} style={{ position: 'absolute', top: pos.top, height: GROUP_H, left: 0, right: 0 }}
+                                 data-library-group-row={row.key}
+                                 data-library-group-label={row.label}
+                                 className="px-4 flex items-center justify-between bg-white/[0.04] border-y border-white/5 text-[11px] font-semibold tracking-wider text-white/40 uppercase">
+                              <span className="truncate">{row.label || t('library.group_unknown', 'Unknown')}</span>
+                              <span className="text-white/25">{t('library.group_song_count', '{n} songs', { n: row.count })}</span>
+                            </div>
+                          );
+                        }
+                        const song = row.song;
+                        // v299/v403: 骨架条目与索引后条目同 key 同歌曲卡片; 难度细节在右侧按星数列出
+                        return (
+                          <UiControl key={row.key} id="library.entry"><div
+                               style={{ position: 'absolute', top: pos.top, height: ROW_H, left: 0, right: 0 }}
+                               data-library-song={song.key}
+                               data-library-song-star={song.maxStar != null ? song.maxStar.toFixed(2) : ''}
+                               data-library-song-difficulty-count={song.entries.length}
+                               className={`px-3 flex items-center gap-2 text-sm cursor-pointer transition-colors ${selEntry?.dirName === song.key ? 'bg-[#ff66aa]/20 text-white shadow-[inset_3px_0_0_#ff66aa]' : 'text-slate-300 hover:bg-white/5'} ${loadingBeatmap ? 'pointer-events-none' : ''}`}
+                               title={song.dirName}
+                               onClick={() => selectSong(song)}
+                               onDoubleClick={() => openSong(song)}>
+                            <div className="w-8 h-8 rounded-md shrink-0 flex items-center justify-center shadow-inner" style={tileBg(song.key)}>
+                              <Music className="w-4 h-4 text-white/80" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="truncate font-medium text-white/95">
+                                <span className="text-white/55">{songArtist(song, metadataMode) || '?'}</span>
+                                <span className="mx-1 text-white/25">-</span>
+                                {songTitle(song, metadataMode) || '?'}
+                              </div>
+                              <div className="text-xs text-slate-500 truncate">{song.creator || '?'}{song.bpm > 0 ? ` · ${Math.round(song.bpm)} BPM` : ''}</div>
+                            </div>
+                            <div className="text-xs shrink-0 text-right leading-tight">
+                              {song.maxStar != null
+                                ? <div className="flex items-center justify-end gap-1 text-amber-200/90 font-semibold"><Star className="w-3.5 h-3.5 fill-current" />{song.maxStar.toFixed(2)}</div>
+                                : <div className="text-white/25" data-library-song-pending>{t('library.star_pending', '—')}</div>}
+                              <div className="flex items-center justify-end gap-1 text-white/30"><Layers className="w-3 h-3" />{t('library.song_diff_count', '{n} diffs', { n: song.entries.length })}</div>
+                            </div>
+                          </div></UiControl>
+                        );
+                      })}
+                    </div>
+                    {!indexing && filtered.length === 0 && entries.length > 0 &&
+                      <div className="px-3 py-2 text-sm text-slate-500">{t('library.no_match', 'No matching difficulties')}</div>}
+                    {!indexing && entries.length === 0 &&
+                      <div className="px-3 py-2 text-sm text-slate-500">{t('library.no_song_dirs', 'No song folders found (each subfolder under Songs corresponds to one song)')}</div>}
+                  </div></UiControl>
+                )}
               </div>
-              {selEntry ? (
-                <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2">
-                  {selEntry.partial ? ( // v299: 骨架条目 — 文件名已解析出标题/艺术家/难度名, 详细参数待索引
-                    <>
-                      <div className="text-base text-slate-100">{selEntry.title || selEntry.fileName}</div>
-                      {selEntry.artist && <div className="text-sm text-slate-300 mt-0.5">{selEntry.artist}</div>}
-                      <div className="text-sm mt-2 text-slate-400">{t('library.difficulty_label', 'Difficulty: ')}<span className="text-[#e6437d]">[{selEntry.version || '?'}]</span></div>
-                      <div className="text-sm mt-1 text-slate-400">{t('library.mapper_label', 'Mapper: ')}{selEntry.creator || '?'}</div>
-                      <div className="text-sm mt-2 text-slate-500">{t('library.partial_hint', 'Details (BPM/CS/AR/length…) are being indexed; double-click the row or press "Open" to load directly')}</div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="text-base text-slate-100">{selEntry.titleUnicode || selEntry.title || selEntry.fileName}</div>
-                      {selEntry.titleUnicode && selEntry.title && selEntry.title !== selEntry.titleUnicode &&
-                        <div className="text-sm text-slate-400">{selEntry.title}</div>}
-                      <div className="text-sm text-slate-300 mt-0.5">{selEntry.artistUnicode || selEntry.artist || '?'}</div>
-                      {selEntry.artistUnicode && selEntry.artist && selEntry.artist !== selEntry.artistUnicode &&
-                        <div className="text-sm text-slate-500">{selEntry.artist}</div>}
-                      <div className="text-sm mt-2 space-y-1 text-slate-400">
-                        <div>{t('library.difficulty_label', 'Difficulty: ')}<span className="text-[#e6437d]">[{selEntry.version || '?'}]</span>
-                          {modeBadge(selEntry.mode) && <span className="ml-1.5 text-xs px-1 rounded bg-[#2c2c38]">{modeBadge(selEntry.mode)}</span>}
-                        </div>
-                        <div>{t('library.mapper_label', 'Mapper: ')}{selEntry.creator || '?'}</div>
-                        <div>BPM: {Math.round(selEntry.bpm * 100) / 100 || '?'} · {t('library.length_label', 'Length: ')}{fmtLen(selEntry.lengthMs)}
-                          {selEntry.star != null && <> · {t('library.star_label', 'Star Rating: ')}<span className="text-amber-300/90"><Star className="inline w-3 h-3 -mt-0.5 fill-current" />{selEntry.star.toFixed(2)}</span></>}
-                        </div>
-                        <div>HP{selEntry.hp} · CS{selEntry.cs} · OD{selEntry.od} · AR{selEntry.ar}</div>
-                        {selEntry.source && <div className="truncate">{t('library.source_label', 'Source: ')}{selEntry.source}</div>}
-                        {selEntry.tags && <div className="truncate">{t('library.tags_label', 'Tags: ')}{selEntry.tags}</div>}
-                        <div className="text-slate-600 truncate">{selEntry.fileName} · ID {selEntry.beatmapID}/{selEntry.beatmapSetID}</div>
+              {/* right: v710 stable 风格歌曲详情 — 大封面 + 元信息 + 难度列表 + 底部主操作 */}
+          <UiControl id="library.details"><div className="w-[420px] shrink-0 flex flex-col min-h-0 rounded-xl border border-white/10 bg-black/50 overflow-hidden"> {/* v291: 固定宽度, 不随谱面内容变化; v712: 去掉 backdrop-blur */}
+                {selEntry && selSong ? (
+                  <>
+                    <div className="relative h-44 shrink-0 overflow-hidden bg-[#1e1e2a]">
+                      {selBg && <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${selBg})` }} />}
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0e0e15] via-black/25 to-transparent" />
+                      <div className="absolute left-4 right-4 bottom-3">
+                        <div className="text-base text-slate-100 font-semibold truncate drop-shadow">{songTitle(selSong, metadataMode) || selEntry.fileName}</div>
+                        {selSong.titleUnicode && selSong.title && selSong.title !== selSong.titleUnicode &&
+                          <div className="text-xs text-white/50 truncate">{metadataMode === 'original' ? selSong.title : selSong.titleUnicode}</div>}
+                        <div className="text-sm text-white/75 truncate drop-shadow">{songArtist(selSong, metadataMode) || '?'}</div>
+                        {selSong.artistUnicode && selSong.artist && selSong.artist !== selSong.artistUnicode &&
+                          <div className="text-xs text-white/40 truncate">{metadataMode === 'original' ? selSong.artist : selSong.artistUnicode}</div>}
                       </div>
-                    </>
-                  )}
-                  <UiControl id="library.open"><button className="mt-3 px-4 py-1.5 rounded bg-[#e6437d] hover:bg-[#f0558e] text-sm font-medium disabled:opacity-40"
-                          disabled={loadingBeatmap}
-                          onClick={() => void openDiff(selEntry.fileName)}>
-                    <UiText id="library.open" textKey={loadingBeatmap ? 'library.loading' : 'library.open'}>{loadingBeatmap ? 'Loading…' : 'Open'}</UiText>
-                  </button></UiControl>
-                </div>
-              ) : (
-                <div className="px-3 py-2 text-sm text-slate-500">{t('library.click_hint', 'Single-click a row to select; double-click the row or press "Open" to load it into the editor')}</div>
-              )}
-            </div></UiControl>
+                    </div>
+                    <div className="flex items-center gap-2 px-4 py-2.5 text-xs text-white/45 border-b border-white/5 shrink-0 overflow-hidden">
+                      <span className="truncate">{t('library.mapper_label', 'Mapper: ')}{selSong.creator || '?'}</span>
+                      <span className="text-white/15">•</span>
+                      <span className="truncate">{selSong.bpm > 0 ? `${Math.round(selSong.bpm * 100) / 100} BPM` : 'BPM ?'}</span>
+                      <span className="text-white/15">•</span>
+                      <span className="shrink-0">{fmtLen(selSong.lengthMs)}</span>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto">
+                      <div className="px-4 pt-3 pb-1 flex items-center justify-between gap-2 text-xs text-white/35">
+                        <span className="shrink-0" data-library-difficulty-count={selSong.entries.length}>{t('library.song_difficulties', 'Difficulties ({n})', { n: selSong.entries.length })}</span>
+                        <span className="text-white/20 truncate">{t('library.song_difficulties_sorted', 'Lowest stars first')}</span>
+                      </div>
+                      <div className="py-1">
+                        {selSong.entries.map(e => {
+                          const k = entryKey(e);
+                          return (
+                            <div key={k}
+                                 data-library-difficulty={k}
+                                 data-library-difficulty-star={e.star != null ? e.star.toFixed(2) : ''}
+                                 className={`px-4 py-2 flex items-center gap-2 text-sm cursor-pointer border-l-2 transition-colors ${selKey === k ? 'border-[#ff66aa] bg-[#ff66aa]/15 text-white' : 'border-transparent text-slate-300 hover:bg-white/5'}`}
+                                 title={k}
+                                 onClick={() => selectEntry(e)}
+                                 onDoubleClick={() => { selectEntry(e); void openDiff(e.fileName); }}>
+                              <span className="text-[#ff66aa] truncate">[{e.version || '?'}]</span>
+                              {modeBadge(e.mode) && <span className="text-xs px-1 rounded bg-white/10 text-white/50 shrink-0">{modeBadge(e.mode)}</span>}
+                              <span className="flex-1" />
+                              {e.star != null
+                                ? <span className="text-amber-200/90 shrink-0 flex items-center gap-1 font-semibold"><Star className="w-3.5 h-3.5 fill-current" />{e.star.toFixed(2)}</span>
+                                : <span className="text-xs text-white/25 shrink-0" data-library-difficulty-pending>{t('library.star_pending', '—')}</span>}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="px-4 py-2 border-t border-white/5">
+                        {selEntry.partial ? ( // v299: 骨架条目 — 文件名已解析出标题/艺术家/难度名, 详细参数待索引
+                          <>
+                            <div className="text-sm text-white/50">{t('library.difficulty_label', 'Difficulty: ')}<span className="text-[#ff66aa]">[{selEntry.version || '?'}]</span></div>
+                            <div className="text-sm mt-1 text-white/50">{t('library.mapper_label', 'Mapper: ')}{selEntry.creator || '?'}</div>
+                            <div className="text-sm mt-2 text-white/35">{t('library.partial_hint', 'Details (BPM/CS/AR/length…) are being indexed; double-click the row or press "Open" to load directly')}</div>
+                          </>
+                        ) : (
+                          <div className="text-sm space-y-1 text-white/50">
+                            <div>{t('library.difficulty_label', 'Difficulty: ')}<span className="text-[#ff66aa]">[{selEntry.version || '?'}]</span>
+                              {modeBadge(selEntry.mode) && <span className="ml-1.5 text-xs px-1 rounded bg-white/10 text-white/50">{modeBadge(selEntry.mode)}</span>}
+                            </div>
+                            <div>BPM: {Math.round(selEntry.bpm * 100) / 100 || '?'} · {t('library.length_label', 'Length: ')}{fmtLen(selEntry.lengthMs)}
+                              {selEntry.star != null && <> · {t('library.star_label', 'Star Rating: ')}<span className="text-amber-200/90"><Star className="inline w-3 h-3 -mt-0.5 fill-current" />{selEntry.star.toFixed(2)}</span></>}
+                            </div>
+                            <div>HP{selEntry.hp} · CS{selEntry.cs} · OD{selEntry.od} · AR{selEntry.ar}</div>
+                            {selEntry.source && <div className="truncate">{t('library.source_label', 'Source: ')}{selEntry.source}</div>}
+                            {selEntry.tags && <div className="truncate">{t('library.tags_label', 'Tags: ')}{selEntry.tags}</div>}
+                            <div className="text-white/25 truncate">{t('library.added_label', 'Added: ')}{fmtAdded(selSong.addedAt)}</div>
+                            <div className="text-white/20 truncate">{selEntry.fileName} · ID {selEntry.beatmapID}/{selEntry.beatmapSetID}</div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="shrink-0 px-4 py-3 border-t border-white/10 bg-black/25 flex items-center gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[11px] text-white/30 truncate">{selEntry.dirName}</div>
+                      </div>
+                      <UiControl id="library.open"><button className="px-8 py-2 rounded-full bg-gradient-to-r from-[#ff66aa] to-[#ff7fb5] hover:from-[#ff7fb5] hover:to-[#ff99c4] text-white text-sm font-semibold disabled:opacity-40 shadow-lg shadow-[#ff66aa]/20 transition-all"
+                              disabled={loadingBeatmap}
+                              onClick={() => void openDiff(selEntry.fileName)}>
+                        <UiText id="library.open" textKey={loadingBeatmap ? 'library.loading' : 'library.open'}>{loadingBeatmap ? 'Loading…' : 'Open'}</UiText>
+                      </button></UiControl>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center text-white/35 text-sm">
+                    <Music className="w-10 h-10 text-white/10" />
+                    <div>{t('library.click_hint', 'Single-click a song to view its difficulties; double-click a difficulty or press "Open" to load it into the editor')}</div>
+                    <div className="text-xs text-white/20">{t('library.select_hint', 'Select a song on the left to view its difficulties (double-click a difficulty to open)')}</div>
+                  </div>
+                )}
+              </div></UiControl>
+            </div>
           </div>
         )}
         </div>
 
-        {/* 诊断日志: 帮助定位不同环境下的问题 */}
-        <div className="shrink-0 border-t border-[#2c2c38] px-3 py-1 bg-[#101016]">
-          {log.length === 0
-            ? <div className="text-xs text-slate-600">{t('library.diagnostic_log', 'Diagnostic Log')}</div>
-            : log.map((l, i) => <div key={i} className="text-xs text-slate-500 font-mono truncate">{l}</div>)}
-        </div>
+        {/* v710: 诊断日志默认收起 (顶栏按钮切换), 不再长期占用底部空间 */}
+        {showLog && (
+          <div data-library-log className="shrink-0 border-t border-white/10 px-4 py-1.5 bg-black/30 max-h-28 overflow-y-auto">
+            {log.length === 0
+              ? <div className="text-xs text-white/25">{t('library.diagnostic_log', 'Diagnostic Log')}</div>
+              : log.map((l, i) => <div key={i} className="text-xs text-white/35 font-mono truncate">{l}</div>)}
+          </div>
+        )}
+        </div>{/* v710: 顶栏/内容/日志 wrapper 结束 */}
       </div></UiControl>
     </div>
   );

@@ -41,7 +41,7 @@ section('EditorCanvas: Ctrl+滚轮 ×2/÷2');
   // v443 适配: onWheel 窗口 2000→4000 (v229/v330/v391 陆续加滚轮功能, 处理器变长超旧窗口)
   const wheel = ec.match(/onWheel=\{\(e\) => \{[\s\S]{0,4000}?\n      \}\}/);
   assert(!!wheel, 'EditorCanvas onWheel 存在');
-  const ctrl = wheel && wheel[0].match(/if \(e\.ctrlKey\) \{[\s\S]{0,600}?\n        \}/);
+  const ctrl = wheel && wheel[0].match(/if \(matchesHotkeyWheel\(e, 'beat-snap-wheel'\)\) \{[\s\S]{0,600}?\n        \}/);
   assert(!!ctrl, 'Ctrl 分支存在');
   assert(!!ctrl && /const cur = store\.beatSnap, up = e\.deltaY < 0, target = up \? cur \* 2 : cur \/ 2;/.test(ctrl[0]),
     '上滚 ×2 / 下滚 ÷2');

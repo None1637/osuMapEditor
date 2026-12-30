@@ -82,8 +82,12 @@ export interface SvCompensationPlan {
 const clampSv = (sv: number) => Math.min(SV_MAX, Math.max(SV_MIN, sv));
 const svClamped = (sv: number) => sv < SV_MIN - 1e-9 || sv > SV_MAX + 1e-9;
 
-/** 补偿方案 (纯函数, 不改 points): 现有绿线 SV ×f + 无覆盖区间补绿线 */
-export function planSvCompensation(points: TimingPoint[], f: number): SvCompensationPlan {
+/**
+ * 补偿方案 (纯函数, 不改 points): 现有绿线 SV ×f + 无覆盖区间补绿线。
+ * v705: coverageFromTime = 最早滑条头时间。首条红线之前若没有绿线覆盖, 该段所有滑条都不会
+ *   被红线补线覆盖; 在最早滑条头补一条绿线, 保证「只有红线」时全体滑条速度都参与补偿。
+ */
+export function planSvCompensation(points: TimingPoint[], f: number, coverageFromTime?: number): SvCompensationPlan {
   const greens: SvCompensationPlan['greens'] = [];
   const inserts: SvCompensationPlan['inserts'] = [];
   let outOfRange = 0;
@@ -103,6 +107,17 @@ export function planSvCompensation(points: TimingPoint[], f: number): SvCompensa
     const cl = svClamped(f);
     if (cl) outOfRange++;
     inserts.push({ time: tr, sv: clampSv(f), clamped: cl });
+  }
+  if (coverageFromTime !== undefined && Number.isFinite(coverageFromTime)) {
+    const start = Math.round(coverageFromTime);
+    const hasCoverage = points.some(p => Math.round(p.time) <= start && !p.uninherited && p.beatLength < 0)
+      || inserts.some(i => i.time <= start);
+    // 红线 <= 最早滑条时, 上方红线循环已补线; 首红线之前无任何绿线/补偿时补 prefix 绿线
+    if (!hasCoverage) {
+      const cl = svClamped(f);
+      if (cl) outOfRange++;
+      inserts.push({ time: start, sv: clampSv(f), clamped: cl });
+    }
   }
   return { f, greens, inserts, outOfRange };
 }

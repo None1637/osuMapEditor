@@ -3,11 +3,15 @@
 //   用户确认 (soulten 2026-12-22 18:30 + 21:55): 保留原滑条前后的所有锚点，插入后继续原路径。
 // v700: soulten 澄清尺寸来源 — 选中锚点到「下一个锚点」的距离 d：
 //   - 正多边形/星形：d = 生成路径的一条边的长度 (外接半径按步长换算)
-//   - 正圆弧 (整圆环)：d = 直径 (半径 = d/2)
+//   - 正圆弧 v701 更正: 不是额外插整圆环 — 把 A→B 这段直线替换为以 AB 为直径的半圆弧 (其他线段保持原样);
 //   - 选中的是最后一个锚点 (没有下一个锚点)：退化为原行为，使用弹窗 Radius (px) 手动半径。
 // 技术: 任一种原曲线先统一成贝塞尔段 (sliderToBezierSegments, 形状/锚点保留)，
 //   在选中点的段边界处插入一个闭合的 Bezier 环，再由 segmentsToPoints 写回 B 控制点。
 //   —— B 原样直接插 (红锚点重复对/白点均可)；P 的中间白点在弧上用 de Casteljau 分割出新边界。
+// v719: 用户要求圆弧与正多边形都必须选中两个点才生效 (红锚点重复对算同一个锚点)，并把两个选中点
+//   A→B 之间的既有滑条段替换成图形: 圆弧 = 以 AB 为直径的半圆弧; 正多边形 = 以 AB 为一边的正多边形,
+//   路径从 A 沿其余 n-1 条边走回 B。新增 shapeAnchorGroupsForSelection + generateShapeBetweenAnchors；
+//   旧的单点插入 generateShapeAfterNode 保留给既有测试/兼容调用, 弹窗不再使用。
 import { genId, type HitObject, type Vec2 } from '../parser';
 import { parseBSplineType, sliderGeometryLength } from '../sliderPath';
 import { sliderToBezierSegments, segmentsToPoints, splitBezier, deCasteljau, type BezierSeg } from './bezierPath';
@@ -42,6 +46,8 @@ export type ShapeGenError = 'invalid_node' | 'bspline' | 'no_path' | 'degenerate
 export interface ShapeGenOptions {
   /** v700: true = 优先使用「当前选中点到沿路径下一个锚点」的距离作为尺寸；末点自动回退手动 radius */
   useAnchorEdge?: boolean;
+  /** v704: 正多边形取两个选中锚点的直线距离作为一条边长 (A=插入点, B=尺寸参照点) */
+  useAnchorPair?: [number, number];
 }
 export interface ShapeGenResult {
   object: HitObject | null;
@@ -73,24 +79,87 @@ const origPoints = (o: HitObject): Vec2[] => [{ x: o.x, y: o.y }, ...(o.curvePoi
  * B 滑条的红锚点重复对/同坐标点视为同一个锚点 (跳过白点手柄找下一个红锚点)；
  * L/C/P 等取按路径顺序的下一个不同坐标控制点。
  */
+export function shapeAnchorEdgeTarget(o: HitObject, nodeIndex: number): Vec2 | null {
+  if (o.type !== 'slider') return null;
+  const orig = origPoints(o);
+  if (!Number.isInteger(nodeIndex) || nodeIndex < 0 || nodeIndex >= orig.length) return null;
+  // 同坐标的红锚点重复对/重复点跳过；下一个不同坐标的点就是目标锚点 B
+  let j = nodeIndex + 1;
+  while (j < orig.length && samePt(orig[j], orig[nodeIndex])) j++;
+  return j < orig.length ? { x: orig[j].x, y: orig[j].y } : null;
+}
+
 export function shapeAnchorEdgeLength(o: HitObject, nodeIndex: number): number | null {
   if (o.type !== 'slider') return null;
   const orig = origPoints(o);
   if (!Number.isInteger(nodeIndex) || nodeIndex < 0 || nodeIndex >= orig.length) return null;
-  let next: Vec2 | null = null;
-  if ((o.curveType ?? 'L') === 'B') {
-    const runs = boundaryRuns(orig);
-    const here = runs.findIndex(r => nodeIndex >= r.start && nodeIndex <= r.end);
-    const nextRun = here >= 0 ? here + 1 : runs.findIndex(r => r.start > nodeIndex);
-    if (nextRun >= 0 && nextRun < runs.length) next = runs[nextRun].p;
-  } else {
-    let j = nodeIndex + 1;
-    while (j < orig.length && samePt(orig[j], orig[nodeIndex])) j++;
-    if (j < orig.length) next = orig[j];
-  }
+  const next = shapeAnchorEdgeTarget(o, nodeIndex);
   if (!next) return null;
   const d = Math.hypot(next.x - orig[nodeIndex].x, next.y - orig[nodeIndex].y);
   return d > 1e-6 ? d : null;
+}
+
+/** v704: 两个选中锚点的直线距离 (正多边形边长); 任一点无效/重合返回 null */
+export function shapeAnchorPairLength(o: HitObject, firstIndex: number, secondIndex: number): number | null {
+  if (o.type !== 'slider') return null;
+  const orig = origPoints(o);
+  if (!Number.isInteger(firstIndex) || !Number.isInteger(secondIndex)
+    || firstIndex < 0 || secondIndex < 0 || firstIndex >= orig.length || secondIndex >= orig.length
+    || firstIndex === secondIndex) return null;
+  const a = orig[firstIndex], b = orig[secondIndex];
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  return d > 1e-6 ? d : null;
+}
+
+/** v719: 选中下标归一成「锚点组」— 同坐标的控制点 (B 的红锚点重复对/头尾重复/多对重合) 算一个锚点。
+ *  只保留至少含一个选中下标的组; 组内按路径下标升序, 返回按首个下标升序 (即 A 在前、B 在后)。 */
+export interface ShapeAnchorGroup {
+  point: Vec2;
+  indices: number[];
+}
+export function shapeAnchorGroupsForSelection(o: HitObject, selectedIndices: Iterable<number>): ShapeAnchorGroup[] {
+  if (o.type !== 'slider') return [];
+  const orig = origPoints(o);
+  const sel = new Set<number>();
+  for (const i of selectedIndices) {
+    if (Number.isInteger(i) && i >= 0 && i < orig.length) sel.add(i);
+  }
+  if (!sel.size) return [];
+  const out: ShapeAnchorGroup[] = [];
+  for (let i = 0; i < orig.length; i++) {
+    if (!sel.has(i)) continue;
+    if (out.some(g => samePt(g.point, orig[i]))) continue;
+    const indices: number[] = [];
+    for (let j = 0; j < orig.length; j++) if (samePt(orig[j], orig[i])) indices.push(j);
+    out.push({ point: { x: orig[i].x, y: orig[i].y }, indices });
+  }
+  out.sort((a, b) => a.indices[0] - b.indices[0]);
+  return out;
+}
+
+/**
+ * v701: A→B 半圆弧 (AB 为直径) 的 B 曲线控制点 — 两段 90° 三次贝塞尔 (κ=4/3·tan π/8),
+ * 比单段 180° 三次近似误差小得多; 返回 [A, 手柄..., M, M, 手柄..., B] (含起点)。
+ * direction=+1 从 A 绕圆心顺时针到 B (向右行进时在上侧), -1 反向 (下侧)。
+ */
+export function semicircleArcPoints(a: Vec2, b: Vec2, direction: ShapeDirection): Vec2[] {
+  const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+  const R = Math.hypot(b.x - a.x, b.y - a.y) / 2;
+  if (!(R > 1e-9)) return [];
+  const dir: 1 | -1 = direction === -1 ? -1 : 1;
+  const th0 = Math.atan2(a.y - cy, a.x - cx);
+  const thm = th0 + dir * Math.PI / 2;
+  const th1 = th0 + dir * Math.PI;
+  const k = (4 / 3) * Math.tan(Math.PI / 8);
+  const pt = (th: number): Vec2 => ({ x: cx + R * Math.cos(th), y: cy + R * Math.sin(th) });
+  const tan = (th: number): Vec2 => ({ x: -Math.sin(th) * R * k * dir, y: Math.cos(th) * R * k * dir });
+  const p0 = pt(th0), m = pt(thm), p3 = pt(th1);
+  const t0 = tan(th0), tm = tan(thm), t1 = tan(th1);
+  const seg1: Vec2[] = [p0, { x: p0.x + t0.x, y: p0.y + t0.y }, { x: m.x - tm.x, y: m.y - tm.y }, m];
+  const seg2: Vec2[] = [m, { x: m.x + tm.x, y: m.y + tm.y }, { x: p3.x - t1.x, y: p3.y - t1.y }, p3];
+  const pts = segmentsToPoints([seg1, seg2]);
+  pts[pts.length - 1] = { x: b.x, y: b.y };
+  return pts;
 }
 
 /** 贝塞尔曲线段上离 q 最近的点 (粗采样 + 逐步二分); 返回段下标/参数 t/距离 */
@@ -226,6 +295,81 @@ export function polygonLoopPoints(start: Vec2, heading: number, p: Pick<ShapeGen
 }
 
 /**
+ * v719: 以 A→B 为一条边的正多边形 (或 n 角星) 的另一路径 — 从 A 出发沿其余 n-1 条边依次经过
+ * 各顶点后回到 B; 加上被替换掉的 AB 边正好是完整的闭合正多边形。direction 决定图形鼓向 AB 哪一侧
+ * (与圆弧同约定: 屏幕坐标 y 向下, A→B 向右时 direction=+1 鼓向上侧)。
+ * 返回 B 曲线控制点 (直线边; 内部顶点为红锚点重复对), 首点 A、末点 B。 */
+export function regularPolygonSpanPoints(a: Vec2, b: Vec2, p: Pick<ShapeGenParams, 'sides' | 'direction' | 'star' | 'starStep'>): Vec2[] {
+  const n = Math.max(3, Math.round(p.sides));
+  const stepRaw = p.star ? Math.max(1, Math.round(p.starStep)) + 1 : 1;
+  const step = stepRaw % n;
+  if (step === 0) return [];
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const d = Math.hypot(dx, dy);
+  if (!(d > 1e-9)) return [];
+  const dir: 1 | -1 = p.direction === -1 ? -1 : 1;
+  const phi = 2 * Math.PI * step / n;
+  const R = d / (2 * Math.sin(phi / 2));
+  const h = Math.sqrt(Math.max(0, R * R - d * d / 4));
+  const ux = dx / d, uy = dy / d;
+  const nx = uy, ny = -ux; // A→B 的左侧法线 (屏幕 y 向下时 A→B 向右 → 向上)
+  const cx = (a.x + b.x) / 2 + dir * h * nx;
+  const cy = (a.y + b.y) / 2 + dir * h * ny;
+  let vx = a.x - cx, vy = a.y - cy;
+  const cos = Math.cos(dir * phi), sin = Math.sin(dir * phi);
+  const seq: Vec2[] = [{ x: a.x, y: a.y }];
+  for (let k = 1; k < n - 1; k++) {
+    const nvx = vx * cos - vy * sin, nvy = vx * sin + vy * cos;
+    vx = nvx; vy = nvy;
+    seq.push({ x: cx + vx, y: cy + vy });
+  }
+  seq.push({ x: b.x, y: b.y }); // 旋转 n-1 步后应到达 B; 用精确 B 保证端点固定
+  const segs: BezierSeg[] = [];
+  for (let i = 0; i + 1 < seq.length; i++) segs.push([{ ...seq[i] }, { ...seq[i + 1] }]);
+  return segmentsToPoints(segs);
+}
+
+/**
+ * v719: 两选中锚点 A/B (同坐标重复对归为一个锚点; 下标先后无关, 按路径顺序取 A 在前、B 在后)
+ * 把 A→B 之间的既有滑条段替换成图形:
+ *   arc     — 以 AB 为直径的半圆弧 (两段三次贝塞尔);
+ *   polygon — 以 AB 为一边的正多边形 (或 n 角星), 路径走其余 n-1 条边从 A 回到 B。
+ * 其他原有前缀/后缀锚点保持原样; 结果统一写成 B 曲线。
+ * 选中点无效/重合/不是恰好两个锚点 → invalid_node; 两点不在同一路径段上 → invalid_shape。 */
+export function generateShapeBetweenAnchors(o: HitObject, firstIndex: number, secondIndex: number, params: ShapeGenParams): ShapeGenResult {
+  const none = (error: ShapeGenError): ShapeGenResult => ({ object: null, error, handleIndex: null, insertedPoints: 0 });
+  if (o.type !== 'slider') return none('invalid_node');
+  if (params.kind !== 'arc' && params.kind !== 'polygon') return none('invalid_shape');
+  if (params.kind === 'polygon') {
+    if (!Number.isFinite(params.sides) || params.sides < SHAPE_GEN_LIMITS.sides[0] || params.sides > SHAPE_GEN_LIMITS.sides[1]) return none('invalid_params');
+    if (!Number.isFinite(params.starStep) || params.starStep < SHAPE_GEN_LIMITS.starStep[0] || params.starStep > SHAPE_GEN_LIMITS.starStep[1]) return none('invalid_params');
+  }
+  const groups = shapeAnchorGroupsForSelection(o, [firstIndex, secondIndex]);
+  if (groups.length !== 2) return none('invalid_node');
+  const [ga, gb] = groups;
+  if (shapeAnchorPairLength(o, ga.indices[0], gb.indices[0]) === null) return none('invalid_node');
+  const a = ga.point, b = gb.point;
+  const prep = prepareInsertion(o, ga.indices[0]);
+  if ('error' in prep) return none(prep.error);
+  const { points, insertAfter } = prep;
+  let endIdx = -1;
+  for (let i = insertAfter + 1; i < points.length; i++) if (samePt(points[i], b)) { endIdx = i; break; }
+  if (endIdx < 0) return none('invalid_shape');
+  const span = params.kind === 'arc'
+    ? semicircleArcPoints(a, b, params.direction)
+    : regularPolygonSpanPoints(a, b, params);
+  if (span.length < 3 || span.some(pnt => !Number.isFinite(pnt.x) || !Number.isFinite(pnt.y))) return none('invalid_shape');
+  const finalPts: Vec2[] = [...points.slice(0, insertAfter + 1), ...span.slice(1), ...points.slice(endIdx + 1)];
+  const length = sliderGeometryLength('B', finalPts);
+  if (!Number.isFinite(length) || length <= 0) return none('invalid_shape');
+  const object: HitObject = {
+    ...o, id: genId(), curveType: 'B', x: finalPts[0].x, y: finalPts[0].y,
+    curvePoints: finalPts.slice(1), length,
+  };
+  return { object, error: null, handleIndex: null, insertedPoints: finalPts.length - points.length };
+}
+
+/**
  * v690: 在选中滑条控制点后插入图形 (不修改入参; 返回新滑条对象, 一次 applyConversion 替换).
  * 前后所有原锚点/控制点都按顺序保留: 前缀 → 新图形环 → 原后缀。
  * 弧: 插入闭合整圆, 回到选中点后接回原路径; handleIndex 指向中间白点 (可拖大小).
@@ -248,22 +392,44 @@ export function generateShapeAfterNode(o: HitObject, nodeIndex: number, params: 
   if (heading === null) return none('degenerate');
   // v700: 两点距离作尺寸 (仅显式启用; 旧调用/v690 tests 继续用手动 radius 保持行为兼容)
   const edge = opts.useAnchorEdge ? shapeAnchorEdgeLength(o, nodeIndex) : null;
+  // v704: 正多边形两锚点模式 — 尺寸取两选中锚点的直线距离; 无效选择直接失败, 不回退手动半径
+  const pairEdge = opts.useAnchorPair ? shapeAnchorPairLength(o, opts.useAnchorPair[0], opts.useAnchorPair[1]) : undefined;
+  if (opts.useAnchorPair && pairEdge === null) return none('invalid_node');
+  const edgeForSize = pairEdge !== undefined ? pairEdge : edge;
   let R = Rmanual;
-  if (edge !== null) {
-    if (!Number.isFinite(edge) || edge < 0.5 || edge > 20000) return none('invalid_params');
+  if (edgeForSize !== null && edgeForSize !== undefined) {
+    if (!Number.isFinite(edgeForSize) || edgeForSize < 0.5 || edgeForSize > 20000) return none('invalid_params');
     if (params.kind === 'arc') {
-      R = edge / 2; // 用户确认: 两点距离 d = 整圆直径
+      R = edgeForSize / 2; // 半圆弧半径 = AB/2 (AB 为直径)
     } else {
       const n = Math.max(3, Math.round(params.sides));
       const stepRaw = params.star ? Math.max(1, Math.round(params.starStep)) + 1 : 1;
       const step = stepRaw % n;
       if (step === 0) return none('invalid_shape');
       // 相邻生成顶点 (n k) 的弦长 = 2R sin(stepπ/n) = edge
-      R = edge / (2 * Math.abs(Math.sin(step * Math.PI / n)));
+      R = edgeForSize / (2 * Math.abs(Math.sin(step * Math.PI / n)));
     }
   }
   const { points, insertAfter } = prep;
   const start = points[insertAfter];
+  // v701: 有下一个锚点时「圆弧」= 只替换 A→B 这一直线段为以 AB 为直径的半圆弧, 其余原线段保持原样
+  if (edge !== null && params.kind === 'arc') {
+    const target = shapeAnchorEdgeTarget(o, nodeIndex);
+    if (!target) return none('invalid_shape');
+    let endIdx = -1;
+    for (let i = insertAfter + 1; i < points.length; i++) if (samePt(points[i], target)) { endIdx = i; break; }
+    if (endIdx < 0) return none('invalid_shape');
+    const arc = semicircleArcPoints(start, target, params.direction);
+    if (arc.length < 3 || arc.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return none('invalid_shape');
+    const finalPts: Vec2[] = [...points.slice(0, insertAfter + 1), ...arc.slice(1), ...points.slice(endIdx + 1)];
+    const length = sliderGeometryLength('B', finalPts);
+    if (!Number.isFinite(length) || length <= 0) return none('invalid_shape');
+    const object: HitObject = {
+      ...o, id: genId(), curveType: 'B', x: finalPts[0].x, y: finalPts[0].y,
+      curvePoints: finalPts.slice(1), length,
+    };
+    return { object, error: null, handleIndex: null, insertedPoints: finalPts.length - points.length };
+  }
   const h = heading + params.rotate * Math.PI / 180;
   const loop = params.kind === 'arc' ? circleLoopPoints(start, h, R, params.direction)
     : polygonLoopPoints(start, heading, { ...params, radius: R }); // v700: R 可能是由两点距离反算的半径, 必须传给多边形构造

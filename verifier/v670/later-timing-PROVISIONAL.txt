@@ -1,0 +1,7 @@
+# v669 AUDIO-ONLY GLOBAL OPENING GRID; BPM and offset estimated from audio; evaluated through 21649 ms.
+# timeMs,beatLength,meter,sampleSet,sampleIndex,volume,uninherited,effects
+2098,337.078651685393,4,2,0,100,1,0
+
+# v670 PROVISIONAL / 待听辨确认，不是最终全曲timing。
+# 候选覆盖21649-27042 ms；实际第一拍从21763.003 ms开始。
+21763,308.539208539512,4,2,0,100,1,0

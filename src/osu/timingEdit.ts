@@ -3,6 +3,8 @@
 //   Section.CreatePoint (TimingSection.cs:79-89 / EffectSection.cs:87-96): 克隆该时间生效点属性。
 // .osu effects 位: bit0 = kiai, bit3 = omit first bar line (lazer TimingControlPoint.OmitFirstBarLine)
 import type { TimingPoint } from './parser';
+import { stableMs } from './stableTime'; // v718: stable 整数毫秒显示
+export { stableMs } from './stableTime'; // v718: 供 TimingPanel / TimingPointDialog 复用
 
 export const EFFECT_KIAI = 1;
 export const EFFECT_OMIT_BARLINE = 8;
@@ -37,7 +39,8 @@ export function setEffectBit(effects: number, bit: number, on: boolean): number 
 
 /** v70: ms -> "h:mm:ss.mmm" 时分秒显示 (timing 面板时间输入框旁; 负值钳 0) */
 export function formatMsTime(ms: number): string {
-  const t = Math.max(0, Math.round(ms));
+  // v718: stable Timing 面板偏移按毫秒向下取整 (原 Math.round 会把 4816.67 显示成 4817)
+  const t = Math.max(0, stableMs(ms));
   const h = Math.floor(t / 3600000);
   const m = Math.floor(t / 60000) % 60;
   const s = Math.floor(t / 1000) % 60;

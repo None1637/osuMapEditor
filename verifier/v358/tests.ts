@@ -27,11 +27,14 @@ assert(findConflict('F9', 'copy') === 'delete', '数组键参与冲突检测');
 setHotkeyOverride('delete', null);
 assert(effectiveBindings('delete').join() === 'Delete,Backspace', '清除覆盖恢复默认');
 
-// timeline-zoom-wheel 动作: 默认 Alt+Wheel + Ctrl+Wheel, 两键都命中
+// v718: timeline-zoom-wheel 只保留 Alt+Wheel; Ctrl+Wheel 改为 beat-snap-wheel 调整节拍吸附细分
 const tl = HOTKEY_ACTIONS.find(a => a.id === 'timeline-zoom-wheel');
-assert(!!tl && tl.defaults.join() === 'Alt+Wheel,Ctrl+Wheel', 'timeline-zoom-wheel 默认双键 (stable Alt+滚轮 + 旧 Ctrl+滚轮)');
+assert(!!tl && tl.defaults.join() === 'Alt+Wheel', 'timeline-zoom-wheel 默认 Alt+滚轮 (v718 移除 Ctrl+滚轮缩放)');
 assert(matchesHotkeyWheel({ ctrlKey: false, metaKey: false, altKey: true, shiftKey: false }, 'timeline-zoom-wheel'), 'Alt+Wheel 命中时间轴缩放');
-assert(matchesHotkeyWheel({ ctrlKey: true, metaKey: false, altKey: false, shiftKey: false }, 'timeline-zoom-wheel'), 'Ctrl+Wheel 命中时间轴缩放');
+assert(!matchesHotkeyWheel({ ctrlKey: true, metaKey: false, altKey: false, shiftKey: false }, 'timeline-zoom-wheel'), 'Ctrl+Wheel 不再命中时间轴缩放');
+const bs = HOTKEY_ACTIONS.find(a => a.id === 'beat-snap-wheel');
+assert(!!bs && bs.defaults.join() === 'Ctrl+Wheel', 'beat-snap-wheel 默认 Ctrl+Wheel (stable 语义)');
+assert(matchesHotkeyWheel({ ctrlKey: true, metaKey: false, altKey: false, shiftKey: false }, 'beat-snap-wheel'), 'Ctrl+Wheel 命中节拍吸附细分');
 // 语境互斥豁免: Alt+Wheel 三动作互不算冲突
 assert(findConflict('Alt+Wheel', 'timeline-zoom-wheel') === null, '时间轴缩放绑 Alt+Wheel 不与游玩区两动作冲突');
 assert(findConflict('Alt+Wheel', 'distance-lock-wheel') === null, '锁定间距绑 Alt+Wheel 不与时间轴缩放冲突');

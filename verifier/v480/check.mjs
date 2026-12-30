@@ -38,7 +38,7 @@ section('源码: SV 补偿弹窗 (v480)');
   assert(/红线时刻补插 SV=f 的绿线/.test(sv), '红线后无覆盖区间补绿线 (注释语义)');
   const setup = read('src/components/SetupPage.tsx');
   assert(/data-dialog="sv-comp"/.test(setup) && /data-sv-comp="apply"/.test(setup) && /data-sv-comp="skip"/.test(setup), '弹窗 + 双按钮探针钩子');
-  assert(/planSvCompensation\(bm\.timingPoints, base \/ cur\)/.test(setup), '防抖弹窗 f = 基线/当前');
+  assert(/planSvCompensation\(\s*bm\.timingPoints, base \/ cur,/.test(setup), '防抖弹窗 f = 基线/当前 + v705 最早滑条头覆盖');
   assert(/applySvCompensation\(bm\.timingPoints/.test(setup), '应用走 applySvCompensation');
   const dict = read('src/i18n/dicts/zh-CN/setup.ts');
   for (const k of ['sv_comp_title', 'sv_comp_body', 'sv_comp_insert', 'sv_comp_clamp_warn', 'sv_comp_apply', 'sv_comp_skip'])
@@ -171,7 +171,11 @@ section('CDP: 全链路');
       const inp = document.querySelector('[data-setup="slider-multiplier"]');
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
       const cur = store.beatmap.difficulty.sliderMultiplier;
-      setter.call(inp, String(cur / 10)); // f=10 → 绿线 3×10=30 > 10 越界
+      // v705: 倍率下限 0.4 后无法十等分; 先放一条 SV=6 的绿线, 再把倍率降到 0.4 (cur=0.9 → f=2.25, 6×2.25=13.5) 触发越界提醒
+      const g = store.beatmap.timingPoints.find(p => !p.uninherited && p.uninherited === false);
+      if (g) g.beatLength = -100 / 6;
+      store.emit();
+      setter.call(inp, '0.4'); // f=0.9/0.4=2.25 → 绿线 6×2.25=13.5 > 10 越界
       inp.dispatchEvent(new Event('input', { bubbles: true }));
       await sleep(900);
       const dlg = document.querySelector('[data-dialog="sv-comp"]');

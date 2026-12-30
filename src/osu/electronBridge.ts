@@ -57,6 +57,10 @@ export interface ElectronAPI {
   backupBeatmap(payload: { artist: string; title: string; origFile: string; content: string }): Promise<{ ok: boolean; action?: string; folder?: string; file?: string; error?: string }>;
   /** v185: 打开当前谱面的备份文件夹 */
   openBackupFolder(info: { artist: string; title: string }): Promise<{ ok: boolean; error?: string }>;
+  /** v707: 当前难度备份列表 (新→旧) */
+  listBackups(info: { artist: string; title: string; origFile: string }): Promise<{ ok: boolean; files: { name: string; size: number; mtimeMs: number }[]; error?: string }>;
+  /** v707: 读取指定备份 .osu 全文 (仅预览, 不写当前文件) */
+  readBackup(info: { artist: string; title: string; origFile: string; file: string }): Promise<{ ok: boolean; content?: string; error?: string }>;
   /** v209: 上报编辑菜单置灰状态 (有谱面/有选中/剪贴板有内容; 值变化才发) */
   menuEditState(state: ElectronEditMenuState): void;
   /** v263: 窗口条隐藏开关 (写 settings.json, 重启后生效) */
@@ -170,7 +174,11 @@ export type ElectronMenuCommand =
   | { type: 'timing-hitsound-bookmarks' } // v585
   | { type: 'bookmark-add' } // v597: lazer BookmarkController — Timing/Bookmarks 菜单
   | { type: 'bookmark-remove' }
+  | { type: 'bookmark-clear' } // v712: 删除所有书签
   | { type: 'timing-resnap-all' }
+  | { type: 'timing-align-all' } // v711
+  | { type: 'timing-align-ends' } // v715: 只对齐物件尾 (滑条尾 / 转盘尾)
+  | { type: 'open-aimod' } // v716: 打开 AiMod 问题检查窗口
   | { type: 'timing-open-settings' }
   | { type: 'timing-shift-all' }
   | { type: 'timing-recalc-sliders' }
@@ -205,6 +213,7 @@ export type ElectronMenuCommand =
   | { type: 'compose-polygon' }
   | { type: 'compose-stream' }
   | { type: 'compose-merge' }
+  | { type: 'compose-merge-order' } // v719: 自定义锚点顺序合并窗口
   | { type: 'compose-sym-slider' } // v236: 对称滑条 (恰好选中 1 个滑条时可用)
   | { type: 'compose-convert-b4' } // v387: B4 全图转贝塞尔 (stable 兼容)
   | { type: 'compose-convert-bezier-b4' } // v464: 贝塞尔全图转 B4 (反向)
@@ -222,6 +231,8 @@ export interface ElectronEditMenuState {
   hasSlider: boolean;
   /** 选中物件 >= 2 (「合并滑条」可用) */
   selMulti: boolean;
+  /** v719: 选中 >= 2 个物件且全部是滑条 (「按自定义锚点顺序合并滑条」可用) */
+  selMultiSliders: boolean;
   /** v236: 恰好选中 1 个滑条 (「对称滑条」可用) */
   selSingleSlider: boolean;
 }

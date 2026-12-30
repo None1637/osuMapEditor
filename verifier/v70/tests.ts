@@ -17,7 +17,9 @@ section('formatMsTime: h:mm:ss.mmm');
   assert(formatMsTime(61500) === '0:01:01.500', '分秒毫秒');
   assert(formatMsTime(3661234) === '1:01:01.234', '小时');
   assert(formatMsTime(-5) === '0:00:00.000', '负值钳 0');
-  assert(formatMsTime(1000.6) === '0:00:01.001', '四舍五入到 ms');
+  // v718: 对齐 stable 旧格式毫秒显示 — 向下取整, 4816.692 显示 4816 而不是 4817
+  assert(formatMsTime(1000.6) === '0:00:01.000', '向下取整到 ms (stable 口径)');
+  assert(formatMsTime(4816.6923) === '0:00:04.816', '4816.6923 显示 0:00:04.816');
 }
 
 section('activeGreenAt: 当前时间生效绿线 (红线复位)');

@@ -1,0 +1,1819 @@
+{
+  "version": "v669-opening-global-grid-v1",
+  "summary": {
+    "seedOnsetMs": 2096.9341997306083,
+    "selectedBpm": 178.0,
+    "initialOffsetMs": 2097.907702123173,
+    "globalOffsetMs": 2098.2477021231653,
+    "globalOffsetRoundedMs": 2098,
+    "continuousCandidateBpm": 177.96015111125692,
+    "integerApplied": true,
+    "integerCandidateBpm": 178,
+    "beatCount": 59,
+    "support": {
+      "beats": 59,
+      "fullWithin6": 57,
+      "fullWithin3": 44,
+      "atLeast2BandsWithin6": 58,
+      "atLeast3BandsWithin6": 58,
+      "oldGridFailureBeats": 1,
+      "fullMedianAbsMs": 1.313502392556984,
+      "fullP90AbsMs": 4.592830241395495
+    },
+    "offsetIsAudioEstimated": true,
+    "humanReferenceOnly": "21649仅作评测截点；BPM与offset均由音频估计，2098未被固定"
+  },
+  "initialStrongFit": {
+    "periodMs": 337.07865168539325,
+    "offsetMs": 2097.907702123173,
+    "count": 10,
+    "weightedCount": 4.392874747514725,
+    "beatSpan": 14,
+    "medianAbsMs": 0.5535144049986229,
+    "matched": [
+      {
+        "timeMs": 2096.9341997306083,
+        "strength": 0.6800321340560913,
+        "beat": 0,
+        "residualMs": -0.9735023925645692
+      },
+      {
+        "timeMs": 2771.7747124306343,
+        "strength": 0.497239351272583,
+        "beat": 2,
+        "residualMs": -0.2902930633249525
+      },
+      {
+        "timeMs": 3446.4816503859824,
+        "strength": 0.3101179003715515,
+        "beat": 4,
+        "residualMs": 0.2593415212363652
+      },
+      {
+        "timeMs": 4456.851971212922,
+        "strength": 0.2590930759906769,
+        "beat": 7,
+        "residualMs": -0.6062927080038207
+      },
+      {
+        "timeMs": 4796.215879797796,
+        "strength": 0.3751019537448883,
+        "beat": 8,
+        "residualMs": 1.678964191477462
+      },
+      {
+        "timeMs": 5467.465699996149,
+        "strength": 0.5961738228797913,
+        "beat": 10,
+        "residualMs": -1.2285189809563235
+      },
+      {
+        "timeMs": 5806.273606764492,
+        "strength": 0.5522305965423584,
+        "beat": 11,
+        "residualMs": 0.5007361019934251
+      },
+      {
+        "timeMs": 6142.592180826656,
+        "strength": 0.4579470753669739,
+        "beat": 12,
+        "residualMs": -0.2593415212359105
+      },
+      {
+        "timeMs": 6481.244538242376,
+        "strength": 0.2855123281478882,
+        "beat": 13,
+        "residualMs": 1.3143642090908543
+      },
+      {
+        "timeMs": 6817.344040902534,
+        "strength": 0.379426509141922,
+        "beat": 14,
+        "residualMs": 0.33521518385623494
+      }
+    ]
+  },
+  "globalFit": {
+    "offsetMs": 2098.2477021231653,
+    "score": 27.42159028147049,
+    "fullConcentration": 10.11774303999148,
+    "maxBandConcentration": 12.507694482958017,
+    "consensusScore": 221.0
+  },
+  "topPhaseCandidates": [
+    {
+      "offsetMs": 2098.2477021231653,
+      "score": 27.42159028147049,
+      "fullConcentration": 10.11774303999148,
+      "maxBandConcentration": 12.507694482958017,
+      "consensusScore": 221.0,
+      "beats": []
+    },
+    {
+      "offsetMs": 2098.2677021231652,
+      "score": 27.415604406522238,
+      "fullConcentration": 10.112463983297173,
+      "maxBandConcentration": 12.50628084645013,
+      "consensusScore": 221.0,
+      "beats": []
+    },
+    {
+      "offsetMs": 2098.287702123165,
+      "score": 27.409148815898384,
+      "fullConcentration": 10.106843657072607,
+      "maxBandConcentration": 12.50461031765155,
+      "consensusScore": 221.0,
+      "beats": []
+    },
+    {
+      "offsetMs": 2098.0277021231655,
+      "score": 27.404472381220703,
+      "fullConcentration": 10.153140118380703,
+      "maxBandConcentration": 12.502664525679998,
+      "consensusScore": 220.0,
+      "beats": []
+    },
+    {
+      "offsetMs": 2098.0477021231654,
+      "score": 27.40422276004756,
+      "fullConcentration": 10.151647225366746,
+      "maxBandConcentration": 12.505151069361629,
+      "consensusScore": 220.0,
+      "beats": []
+    },
+    {
+      "offsetMs": 2098.0677021231654,
+      "score": 27.4034211315146,
+      "fullConcentration": 10.149808407496442,
+      "maxBandConcentration": 12.507225448036321,
+      "consensusScore": 220.0,
+      "beats": []
+    },
+    {
+      "offsetMs": 2098.0877021231654,
+      "score": 27.4020676716362,
+      "fullConcentration": 10.147623893483129,
+      "maxBandConcentration": 12.50888755630614,
+      "consensusScore": 220.0,
+      "beats": []
+    },
+    {
+      "offsetMs": 2097.9477021231655,
+      "score": 27.40168026486656,
+      "fullConcentration": 10.155649237864075,
+      "maxBandConcentration": 12.492062054004968,
+      "consensusScore": 220.0,
+      "beats": []
+    },
+    {
+      "offsetMs": 2098.1077021231654,
+      "score": 27.400162616369553,
+      "fullConcentration": 10.145093951131216,
+      "maxBandConcentration": 12.510137330476674,
+      "consensusScore": 220.0,
+      "beats": []
+    },
+    {
+      "offsetMs": 2097.9277021231655,
+      "score": 27.399713734353554,
+      "fullConcentration": 10.155410446501053,
+      "maxBandConcentration": 12.488606575704999,
+      "consensusScore": 220.0,
+      "beats": []
+    }
+  ],
+  "beats": [
+    {
+      "beat": 0,
+      "gridMs": 2098.2477021231653,
+      "hits": {
+        "full": {
+          "timeMs": 2096.9341997306083,
+          "strength": 0.6800321340560913,
+          "residualMs": -1.313502392556984
+        },
+        "low": {
+          "timeMs": 2097.112112824241,
+          "strength": 0.16649536788463593,
+          "residualMs": -1.1355892989240601
+        },
+        "mid": {
+          "timeMs": 2096.8486922358506,
+          "strength": 0.8109633326530457,
+          "residualMs": -1.3990098873146053
+        },
+        "high": {
+          "timeMs": 2097.1546298138924,
+          "strength": 0.3357143700122833,
+          "residualMs": -1.093072309272884
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 1,
+      "gridMs": 2435.3263538085585,
+      "hits": {
+        "full": {
+          "timeMs": 2431.6287588147097,
+          "strength": 0.1113104373216629,
+          "residualMs": -3.6975949938487247
+        },
+        "low": {
+          "timeMs": 2436.6008948841013,
+          "strength": 0.24178247153759003,
+          "residualMs": 1.2745410755428566
+        },
+        "mid": {
+          "timeMs": 2433.1872517402253,
+          "strength": 0.08064863830804825,
+          "residualMs": -2.139102068333159
+        },
+        "high": {
+          "timeMs": 2432.7041325678024,
+          "strength": 0.022085480391979218,
+          "residualMs": -2.622221240756062
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 2,
+      "gridMs": 2772.4050054939516,
+      "hits": {
+        "full": {
+          "timeMs": 2771.7747124306343,
+          "strength": 0.497239351272583,
+          "residualMs": -0.6302930633173673
+        },
+        "low": {
+          "timeMs": 2775.3098250545677,
+          "strength": 0.1911281943321228,
+          "residualMs": 2.9048195606160334
+        },
+        "mid": {
+          "timeMs": 2771.89032860358,
+          "strength": 0.35817965865135193,
+          "residualMs": -0.5146768903714474
+        },
+        "high": {
+          "timeMs": 2771.6359360839733,
+          "strength": 0.406795471906662,
+          "residualMs": -0.7690694099783286
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 3,
+      "gridMs": 3109.483657179345,
+      "hits": {
+        "full": {
+          "timeMs": 3107.5335205129604,
+          "strength": 0.10986297577619553,
+          "residualMs": -1.9501366663844237
+        },
+        "low": {
+          "timeMs": 3107.364907220868,
+          "strength": 0.24446804821491241,
+          "residualMs": -2.1187499584766556
+        },
+        "mid": {
+          "timeMs": 3106.8462736218135,
+          "strength": 0.13660067319869995,
+          "residualMs": -2.6373835575313933
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 4,
+      "gridMs": 3446.562308864738,
+      "hits": {
+        "full": {
+          "timeMs": 3446.4816503859824,
+          "strength": 0.3101179003715515,
+          "residualMs": -0.08065847875559484
+        },
+        "low": {
+          "timeMs": 3450.775341380055,
+          "strength": 0.23439040780067444,
+          "residualMs": 4.213032515317082
+        },
+        "mid": {
+          "timeMs": 3447.2543265758095,
+          "strength": 0.2314767688512802,
+          "residualMs": 0.6920177110714576
+        },
+        "high": {
+          "timeMs": 3446.3449053375107,
+          "strength": 0.3111467957496643,
+          "residualMs": -0.21740352722736134
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 5,
+      "gridMs": 3783.6409605501312,
+      "hits": {
+        "full": {
+          "timeMs": 3785.0474476749987,
+          "strength": 0.08620402216911316,
+          "residualMs": 1.4064871248674535
+        },
+        "low": {
+          "timeMs": 3780.533683462633,
+          "strength": 0.22798815369606018,
+          "residualMs": -3.10727708749846
+        },
+        "mid": {
+          "timeMs": 3785.093199085944,
+          "strength": 0.048550624400377274,
+          "residualMs": 1.4522385358127394
+        },
+        "high": {
+          "timeMs": 3782.598622396411,
+          "strength": 0.027894379571080208,
+          "residualMs": -1.0423381537202658
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 6,
+      "gridMs": 4120.719612235525,
+      "hits": {
+        "full": {
+          "timeMs": 4122.0697937994155,
+          "strength": 0.09458670020103455,
+          "residualMs": 1.3501815638901462
+        },
+        "low": {
+          "timeMs": 4127.991942115168,
+          "strength": 0.19858527183532715,
+          "residualMs": 7.272329879642712
+        },
+        "mid": {
+          "timeMs": 4118.81377654282,
+          "strength": 0.08835281431674957,
+          "residualMs": -1.9058356927052955
+        },
+        "high": {
+          "timeMs": 4122.048390755467,
+          "strength": 0.028921904042363167,
+          "residualMs": 1.3287785199418067
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 7,
+      "gridMs": 4457.7982639209185,
+      "hits": {
+        "full": {
+          "timeMs": 4456.851971212922,
+          "strength": 0.2590930759906769,
+          "residualMs": -0.9462927079966903
+        },
+        "low": {
+          "timeMs": 4456.279330388926,
+          "strength": 0.1861567497253418,
+          "residualMs": -1.5189335319928432
+        },
+        "mid": {
+          "timeMs": 4456.925419222103,
+          "strength": 0.12499938905239105,
+          "residualMs": -0.8728446988152427
+        },
+        "high": {
+          "timeMs": 4457.347581925423,
+          "strength": 0.22421421110630035,
+          "residualMs": -0.45068199549587007
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 8,
+      "gridMs": 4794.876915606312,
+      "hits": {
+        "full": {
+          "timeMs": 4796.215879797796,
+          "strength": 0.3751019537448883,
+          "residualMs": 1.3389641914845924
+        },
+        "low": {
+          "timeMs": 4798.22410100969,
+          "strength": 0.16553504765033722,
+          "residualMs": 3.3471854033778072
+        },
+        "mid": {
+          "timeMs": 4796.150427084322,
+          "strength": 0.19247248768806458,
+          "residualMs": 1.273511478009823
+        },
+        "high": {
+          "timeMs": 4796.026217581032,
+          "strength": 0.22617648541927338,
+          "residualMs": 1.1493019747204016
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 9,
+      "gridMs": 5131.955567291705,
+      "hits": {
+        "full": {
+          "timeMs": 5131.1452739080205,
+          "strength": 0.081900954246521,
+          "residualMs": -0.8102933836844386
+        },
+        "low": {
+          "timeMs": 5131.235115436547,
+          "strength": 0.26876431703567505,
+          "residualMs": -0.7204518551579895
+        },
+        "mid": {
+          "timeMs": 5130.980429596211,
+          "strength": 0.17623256146907806,
+          "residualMs": -0.9751376954936859
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 10,
+      "gridMs": 5469.034218977098,
+      "hits": {
+        "full": {
+          "timeMs": 5467.465699996149,
+          "strength": 0.5961738228797913,
+          "residualMs": -1.568518980949193
+        },
+        "low": {
+          "timeMs": 5475.66827128604,
+          "strength": 0.15192250907421112,
+          "residualMs": 6.634052308942046
+        },
+        "mid": {
+          "timeMs": 5467.419105382949,
+          "strength": 0.5534951686859131,
+          "residualMs": -1.6151135941490793
+        },
+        "high": {
+          "timeMs": 5467.510275389499,
+          "strength": 0.3940744996070862,
+          "residualMs": -1.5239435875992058
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 11,
+      "gridMs": 5806.112870662491,
+      "hits": {
+        "full": {
+          "timeMs": 5806.273606764492,
+          "strength": 0.5522305965423584,
+          "residualMs": 0.16073610200055555
+        },
+        "low": {
+          "timeMs": 5808.409895731274,
+          "strength": 0.1072813868522644,
+          "residualMs": 2.297025068783114
+        },
+        "mid": {
+          "timeMs": 5806.246299635012,
+          "strength": 0.3601420819759369,
+          "residualMs": 0.1334289725209601
+        },
+        "high": {
+          "timeMs": 5806.246019883068,
+          "strength": 0.4452677369117737,
+          "residualMs": 0.1331492205763425
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 12,
+      "gridMs": 6143.1915223478845,
+      "hits": {
+        "full": {
+          "timeMs": 6142.592180826656,
+          "strength": 0.4579470753669739,
+          "residualMs": -0.59934152122878
+        },
+        "low": {
+          "timeMs": 6144.1307172657935,
+          "strength": 0.2059420645236969,
+          "residualMs": 0.9391949179089352
+        },
+        "mid": {
+          "timeMs": 6142.364257045101,
+          "strength": 0.27971339225769043,
+          "residualMs": -0.8272653027834167
+        },
+        "high": {
+          "timeMs": 6142.402715834905,
+          "strength": 0.3383059799671173,
+          "residualMs": -0.7888065129791357
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 13,
+      "gridMs": 6480.270174033278,
+      "hits": {
+        "full": {
+          "timeMs": 6481.244538242376,
+          "strength": 0.2855123281478882,
+          "residualMs": 0.9743642090979847
+        },
+        "low": {
+          "timeMs": 6483.391203809296,
+          "strength": 0.2526673376560211,
+          "residualMs": 3.1210297760180765
+        },
+        "mid": {
+          "timeMs": 6481.049550033625,
+          "strength": 0.183936208486557,
+          "residualMs": 0.7793760003469288
+        },
+        "high": {
+          "timeMs": 6481.21906167381,
+          "strength": 0.22464364767074585,
+          "residualMs": 0.9488876405321207
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 14,
+      "gridMs": 6817.348825718671,
+      "hits": {
+        "full": {
+          "timeMs": 6817.344040902534,
+          "strength": 0.379426509141922,
+          "residualMs": -0.004784816136634618
+        },
+        "low": {
+          "timeMs": 6814.140559362908,
+          "strength": 0.3244425654411316,
+          "residualMs": -3.208266355763044
+        },
+        "mid": {
+          "timeMs": 6817.2421775651965,
+          "strength": 0.19962945580482483,
+          "residualMs": -0.10664815347445256
+        },
+        "high": {
+          "timeMs": 6817.364175076461,
+          "strength": 0.30373647809028625,
+          "residualMs": 0.015349357790000795
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 15,
+      "gridMs": 7154.427477404064,
+      "hits": {
+        "full": {
+          "timeMs": 7149.644610490702,
+          "strength": 0.08204389363527298,
+          "residualMs": -4.782866913362341
+        },
+        "low": {
+          "timeMs": 7160.413775244272,
+          "strength": 0.11465954035520554,
+          "residualMs": 5.986297840207953
+        },
+        "mid": {
+          "timeMs": 7149.631834954268,
+          "strength": 0.11280322074890137,
+          "residualMs": -4.795642449796105
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 16,
+      "gridMs": 7491.506129089457,
+      "hits": {
+        "full": {
+          "timeMs": 7491.113627858316,
+          "strength": 0.09606345742940903,
+          "residualMs": -0.3925012311410683
+        },
+        "low": {
+          "timeMs": 7491.1047068963335,
+          "strength": 0.41654038429260254,
+          "residualMs": -0.4014221931238353
+        },
+        "mid": {
+          "timeMs": 7485.876950135899,
+          "strength": 0.10972382873296738,
+          "residualMs": -5.629178953558039
+        },
+        "high": {
+          "timeMs": 7493.179165514692,
+          "strength": 0.03163158521056175,
+          "residualMs": 1.6730364252343861
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 17,
+      "gridMs": 7828.5847807748505,
+      "hits": {
+        "full": {
+          "timeMs": 7827.839041028571,
+          "strength": 0.13994459807872772,
+          "residualMs": -0.7457397462794688
+        },
+        "low": {
+          "timeMs": 7833.777179024269,
+          "strength": 0.40258222818374634,
+          "residualMs": 5.192398249418147
+        },
+        "mid": {
+          "timeMs": 7826.164674013306,
+          "strength": 0.1397775262594223,
+          "residualMs": -2.4201067615449574
+        },
+        "high": {
+          "timeMs": 7827.931453295452,
+          "strength": 0.05301205441355705,
+          "residualMs": -0.6533274793982855
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 18,
+      "gridMs": 8165.663432460244,
+      "hits": {
+        "full": {
+          "timeMs": 8170.816740919283,
+          "strength": 0.11694121360778809,
+          "residualMs": 5.153308459039181
+        },
+        "low": {
+          "timeMs": 8164.332927540348,
+          "strength": 0.2741016447544098,
+          "residualMs": -1.330504919896157
+        },
+        "mid": {
+          "timeMs": 8170.846624055691,
+          "strength": 0.13959167897701263,
+          "residualMs": 5.18319159544717
+        },
+        "high": {
+          "timeMs": 8166.329739378425,
+          "strength": 0.04449940100312233,
+          "residualMs": 0.6663069181813626
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 19,
+      "gridMs": 8502.742084145637,
+      "hits": {
+        "full": {
+          "timeMs": 8507.526349449947,
+          "strength": 0.10668862611055374,
+          "residualMs": 4.7842653043098835
+        },
+        "low": {
+          "timeMs": 8500.572578369452,
+          "strength": 0.264468789100647,
+          "residualMs": -2.169505776184451
+        },
+        "mid": {
+          "timeMs": 8501.990969530645,
+          "strength": 0.11143489927053452,
+          "residualMs": -0.7511146149918204
+        },
+        "high": {
+          "timeMs": 8499.634184187167,
+          "strength": 0.04759707301855087,
+          "residualMs": -3.107899958469716
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 20,
+      "gridMs": 8839.82073583103,
+      "hits": {
+        "full": {
+          "timeMs": 8837.28994242135,
+          "strength": 0.10864879190921783,
+          "residualMs": -2.5307934096799727
+        },
+        "low": {
+          "timeMs": 8837.3008977504,
+          "strength": 0.22104784846305847,
+          "residualMs": -2.5198380806305067
+        },
+        "mid": {
+          "timeMs": 8833.33565795284,
+          "strength": 0.11467649787664413,
+          "residualMs": -6.485077878189259
+        },
+        "high": {
+          "timeMs": 8837.033371089594,
+          "strength": 0.06876673549413681,
+          "residualMs": -2.7873647414362495
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 21,
+      "gridMs": 9176.899387516423,
+      "hits": {
+        "full": {
+          "timeMs": 9171.115239340039,
+          "strength": 0.159439817070961,
+          "residualMs": -5.784148176384406
+        },
+        "low": {
+          "timeMs": 9176.78609242543,
+          "strength": 0.2133588045835495,
+          "residualMs": -0.11329509099414281
+        },
+        "mid": {
+          "timeMs": 9173.522111649185,
+          "strength": 0.1418488621711731,
+          "residualMs": -3.3772758672384953
+        },
+        "high": {
+          "timeMs": 9171.115929642627,
+          "strength": 0.12633320689201355,
+          "residualMs": -5.7834578737965785
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 22,
+      "gridMs": 9513.978039201817,
+      "hits": {
+        "full": {
+          "timeMs": 9515.02276904429,
+          "strength": 0.16086038947105408,
+          "residualMs": 1.0447298424733162
+        },
+        "low": {
+          "timeMs": 9509.372797083588,
+          "strength": 0.06096789240837097,
+          "residualMs": -4.605242118228489
+        },
+        "mid": {
+          "timeMs": 9515.071023607163,
+          "strength": 0.19165518879890442,
+          "residualMs": 1.0929844053462148
+        },
+        "high": {
+          "timeMs": 9514.671771037307,
+          "strength": 0.11054815351963043,
+          "residualMs": 0.6937318354903255
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 23,
+      "gridMs": 9851.05669088721,
+      "hits": {
+        "full": {
+          "timeMs": 9846.096110461833,
+          "strength": 0.19088374078273773,
+          "residualMs": -4.960580425376975
+        },
+        "low": {
+          "timeMs": 9852.231865425443,
+          "strength": 0.33224785327911377,
+          "residualMs": 1.1751745382334775
+        },
+        "mid": {
+          "timeMs": 9856.608704240414,
+          "strength": 0.09205906838178635,
+          "residualMs": 5.552013353204529
+        },
+        "high": {
+          "timeMs": 9846.593537173507,
+          "strength": 0.14412431418895721,
+          "residualMs": -4.463153713702923
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 24,
+      "gridMs": 10188.135342572605,
+      "hits": {
+        "full": {
+          "timeMs": 10189.152901921034,
+          "strength": 0.16858671605587006,
+          "residualMs": 1.0175593484291312
+        },
+        "low": {
+          "timeMs": 10185.058339126292,
+          "strength": 0.18253318965435028,
+          "residualMs": -3.0770034463130287
+        },
+        "mid": {
+          "timeMs": 10193.550592955766,
+          "strength": 0.14141222834587097,
+          "residualMs": 5.4152503831610375
+        },
+        "high": {
+          "timeMs": 10189.21255437608,
+          "strength": 0.1732700616121292,
+          "residualMs": 1.077211803474711
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 25,
+      "gridMs": 10525.213994257996,
+      "hits": {
+        "full": {
+          "timeMs": 10520.717387073351,
+          "strength": 0.18049076199531555,
+          "residualMs": -4.496607184644745
+        },
+        "low": {
+          "timeMs": 10523.236353851202,
+          "strength": 0.21031703054904938,
+          "residualMs": -1.9776404067943076
+        },
+        "mid": {
+          "timeMs": 10528.85753049947,
+          "strength": 0.05787472799420357,
+          "residualMs": 3.6435362414740666
+        },
+        "high": {
+          "timeMs": 10520.703510162723,
+          "strength": 0.0961393415927887,
+          "residualMs": -4.5104840952735685
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 26,
+      "gridMs": 10862.292645943391,
+      "hits": {
+        "full": {
+          "timeMs": 10861.92071119729,
+          "strength": 0.05474887043237686,
+          "residualMs": -0.37193474610103294
+        },
+        "low": {
+          "timeMs": 10863.221020130894,
+          "strength": 0.1654529571533203,
+          "residualMs": 0.9283741875024134
+        },
+        "mid": {
+          "timeMs": 10864.433536907416,
+          "strength": 0.049749355763196945,
+          "residualMs": 2.1408909640249476
+        },
+        "high": {
+          "timeMs": 10859.912808841093,
+          "strength": 0.049932803958654404,
+          "residualMs": -2.379837102298552
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 27,
+      "gridMs": 11199.371297628782,
+      "hits": {
+        "full": {
+          "timeMs": 11202.165373327198,
+          "strength": 0.05488085746765137,
+          "residualMs": 2.7940756984153268
+        },
+        "low": {
+          "timeMs": 11199.47726420237,
+          "strength": 0.0850149467587471,
+          "residualMs": 0.10596657358837547
+        },
+        "mid": {
+          "timeMs": 11195.434935245974,
+          "strength": 0.12349554151296616,
+          "residualMs": -3.936362382808511
+        },
+        "high": {
+          "timeMs": 11203.945714250787,
+          "strength": 0.028733020648360252,
+          "residualMs": 4.574416622004719
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 28,
+      "gridMs": 11536.449949314178,
+      "hits": {
+        "full": {
+          "timeMs": 11536.217895373526,
+          "strength": 0.10845781117677689,
+          "residualMs": -0.23205394065189466
+        },
+        "low": {
+          "timeMs": 11541.181994140583,
+          "strength": 0.15111953020095825,
+          "residualMs": 4.732044826405399
+        },
+        "mid": {
+          "timeMs": 11538.660815779038,
+          "strength": 0.07062864303588867,
+          "residualMs": 2.2108664648603735
+        },
+        "high": {
+          "timeMs": 11536.322984971874,
+          "strength": 0.10886530578136444,
+          "residualMs": -0.12696434230383602
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 29,
+      "gridMs": 11873.528600999569,
+      "hits": {
+        "full": {
+          "timeMs": 11875.881216020904,
+          "strength": 0.057509101927280426,
+          "residualMs": 2.3526150213347137
+        },
+        "low": {
+          "timeMs": 11874.925787288399,
+          "strength": 0.029737409204244614,
+          "residualMs": 1.3971862888301985
+        },
+        "mid": {
+          "timeMs": 11872.16823746015,
+          "strength": 0.029740173369646072,
+          "residualMs": -1.360363539419268
+        },
+        "high": {
+          "timeMs": 11879.157527269846,
+          "strength": 0.048127833753824234,
+          "residualMs": 5.628926270277589
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 30,
+      "gridMs": 12210.607252684964,
+      "hits": {
+        "full": {
+          "timeMs": 12207.356129928265,
+          "strength": 0.03953041881322861,
+          "residualMs": -3.25112275669926
+        },
+        "low": {
+          "timeMs": 12211.10901608477,
+          "strength": 0.07712071388959885,
+          "residualMs": 0.501763399806805
+        },
+        "mid": {
+          "timeMs": 12207.545013840469,
+          "strength": 0.03858856111764908,
+          "residualMs": -3.0622388444953685
+        },
+        "high": {
+          "timeMs": 12198.912528568242,
+          "strength": 0.04083718731999397,
+          "residualMs": -11.694724116721773
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 31,
+      "gridMs": 12547.685904370355,
+      "hits": {
+        "full": {
+          "timeMs": 12550.836734588682,
+          "strength": 0.13032831251621246,
+          "residualMs": 3.1508302183265187
+        },
+        "low": {
+          "timeMs": 12545.35397813994,
+          "strength": 0.07213405519723892,
+          "residualMs": -2.3319262304157746
+        },
+        "mid": {
+          "timeMs": 12550.580783439984,
+          "strength": 0.08550289273262024,
+          "residualMs": 2.894879069628587
+        },
+        "high": {
+          "timeMs": 12537.84155531231,
+          "strength": 0.03593350201845169,
+          "residualMs": -9.844349058044827
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 32,
+      "gridMs": 12884.76455605575,
+      "hits": {
+        "full": {
+          "timeMs": 12883.655992502756,
+          "strength": 0.49491745233535767,
+          "residualMs": -1.108563552994383
+        },
+        "low": {
+          "timeMs": 12879.859075074466,
+          "strength": 0.05989215150475502,
+          "residualMs": -4.9054809812841995
+        },
+        "mid": {
+          "timeMs": 12883.448120067073,
+          "strength": 0.44422033429145813,
+          "residualMs": -1.3164359886777675
+        },
+        "high": {
+          "timeMs": 12883.672376680051,
+          "strength": 0.3377358019351959,
+          "residualMs": -1.0921793756988336
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 33,
+      "gridMs": 13221.843207741142,
+      "hits": {
+        "full": {
+          "timeMs": 13222.882432612389,
+          "strength": 0.08075995743274689,
+          "residualMs": 1.0392248712469154
+        },
+        "low": {
+          "timeMs": 13222.836751961742,
+          "strength": 0.29578617215156555,
+          "residualMs": 0.9935442206005973
+        },
+        "mid": {
+          "timeMs": 13221.007174340179,
+          "strength": 0.07573553919792175,
+          "residualMs": -0.8360334009630606
+        },
+        "high": {
+          "timeMs": 13223.727443148244,
+          "strength": 0.049249425530433655,
+          "residualMs": 1.8842354071020964
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 34,
+      "gridMs": 13558.921859426537,
+      "hits": {
+        "full": {
+          "timeMs": 13558.552391886122,
+          "strength": 0.3167118728160858,
+          "residualMs": -0.3694675404149166
+        },
+        "low": {
+          "timeMs": 13560.591814127,
+          "strength": 0.3026683032512665,
+          "residualMs": 1.6699547004627675
+        },
+        "mid": {
+          "timeMs": 13558.408045508937,
+          "strength": 0.2277728021144867,
+          "residualMs": -0.5138139175996912
+        },
+        "high": {
+          "timeMs": 13558.57954541955,
+          "strength": 0.24745556712150574,
+          "residualMs": -0.3423140069862711
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 35,
+      "gridMs": 13896.000511111928,
+      "hits": {
+        "full": {
+          "timeMs": 13892.320844700429,
+          "strength": 0.09193554520606995,
+          "residualMs": -3.6796664114990563
+        },
+        "low": {
+          "timeMs": 13889.628002455407,
+          "strength": 0.18023601174354553,
+          "residualMs": -6.372508656520949
+        },
+        "mid": {
+          "timeMs": 13897.762628393182,
+          "strength": 0.09102676808834076,
+          "residualMs": 1.7621172812541772
+        },
+        "high": {
+          "timeMs": 13892.469037606626,
+          "strength": 0.025864377617836,
+          "residualMs": -3.5314735053016193
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 36,
+      "gridMs": 14233.079162797323,
+      "hits": {
+        "full": {
+          "timeMs": 14233.118340073543,
+          "strength": 0.3127712905406952,
+          "residualMs": 0.03917727621956146
+        },
+        "low": {
+          "timeMs": 14230.79058129591,
+          "strength": 0.2800619900226593,
+          "residualMs": -2.288581501412409
+        },
+        "mid": {
+          "timeMs": 14233.456898524933,
+          "strength": 0.11910681426525116,
+          "residualMs": 0.377735727610343
+        },
+        "high": {
+          "timeMs": 14233.093834098057,
+          "strength": 0.3085549473762512,
+          "residualMs": 0.014671300734335091
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 37,
+      "gridMs": 14570.157814482714,
+      "hits": {
+        "full": {
+          "timeMs": 14574.009462422082,
+          "strength": 0.08164246380329132,
+          "residualMs": 3.851647939367467
+        },
+        "low": {
+          "timeMs": 14566.864691099814,
+          "strength": 0.06101439520716667,
+          "residualMs": -3.293123382900376
+        },
+        "mid": {
+          "timeMs": 14573.318880159672,
+          "strength": 0.10170130431652069,
+          "residualMs": 3.1610656769571506
+        },
+        "high": {
+          "timeMs": 14569.246487643248,
+          "strength": 0.03965812921524048,
+          "residualMs": -0.9113268394667102
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 38,
+      "gridMs": 14907.23646616811,
+      "hits": {
+        "full": {
+          "timeMs": 14911.491686381585,
+          "strength": 0.12802188098430634,
+          "residualMs": 4.255220213475695
+        },
+        "low": {
+          "timeMs": 14911.48665394056,
+          "strength": 0.49423277378082275,
+          "residualMs": 4.250187772449863
+        },
+        "mid": {
+          "timeMs": 14908.26140388736,
+          "strength": 0.09011954069137573,
+          "residualMs": 1.0249377192503744
+        },
+        "high": {
+          "timeMs": 14910.736990497093,
+          "strength": 0.036820076406002045,
+          "residualMs": 3.5005243289833743
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 39,
+      "gridMs": 15244.3151178535,
+      "hits": {
+        "full": {
+          "timeMs": 15244.024708256173,
+          "strength": 0.2943767309188843,
+          "residualMs": -0.29040959732810734
+        },
+        "low": {
+          "timeMs": 15249.046501301824,
+          "strength": 0.14154420793056488,
+          "residualMs": 4.731383448322958
+        },
+        "mid": {
+          "timeMs": 15242.733452399858,
+          "strength": 0.1289433091878891,
+          "residualMs": -1.5816654536429269
+        },
+        "high": {
+          "timeMs": 15243.985418317796,
+          "strength": 0.28043022751808167,
+          "residualMs": -0.32969953570500365
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 40,
+      "gridMs": 15581.393769538896,
+      "hits": {
+        "full": {
+          "timeMs": 15582.863287148004,
+          "strength": 0.22278858721256256,
+          "residualMs": 1.469517609108152
+        },
+        "low": {
+          "timeMs": 15584.214919497259,
+          "strength": 0.181422621011734,
+          "residualMs": 2.821149958363094
+        },
+        "mid": {
+          "timeMs": 15581.451070715844,
+          "strength": 0.11023532599210739,
+          "residualMs": 0.057301176948385546
+        },
+        "high": {
+          "timeMs": 15582.730307562386,
+          "strength": 0.19913293421268463,
+          "residualMs": 1.336538023489993
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 41,
+      "gridMs": 15918.472421224287,
+      "hits": {
+        "full": {
+          "timeMs": 15919.758794754323,
+          "strength": 0.10780572891235352,
+          "residualMs": 1.286373530036144
+        },
+        "low": {
+          "timeMs": 15915.97068349281,
+          "strength": 0.16926266252994537,
+          "residualMs": -2.501737731477988
+        },
+        "mid": {
+          "timeMs": 15919.77573148243,
+          "strength": 0.1952987015247345,
+          "residualMs": 1.3033102581430285
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 42,
+      "gridMs": 16255.551072909682,
+      "hits": {
+        "full": {
+          "timeMs": 16254.333320586593,
+          "strength": 0.4157000482082367,
+          "residualMs": -1.2177523230893712
+        },
+        "low": {
+          "timeMs": 16254.475558035943,
+          "strength": 0.18464672565460205,
+          "residualMs": -1.075514873738939
+        },
+        "mid": {
+          "timeMs": 16254.224189251901,
+          "strength": 0.273991197347641,
+          "residualMs": -1.3268836577808543
+        },
+        "high": {
+          "timeMs": 16254.245475886626,
+          "strength": 0.31330278515815735,
+          "residualMs": -1.3055970230561798
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 43,
+      "gridMs": 16592.629724595074,
+      "hits": {
+        "full": {
+          "timeMs": 16592.97725826326,
+          "strength": 0.38186946511268616,
+          "residualMs": 0.3475336681876797
+        },
+        "low": {
+          "timeMs": 16594.414107834622,
+          "strength": 0.2644672393798828,
+          "residualMs": 1.7843832395483332
+        },
+        "mid": {
+          "timeMs": 16592.961437844726,
+          "strength": 0.2394418865442276,
+          "residualMs": 0.33171324965223903
+        },
+        "high": {
+          "timeMs": 16593.008731954345,
+          "strength": 0.30206725001335144,
+          "residualMs": 0.37900735927178175
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 44,
+      "gridMs": 16929.70837628047,
+      "hits": {
+        "full": {
+          "timeMs": 16929.291487867755,
+          "strength": 0.3132149875164032,
+          "residualMs": -0.4168884127138881
+        },
+        "low": {
+          "timeMs": 16926.709759872196,
+          "strength": 0.18710118532180786,
+          "residualMs": -2.9986164082729374
+        },
+        "mid": {
+          "timeMs": 16929.312867201952,
+          "strength": 0.20617426931858063,
+          "residualMs": -0.39550907851662487
+        },
+        "high": {
+          "timeMs": 16929.255844966567,
+          "strength": 0.25212302803993225,
+          "residualMs": -0.45253131390199997
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 45,
+      "gridMs": 17266.78702796586,
+      "hits": {
+        "full": {
+          "timeMs": 17268.118723401272,
+          "strength": 0.31425291299819946,
+          "residualMs": 1.3316954354122572
+        },
+        "low": {
+          "timeMs": 17268.711302480526,
+          "strength": 0.13796503841876984,
+          "residualMs": 1.9242745146657398
+        },
+        "mid": {
+          "timeMs": 17268.636677982897,
+          "strength": 0.14792217314243317,
+          "residualMs": 1.8496500170367653
+        },
+        "high": {
+          "timeMs": 17267.825988667613,
+          "strength": 0.26856914162635803,
+          "residualMs": 1.0389607017532398
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 46,
+      "gridMs": 17603.865679651255,
+      "hits": {
+        "full": {
+          "timeMs": 17604.129141575268,
+          "strength": 0.23968233168125153,
+          "residualMs": 0.26346192401251756
+        },
+        "low": {
+          "timeMs": 17604.12436263108,
+          "strength": 0.3785836398601532,
+          "residualMs": 0.25868297982378863
+        },
+        "mid": {
+          "timeMs": 17600.667089874434,
+          "strength": 0.1657578945159912,
+          "residualMs": -3.1985897768208815
+        },
+        "high": {
+          "timeMs": 17604.142264539216,
+          "strength": 0.1702801138162613,
+          "residualMs": 0.2765848879607802
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 47,
+      "gridMs": 17940.944331336646,
+      "hits": {
+        "full": {
+          "timeMs": 17941.35466511224,
+          "strength": 0.09228022396564484,
+          "residualMs": 0.41033377559506334
+        },
+        "low": {
+          "timeMs": 17941.35902368689,
+          "strength": 0.25285860896110535,
+          "residualMs": 0.41469235024487716
+        },
+        "mid": {
+          "timeMs": 17946.429660249683,
+          "strength": 0.16287650167942047,
+          "residualMs": 5.485328913036938
+        },
+        "high": {
+          "timeMs": 17950.842630331845,
+          "strength": 0.05434516444802284,
+          "residualMs": 9.898298995198274
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 48,
+      "gridMs": 18278.02298302204,
+      "hits": {
+        "full": {
+          "timeMs": 18275.09404669187,
+          "strength": 0.14123813807964325,
+          "residualMs": -2.9289363301722915
+        },
+        "low": {
+          "timeMs": 18281.09776794856,
+          "strength": 0.2961938679218292,
+          "residualMs": 3.074784926517168
+        },
+        "mid": {
+          "timeMs": 18275.110539566733,
+          "strength": 0.154429093003273,
+          "residualMs": -2.9124434553086758
+        },
+        "high": {
+          "timeMs": 18281.601621784037,
+          "strength": 0.048273224383592606,
+          "residualMs": 3.578638761995535
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 49,
+      "gridMs": 18615.101634707433,
+      "hits": {
+        "full": {
+          "timeMs": 18622.4630614517,
+          "strength": 0.280152827501297,
+          "residualMs": 7.361426744268101
+        },
+        "low": {
+          "timeMs": 18615.950565199586,
+          "strength": 0.1383548378944397,
+          "residualMs": 0.8489304921531584
+        },
+        "mid": {
+          "timeMs": 18615.09900323424,
+          "strength": 0.11986125260591507,
+          "residualMs": -0.0026314731912862044
+        },
+        "high": {
+          "timeMs": 18610.83567432233,
+          "strength": 0.022771133109927177,
+          "residualMs": -4.265960385102517
+        }
+      },
+      "consensusBandsWithin6": 3,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 50,
+      "gridMs": 18952.180286392828,
+      "hits": {
+        "full": {
+          "timeMs": 18951.789001733003,
+          "strength": 0.09997285902500153,
+          "residualMs": -0.3912846598250326
+        },
+        "low": {
+          "timeMs": 18955.54408799587,
+          "strength": 0.26359906792640686,
+          "residualMs": 3.363801603041793
+        },
+        "mid": {
+          "timeMs": 18953.023326797913,
+          "strength": 0.1151648685336113,
+          "residualMs": 0.8430404050850484
+        },
+        "high": {
+          "timeMs": 18957.09442267357,
+          "strength": 0.030927998945116997,
+          "residualMs": 4.914136280742241
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 51,
+      "gridMs": 19289.25893807822,
+      "hits": {
+        "full": {
+          "timeMs": 19290.578234190158,
+          "strength": 0.06670214980840683,
+          "residualMs": 1.3192961119384563
+        },
+        "low": {
+          "timeMs": 19287.10723314227,
+          "strength": 0.1222858801484108,
+          "residualMs": -2.151704935949965
+        },
+        "mid": {
+          "timeMs": 19290.53968043296,
+          "strength": 0.1859574317932129,
+          "residualMs": 1.2807423547419603
+        },
+        "high": {
+          "timeMs": 19288.364267437264,
+          "strength": 0.0387108139693737,
+          "residualMs": -0.8946706409551552
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 52,
+      "gridMs": 19626.337589763614,
+      "hits": {
+        "full": {
+          "timeMs": 19620.049451854215,
+          "strength": 0.1091356873512268,
+          "residualMs": -6.288137909399666
+        },
+        "low": {
+          "timeMs": 19619.333041542497,
+          "strength": 0.14875207841396332,
+          "residualMs": -7.0045482211171475
+        },
+        "mid": {
+          "timeMs": 19620.73529518344,
+          "strength": 0.10405557602643967,
+          "residualMs": -5.602294580174203
+        },
+        "high": {
+          "timeMs": 19633.478809392393,
+          "strength": 0.026468824595212936,
+          "residualMs": 7.1412196287783445
+        }
+      },
+      "consensusBandsWithin6": 1,
+      "oldGridFailure": true
+    },
+    {
+      "beat": 53,
+      "gridMs": 19963.416241449006,
+      "hits": {
+        "full": {
+          "timeMs": 19965.57428416616,
+          "strength": 0.10074342042207718,
+          "residualMs": 2.158042717153876
+        },
+        "low": {
+          "timeMs": 19965.623251996763,
+          "strength": 0.2575218379497528,
+          "residualMs": 2.207010547757818
+        },
+        "mid": {
+          "timeMs": 19965.549198969074,
+          "strength": 0.11882207542657852,
+          "residualMs": 2.132957520068885
+        },
+        "high": {
+          "timeMs": 19966.54883850243,
+          "strength": 0.05423910543322563,
+          "residualMs": 3.132597053423524
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 54,
+      "gridMs": 20300.4948931344,
+      "hits": {
+        "full": {
+          "timeMs": 20299.485629939674,
+          "strength": 0.12067411839962006,
+          "residualMs": -1.0092631947263726
+        },
+        "low": {
+          "timeMs": 20302.001523172945,
+          "strength": 0.17548082768917084,
+          "residualMs": 1.5066300385442446
+        },
+        "mid": {
+          "timeMs": 20303.55136290546,
+          "strength": 0.09699030220508575,
+          "residualMs": 3.056469771057891
+        },
+        "high": {
+          "timeMs": 20305.714116672454,
+          "strength": 0.060246869921684265,
+          "residualMs": 5.219223538053484
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 55,
+      "gridMs": 20637.573544819792,
+      "hits": {
+        "full": {
+          "timeMs": 20635.22930010096,
+          "strength": 0.14626513421535492,
+          "residualMs": -2.34424471883176
+        },
+        "low": {
+          "timeMs": 20640.27331800905,
+          "strength": 0.14434252679347992,
+          "residualMs": 2.699773189258849
+        },
+        "mid": {
+          "timeMs": 20642.498790418955,
+          "strength": 0.12756319344043732,
+          "residualMs": 4.925245599162736
+        },
+        "high": {
+          "timeMs": 20642.729370806363,
+          "strength": 0.12047562748193741,
+          "residualMs": 5.155825986570562
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 56,
+      "gridMs": 20974.652196505187,
+      "hits": {
+        "full": {
+          "timeMs": 20972.644449024247,
+          "strength": 0.10154809802770615,
+          "residualMs": -2.007747480940452
+        },
+        "low": {
+          "timeMs": 20971.791330943157,
+          "strength": 0.27178865671157837,
+          "residualMs": -2.860865562030085
+        },
+        "mid": {
+          "timeMs": 20972.70382358093,
+          "strength": 0.12878286838531494,
+          "residualMs": -1.948372924256546
+        },
+        "high": {
+          "timeMs": 20972.764188247183,
+          "strength": 0.037779659032821655,
+          "residualMs": -1.8880082580035378
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 57,
+      "gridMs": 21311.73084819058,
+      "hits": {
+        "full": {
+          "timeMs": 21316.4680130171,
+          "strength": 0.16155335307121277,
+          "residualMs": 4.737164826521621
+        },
+        "low": {
+          "timeMs": 21305.943117117415,
+          "strength": 0.2508049011230469,
+          "residualMs": -5.787731073163741
+        },
+        "mid": {
+          "timeMs": 21315.682741773195,
+          "strength": 0.14011520147323608,
+          "residualMs": 3.9518935826163215
+        },
+        "high": {
+          "timeMs": 21317.50441548484,
+          "strength": 0.15036706626415253,
+          "residualMs": 5.773567294261738
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    },
+    {
+      "beat": 58,
+      "gridMs": 21648.809499875973,
+      "hits": {
+        "full": {
+          "timeMs": 21649.419574950596,
+          "strength": 0.1318662464618683,
+          "residualMs": 0.6100750746227277
+        },
+        "low": {
+          "timeMs": 21652.9450561113,
+          "strength": 0.1426742672920227,
+          "residualMs": 4.135556235327385
+        },
+        "mid": {
+          "timeMs": 21644.956542288255,
+          "strength": 0.16386191546916962,
+          "residualMs": -3.852957587718265
+        },
+        "high": {
+          "timeMs": 21648.416250593422,
+          "strength": 0.06700766086578369,
+          "residualMs": -0.393249282551551
+        }
+      },
+      "consensusBandsWithin6": 4,
+      "oldGridFailure": false
+    }
+  ]
+}

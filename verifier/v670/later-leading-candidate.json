@@ -1,0 +1,164 @@
+{
+  "version": "v670-later-leading-candidate-v1",
+  "summary": {
+    "rangeMs": [
+      21649.0,
+      27042.0
+    ],
+    "status": "leading_candidate_requires_listening_confirmation",
+    "leading": {
+      "bpm": 194.4647498255197,
+      "offsetMs": 21763.00296928225
+    },
+    "leadingRoundedOffsetMs": 21763,
+    "leadingBeatLengthMs": 308.5392085395117,
+    "notFinalReason": "候选由低频匹配精修，仍需听辨主拍；13/17在±3 ms不等于红线本身已证明3 ms精度。",
+    "roundingDecision": "194.46475不强行取整；整数194和195单独优化相位后的指标保存在models中。"
+  },
+  "models": {
+    "leadingRefined": {
+      "model": {
+        "bpm": 194.4647498255197,
+        "offsetMs": 21763.00296928225
+      },
+      "low": {
+        "gridCount": 18,
+        "matched": 17,
+        "within3": 13,
+        "within6": 17,
+        "medianAbsMs": 2.153065106853319,
+        "p90AbsMs": 3.7722462246129,
+        "meanGaussian3": 0.7644784781508756
+      },
+      "full": {
+        "gridCount": 18,
+        "matched": 16,
+        "within3": 9,
+        "within6": 15,
+        "medianAbsMs": 2.799718890220902,
+        "p90AbsMs": 3.921785901871772,
+        "meanGaussian3": 0.6141439823402556
+      }
+    },
+    "original194_5": {
+      "model": {
+        "bpm": 194.49999999999733,
+        "offsetMs": 21765.449999999964
+      },
+      "low": {
+        "gridCount": 18,
+        "matched": 17,
+        "within3": 12,
+        "within6": 17,
+        "medianAbsMs": 1.9996863091073465,
+        "p90AbsMs": 4.277326536914188,
+        "meanGaussian3": 0.7303649727333075
+      },
+      "full": {
+        "gridCount": 18,
+        "matched": 16,
+        "within3": 10,
+        "within6": 16,
+        "medianAbsMs": 2.1541756541573704,
+        "p90AbsMs": 5.15958298768237,
+        "meanGaussian3": 0.6571357385289609
+      }
+    },
+    "old178_12": {
+      "model": {
+        "bpm": 178.11999999999824,
+        "offsetMs": 21846.299999999977
+      },
+      "low": {
+        "gridCount": 16,
+        "matched": 13,
+        "within3": 9,
+        "within6": 12,
+        "medianAbsMs": 1.6346654045228206,
+        "p90AbsMs": 4.697119688586099,
+        "meanGaussian3": 0.7139446723330968
+      },
+      "full": {
+        "gridCount": 16,
+        "matched": 14,
+        "within3": 9,
+        "within6": 14,
+        "medianAbsMs": 2.5211267821705405,
+        "p90AbsMs": 4.729009356389724,
+        "meanGaussian3": 0.6408321359276984
+      }
+    },
+    "alternative162_425": {
+      "model": {
+        "bpm": 162.425,
+        "offsetMs": 21649.0
+      },
+      "low": {
+        "gridCount": 15,
+        "matched": 13,
+        "within3": 7,
+        "within6": 13,
+        "medianAbsMs": 2.707890976602357,
+        "p90AbsMs": 3.7222866986121517,
+        "meanGaussian3": 0.6296941305665779
+      },
+      "full": {
+        "gridCount": 15,
+        "matched": 12,
+        "within3": 6,
+        "within6": 12,
+        "medianAbsMs": 2.627996193788931,
+        "p90AbsMs": 4.723001968966855,
+        "meanGaussian3": 0.6418674306503681
+      }
+    },
+    "integer194": {
+      "model": {
+        "bpm": 194.0,
+        "offsetMs": 21759.702969281716
+      },
+      "low": {
+        "gridCount": 18,
+        "matched": 17,
+        "within3": 13,
+        "within6": 16,
+        "medianAbsMs": 2.2834188591805287,
+        "p90AbsMs": 3.742569355679734,
+        "meanGaussian3": 0.7077158904634223
+      },
+      "full": {
+        "gridCount": 18,
+        "matched": 17,
+        "within3": 10,
+        "within6": 16,
+        "medianAbsMs": 2.645553557053063,
+        "p90AbsMs": 5.024392107025051,
+        "meanGaussian3": 0.6065345178723414
+      }
+    },
+    "integer195": {
+      "model": {
+        "bpm": 195.0,
+        "offsetMs": 21762.85296928167
+      },
+      "low": {
+        "gridCount": 18,
+        "matched": 16,
+        "within3": 12,
+        "within6": 15,
+        "medianAbsMs": 2.0320112644931214,
+        "p90AbsMs": 3.940470832530991,
+        "meanGaussian3": 0.7193030734542502
+      },
+      "full": {
+        "gridCount": 18,
+        "matched": 15,
+        "within3": 11,
+        "within6": 13,
+        "medianAbsMs": 1.7279230959829874,
+        "p90AbsMs": 5.321916672193765,
+        "meanGaussian3": 0.7143640281988757
+      }
+    }
+  }
+}
