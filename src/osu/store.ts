@@ -1533,7 +1533,7 @@ class EditorStore {
     if (report.aligned) return false;
     this.pushUndo();
     applyAlignment(bm, this.beatSnap);
-    normalizeStableTimes(bm); // v718: 与 stable 相同整数毫秒落盘, 避免一键对齐把绿线写到 .692 后显示成晚 1ms
+    normalizeStableTimes(bm); // v718/v722: 只归一化 timing 点; 物件已由 applyAlignment 落到整数毫秒
     // 绿线 SV 变化会改变滑条 tick/节点几何; 选区以 time 为键且不移动 timing 点, 无需清空
     for (const o of bm.hitObjects) if (o.type === 'slider') invalidatePath(o.id);
     this.emit();
@@ -1550,7 +1550,7 @@ class EditorStore {
     if (report.spinnerEnds === 0 && report.sliders === 0) return false;
     this.pushUndo();
     applyAlignmentEnds(bm, this.beatSnap);
-    normalizeStableTimes(bm); // v718
+    normalizeStableTimes(bm); // v718/v722: 只归一化 timing 点
     // 绿线 SV 变化会改变滑条 tick/节点几何
     for (const o of bm.hitObjects) if (o.type === 'slider') invalidatePath(o.id);
     this.emit();

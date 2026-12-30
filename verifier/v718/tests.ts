@@ -54,7 +54,7 @@ section('v718: stable 整数毫秒显示');
   assert(formatAiModTime(4816.6923076923) === '00:04:816', `formatAiModTime → 00:04:816 (实际 ${formatAiModTime(4816.6923076923)})`);
 }
 
-section('v718: 加载时按 lazer 旧格式导出口径归一化 (timing 区间内一起平移)');
+section('v718/v722: 加载只把 timing 点落到整数毫秒, 物件时间保持 .osu 原值');
 {
   const text = [
     'osu file format v14', '', '[General]', 'Mode:0', 'PreviewTime:0', '', '[Metadata]', 'Title:t', 'Artist:a', 'Creator:c', 'Version:v', '',
@@ -71,18 +71,19 @@ section('v718: 加载时按 lazer 旧格式导出口径归一化 (timing 区间�
   ].join('\n');
   const bm = parseOsu(text);
   assert(bm.timingPoints.map(p => p.time).join(',') === '100,250,500', `timing 点 → 100,250,500 (实际 ${bm.timingPoints.map(p => p.time).join(',')})`);
-  assert(bm.hitObjects.map(o => o.time).join(',') === '199,300,599,699', `物件 → 199,300,599,699 (实际 ${bm.hitObjects.map(o => o.time).join(',')})`);
-  assert(bm.hitObjects[3]!.endTime === 899, `转盘终点 → 899 (实际 ${bm.hitObjects[3]!.endTime})`);
+  assert(bm.hitObjects.map(o => o.time).join(',') === '200.4,300.7,600.2,700.4', `物件保持 200.4,300.7,600.2,700.4 (实际 ${bm.hitObjects.map(o => o.time).join(',')})`);
+  assert(bm.hitObjects[3]!.endTime === 900.8, `转盘终点保持 900.8 (实际 ${bm.hitObjects[3]!.endTime})`);
   assert(normalizeStableTimes(bm) === false, '再次归一化无改动');
-  assert(bm.hitObjects.every(o => Number.isInteger(o.time)) && bm.timingPoints.every(p => Number.isInteger(p.time)), '加载后 timing / 物件时间都是整数毫秒');
+  assert(bm.timingPoints.every(p => Number.isInteger(p.time)), '加载后 timing 点是整数毫秒');
+  assert(bm.hitObjects.map(o => o.time).join(',') === '200.4,300.7,600.2,700.4', '加载不改写物件时间 (不按 timing 点的小数偏移平移)');
 
   const bm2 = parseOsu([
     'osu file format v14', '', '[General]', 'Mode:0', '', '[Metadata]', 'Title:t', 'Version:v', '',
     '[Difficulty]', 'SliderMultiplier:1.4', '', '[TimingPoints]', '4816.6923076923,-100,4,1,0,100,0,0', '',
     '[HitObjects]', '256,192,4816.6923076923,1,0,0:0:0:0:', '',
   ].join('\n'));
-  assert(bm2.timingPoints[0]!.time === 4816 && bm2.hitObjects[0]!.time === 4816,
-    `相同小数偏移的绿线与物件都归一化为 4816 (实际 ${bm2.timingPoints[0]!.time}/${bm2.hitObjects[0]!.time})`);
+  assert(bm2.timingPoints[0]!.time === 4816 && bm2.hitObjects[0]!.time === 4816.6923076923,
+    `绿线归一化为 4816, 物件保持 4816.6923076923 (实际 ${bm2.timingPoints[0]!.time}/${bm2.hitObjects[0]!.time})`);
 }
 
 section('v718: 4816 与 4817 — 检测/执行/AiMod 都用 stable 整数毫秒');

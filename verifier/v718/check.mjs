@@ -22,8 +22,9 @@ console.log('== A: 源码契约');
   assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild >= 718, `package: osuMapEditorBuild ≥ 718 (实际 ${pkg.osuMapEditorBuild})`);
   const st = read('src/osu/stableTime.ts');
   assert(/export function stableMs\(ms: number\): number/.test(st) && /return Math\.floor\(ms \+ 1e-6\)/.test(st), 'stableTime: 整数毫秒向下取整');
-  assert(/export function normalizeStableTimes\(bm: Beatmap\): boolean/.test(st) && /p\.time \+= delta/.test(st) && /o\.time \+= delta/.test(st)
-    && /o\.endTime \+= delta/.test(st), 'stableTime: timing 区间内 control points + 物件 + 转盘终点一起平移');
+  assert(/export function normalizeStableTimes\(bm: Beatmap\): boolean/.test(st) && /p\.time \+= delta/.test(st)
+    && !/o\.time \+= delta/.test(st) && !/o\.endTime \+= delta/.test(st),
+    'stableTime (v722): 只归一化 timing 点, 不按 timing 点小数偏移改写物件/转盘终点');
   assert(/export function compareTimingPoints/.test(st) && /a\.uninherited \? -1 : 1/.test(st), 'stableTime: 同刻红线先于绿线');
   const parser = read('src/osu/parser.ts');
   assert(/normalizeStableTimes\(bm\)/.test(parser) && /const t = Math\.max\(0, stableMs\(ms\)\)/.test(parser), 'parser: 加载归一化 + stableTimestamp 向下取整');

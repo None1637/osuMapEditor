@@ -7000,3 +7000,18 @@
     - 独立 API 核对 `releases/latest` 为 `v0.1.4 · v721`；`pickUpdateInfo(latest, '0.1.4', 717)` 与 `(..., 720)` 返回 build 721，`(..., 721)` 返回 null
   - 构建号更新为 721 后：v697、v699、v700、v703、v707、v708 的硬编码同步为 721；`npm run build` 通过。
 - 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 721。
+
+## v722 — 加载归一化只作用于 timing 点，物件时间保持 .osu 原值
+
+- 反馈：用户测试 v721 后指出「修了綠線 但物件沒修（248597 在編輯器裡變成 248596）」，即之前关于对象时间的反馈仍未修好。
+- 根因：v718 把 lazer `LegacyBeatmapExporter` 的“导出到旧格式”规则当成了加载规则——按 timing 点的小数偏移把所在区间的 hitObjects 一起平移再 floor。stable 读取 `.osu` 时不会这样改写物件；该规则只适用于 lazer 导出 stable 格式。结果如 timing 点 248596.6923 所在区间的物件 248597 被平移成 248596.3077 后 floor 为 248596。
+- 修复：
+  - `src/osu/stableTime.ts` 的 `normalizeStableTimes` 改为只归一化 timing 点：每条 timing 点仍按自身小数偏移平移并 floor，但不修改 `hitObjects` 的 `time` / `endTime`，也不再因 timing 归一化重排物件。
+  - 物件的显示、时间轴拖动吸附、对齐检测仍统一通过 `stableMs` 向下取整（v718 的 4816/4817 口径保留）；`applyAlignment` 在真正执行对齐时仍把物件起点/转盘终点落到整数毫秒。
+  - `parser.ts` / `store.ts` 注释更新为「只归一化 timing 点」。
+- 验证：
+  - `node verifier/v722/check.mjs` 通过：源码契约；解析含 timing 点 `248596.6923076923` 的 `.osu` 后 timing 点=248596、物件=248597；转盘终点 252000 不被改写；小数物件时间保持原值而显示仍为 4816；4816/4817 原时间不被加载改写。
+  - `verifier/v718` 的加载归一化断言同步更新后通过（原“物件随 timing 区间一起平移”期望改为保留原时间；4816/4817 对齐、重复 timing、绿线迁移等断言继续通过）。
+  - 回归通过：v10、v11、v16、v34、v63、v70、v128、v156、v167、v185、v196、v218、v286、v287、v289、v290、v291、v294、v296、v298、v299、v300、v346、v697、v699、v700、v703、v707、v708、v719、v720、v721；v722 与 v718 亦通过。
+  - `npm run build` 通过；`package.json` version `0.1.4`，`osuMapEditorBuild` 722；v697/v699/v700/v703/v707/v708 的构建号断言同步为 722。
+- 构建：`osuMapEditorBuild` 722；release exe 未重新打包。本版尚未发布。

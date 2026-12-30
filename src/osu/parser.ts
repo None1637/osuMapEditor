@@ -5,7 +5,7 @@
 //     未知 section、已建模 section 中的未知键、物件 hitSample / 滑条边缘音效原始字符串
 import { sliderGeometryLength } from './sliderGeometry'; // v645: 纯几何模块不反向依赖 parser
 import type { Beatmap, HitObject, TimingPoint } from './model';
-import { normalizeStableTimes, stableMs } from './stableTime'; // v718: 旧格式整数毫秒归一化 / 取整
+import { normalizeStableTimes, stableMs } from './stableTime'; // v718: 旧格式整数毫秒归一化 / 取整; v722: 只归一化 timing 点
 export type { Beatmap, HitObject, ObjectType, SliderPoint, TimingPoint, Vec2 } from './model'; // v645: 保留 parser 既有类型导出
 
 function parseKV(line: string): [string, string] {
@@ -151,7 +151,7 @@ export function parseOsu(text: string): Beatmap {
 
   bm.hitObjects.sort((a, b) => a.time - b.time);
   bm.timingPoints.sort((a, b) => a.time - b.time);
-  normalizeStableTimes(bm); // v718: 与 stable 旧格式一致, timing 点与区间内物件一起落到整数毫秒
+  normalizeStableTimes(bm); // v718/v722: timing 点落到整数毫秒; 物件保持 .osu 原时间 (加载不改写物件)
   return bm;
 }
 

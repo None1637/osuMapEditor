@@ -14,7 +14,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 721, `package: 0.1.4 + osuMapEditorBuild=721 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 722, `package: 0.1.4 + osuMapEditorBuild=722 (实际 ${pkg.osuMapEditorBuild})`);
   const sp = read('src/components/SetupPage.tsx');
   const expIdx = sp.indexOf('export function SetupPage');
   const decls = ['const Text =', 'const Num =', 'const Check =', 'const Section ='];
