@@ -112,3 +112,28 @@ input, textarea, [contenteditable="true"] {
 .ui-zoom-root .text-\[15px\] { font-size: max(calc(15px * var(--fs-comp, 1)), calc(13px / var(--ui-zoom, 1))); }
 /* v478: 菜单栏字号 15→17px (英文菜单字偏小), 同款补偿 */
 .ui-zoom-root .text-\[17px\] { font-size: max(calc(17px * var(--fs-comp, 1)), calc(13px / var(--ui-zoom, 1))); }
+
+/* v727: 全局细滚动条 (深色轨道 + 主题粉紫 thumb) — 用户反馈原生滚动条太粗、和主题不搭 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(236, 72, 153, 0.65) rgba(24, 24, 34, 0.9);
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: rgba(24, 24, 34, 0.55); border-radius: 9999px; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(236, 72, 153, 0.65);
+  border-radius: 9999px;
+  border: 1px solid rgba(24, 24, 34, 0.65);
+}
+*::-webkit-scrollbar-thumb:hover { background: rgba(244, 114, 182, 0.9); }
+*::-webkit-scrollbar-corner { background: transparent; }
+
+/* v727: 原生下拉展开的选项列表深色底浅色字 — 修复 Windows 白底白字看不清 */
+select option, select optgroup {
+  background-color: #1b1b24;
+  color: #e5e7eb;
+}
+select option:checked {
+  background-color: #3b2a4a;
+  color: #ffffff;
+}

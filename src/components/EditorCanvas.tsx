@@ -40,6 +40,7 @@ import { viewTransform, playfieldTransform, clientToOsu, osuToClientPoint, osuTo
 export { viewTransform } from '@/osu/playfieldView'; // v651: 测试游玩继续复用原公开入口
 import { getElectronAPI } from '@/osu/electronBridge'; // v336: exe 下 Alt 态由主进程转发 (DOM 事件被拦)
 import { coverRect } from '@/osu/gameplay/hud'; // v446: 背景全屏 cover 适配 (与测试游玩同一纯函数)
+import { stableMs } from '@/osu/stableTime'; // v727: 放置时刻与左下角 stable 显示统一向下取整
 
 // v446: 谱面背景图铺满整个画布 — 全屏 cover 离屏层，固定不随游玩区平移/缩放/旋转。
 let bgFullLayer: { key: string; c: HTMLCanvasElement } | null = null;
@@ -913,7 +914,7 @@ export function EditorCanvas() {
           if (store.tool === 'circle' || (store.tool === 'slider' && store.pendingSlider.length === 0)) {
             const sp = snapPlacement({ x: cur.x, y: cur.y });
             ghosts.push({ id: -1, type: 'circle', x: Math.round(sp.x), y: Math.round(sp.y),
-              time: Math.round(snapTime(store.currentTime)), newCombo: store.placeNewCombo, comboSkip: 0, hitSound: store.placeHitSound }); // v241: 放置态 (与落盘同源)
+              time: stableMs(snapTime(store.currentTime)), newCombo: store.placeNewCombo, comboSkip: 0, hitSound: store.placeHitSound }); // v241: 放置态 (与落盘同源); v727: floor
           } else if (store.tool === 'slider') {
             // 与 finishSlider 同源: 路径/长度/起点时间同一公式 (预览=落盘); 幻影点只在光标在画布内时并入
             // v483: 门控 inside→over — 幻影尾点在 osu 界外 (平移后画布区) 同样跟随光标
@@ -926,7 +927,7 @@ export function EditorCanvas() {
             // v686: 有红锚点的 B 已是最终形状 (整条强制 B), 不做 v75 的 3 点弧段圆预设转换 (否则预览/落盘又变回圆弧)
             const finalCtrl = bspline || computed.anchorForcesBezier ? computed.controlPoints : preserveArcsForBezier(computed.curveType, computed.controlPoints);
             ghosts.push({ id: -2, type: 'slider', x: finalCtrl[0].x, y: finalCtrl[0].y,
-              time: Math.round(snapPlacementTime(bm.timingPoints, store.currentTime, store.beatSnap)), // v366: = 落盘时间公式 (v363 钳制撤销)
+              time: stableMs(snapPlacementTime(bm.timingPoints, store.currentTime, store.beatSnap)), // v366: = 落盘时间公式 (v363 钳制撤销); v727: floor
               curveType: bspline ? 'B4' : computed.curveType, curvePoints: finalCtrl.slice(1), slides: 1,
               length: placementLength(bm.timingPoints, store.currentTime, bm.difficulty.sliderMultiplier,
                 computed.length, store.distanceLock, bm.editor.distanceSpacing, store.beatSnap),
@@ -1926,14 +1927,14 @@ export function EditorCanvas() {
       const sp = snapPlacement(p);
       store.addObject({
         id: genId(), type: 'circle', x: Math.round(sp.x), y: Math.round(sp.y),
-        time: Math.round(snapTime(store.currentTime)), newCombo: store.placeNewCombo, comboSkip: 0, hitSound: store.placeHitSound, // v241: 放置态 (Q/W/E/R 预设)
+        time: stableMs(snapTime(store.currentTime)), newCombo: store.placeNewCombo, comboSkip: 0, hitSound: store.placeHitSound, // v241: 放置态 (Q/W/E/R 预设); v727: floor
       });
       store.placeNewCombo = false; // v241: NC 仅一次 (放置后复位; W/E/R 音效位保持)
     } else if (store.tool === 'spinner') {
       // v180: 对齐 lazer SpinnerPlacementBlueprint — 左键只提交起点 (吸附当前细分), 进入放置中状态;
       // 之后终点实时跟随编辑器当前时间 (滚动时间轴/播放拉长), 右键完成; 放置中左键无效
       if (store.pendingSpinner === null) {
-        store.pendingSpinner = Math.round(snapTime(store.currentTime));
+        store.pendingSpinner = stableMs(snapTime(store.currentTime)); // v727: floor
         store.emit();
       }
     } else if (store.tool === 'slider') {
@@ -2018,7 +2019,7 @@ export function EditorCanvas() {
     const pathPts = finalCtrl.slice(1);
     store.addObject({
       id: genId(), type: 'slider', x: head.x, y: head.y,
-      time: Math.round(snapPlacementTime(bm.timingPoints, store.currentTime, store.beatSnap)),
+      time: stableMs(snapPlacementTime(bm.timingPoints, store.currentTime, store.beatSnap)), // v727: floor
       curveType: computed.curveType, curvePoints: pathPts, slides: 1, length: len,
       newCombo: store.placeNewCombo, comboSkip: 0, hitSound: store.placeHitSound, // v241: 放置态 (Q/W/E/R 预设; 取代原硬编码 NC=true)
     });
@@ -2068,7 +2069,7 @@ export function EditorCanvas() {
       sliderGeometryLength(curveType, finalPts), store.distanceLock, bm.editor.distanceSpacing, store.beatSnap);
     store.addObject({
       id: genId(), type: 'slider', x: ctrl[0].x, y: ctrl[0].y,
-      time: Math.round(snapPlacementTime(bm.timingPoints, store.currentTime, store.beatSnap)),
+      time: stableMs(snapPlacementTime(bm.timingPoints, store.currentTime, store.beatSnap)), // v727: floor
       curveType, curvePoints: finalPts.slice(1), slides: 1, length: len,
       newCombo: store.placeNewCombo, comboSkip: 0, hitSound: store.placeHitSound, // v241: 放置态 (Q/W/E/R 预设; 取代原硬编码 NC=true)
     });
@@ -2507,7 +2508,7 @@ export function EditorCanvas() {
       // v180: 右键完成转盘放置 (lazer SpinnerPlacementBlueprint: isPlacingEnd 时右键 EndPlacement(true))
       // 终点 = max(起点+一拍, 当前时间吸附细分网格), 与放置预览同源
       const start = store.pendingSpinner;
-      const endTime = Math.round(spinnerPlacementEnd(bm.timingPoints, start, store.currentTime, store.beatSnap));
+      const endTime = stableMs(spinnerPlacementEnd(bm.timingPoints, start, store.currentTime, store.beatSnap)); // v727: floor
       store.pendingSpinner = null;
       store.addObject({
         id: genId(), type: 'spinner', x: 256, y: 192,

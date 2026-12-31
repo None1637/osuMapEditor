@@ -258,6 +258,21 @@ export function Inspector() {
     return (
       <div className="p-3 text-xs text-white/50 space-y-3">
         <div>{sel.length > 1 ? t('inspector.selected_n', '{n} objects selected', { n: sel.length }) : t('inspector.no_selection', 'No object selected')}</div>
+        {/* v727: 节点选区可独立于物件选区 — Alt 点选滑条点后右侧直接显示滑条点相关功能 */}
+        {store.nodeSelectionCount > 0 && (
+          <div className="space-y-1.5 border-t border-white/10 pt-2">
+            <div className="font-bold text-white/60">{t('inspector.node_selection_title', 'Slider Nodes')}</div>
+            <div className="flex flex-col gap-1">
+              <UiControl id="inspector.split-anchors"><Btn data-conv-apply="split-anchors" onClick={() => store.splitSelectedSliderNodes()}>
+                <UiText id="inspector.split-anchors" textKey="inspector.split_at_anchors">Split at Anchors</UiText>
+              </Btn></UiControl>
+              <UiControl id="inspector.shape-gen"><Btn data-conv-open="shapeGen" onClick={() => executeEditorCommand('shape-gen')}
+                title={t('inspector.shape_gen_tip', 'Insert a circular arc or regular polygon between the two selected anchors (the segment between them is replaced)')}>
+                <UiText id="inspector.shape-gen" textKey="inspector.shape_gen">Generate Shape Between Anchors</UiText>
+              </Btn></UiControl>
+            </div>
+          </div>
+        )}
         {sel.length > 1 && <HitSoundPanel objs={sel} />}
         {sel.length > 1 && TransformPanel()}
         {sel.length > 1 && (
@@ -272,12 +287,6 @@ export function Inspector() {
               {selSliders.length >= 2 && selSliders.length === sel.length && (
                 <UiControl id="inspector.merge-order"><Btn data-conv-open="mergeOrder" onClick={() => executeEditorCommand('merge-order')}>
                   <UiText id="inspector.merge-order" textKey="inspector.merge_order_to_slider">Merge with Custom Anchor Order…</UiText>
-                </Btn></UiControl>
-              )}
-              {/* v409: 在选中锚点处分割 (多选时同样可用 — 各滑条按各自节点选区分割) */}
-              {store.nodeSelectionCount > 0 && (
-                <UiControl id="inspector.split-anchors"><Btn data-conv-apply="split-anchors" onClick={() => store.splitSelectedSliderNodes()}>
-                  <UiText id="inspector.split-anchors" textKey="inspector.split_at_anchors">Split at Anchors</UiText>
                 </Btn></UiControl>
               )}
             </div>
@@ -350,6 +359,15 @@ export function Inspector() {
       </label>
       <HitSoundPanel objs={sel} />
       <div className="text-white/40 pt-1">{t('inspector.control_points', 'Control Points: {n}', { n: o.type === 'slider' ? (o.curvePoints?.length ?? 0) + 1 : '-' })}</div>
+      {/* v727: 单选非滑条时节点选区仍可能存在 (Alt 选区独立于物件选区) — 补上分割按钮, 图形按钮已在下方 Generate 区 */}
+      {o.type !== 'slider' && store.nodeSelectionCount > 0 && (
+        <div className="space-y-1.5 border-t border-white/10 pt-2">
+          <div className="font-bold text-white/60">{t('inspector.node_selection_title', 'Slider Nodes')}</div>
+          <UiControl id="inspector.split-anchors"><Btn data-conv-apply="split-anchors" onClick={() => store.splitSelectedSliderNodes()}>
+            <UiText id="inspector.split-anchors" textKey="inspector.split_at_anchors">Split at Anchors</UiText>
+          </Btn></UiControl>
+        </div>
+      )}
       {TransformPanel()}
       {o.type === 'slider' && (
         <div className="space-y-1.5 border-t border-white/10 pt-2">
@@ -372,6 +390,11 @@ export function Inspector() {
                 <UiText id="inspector.split-anchors" textKey="inspector.split_at_anchors">Split at Anchors</UiText>
               </Btn></UiControl>
             )}
+            {/* v727: 尾端转红锚点 (保持路径形状) */}
+            <UiControl id="inspector.tail-red"><Btn data-conv-apply="tail-red" onClick={() => store.makeSelectedSliderTailsRed()}
+              title={t('inspector.tail_to_red_tip', 'Make the slider tail a red anchor without changing the path shape or length (L/P/C/B-spline are converted to Bezier control points first)')}>
+              <UiText id="inspector.tail-red" textKey="inspector.tail_to_red">Make Tail a Red Anchor (Keep Shape)</UiText>
+            </Btn></UiControl>
             <SliderConvertButtons sliders={[o]} />
           </div>
         </div>

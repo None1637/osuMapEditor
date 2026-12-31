@@ -29,7 +29,7 @@ import { DuplicateDialog } from '@/components/convert/DuplicateDialog';
 import { SymSliderDialog } from '@/components/convert/SymSliderDialog'; // v236: 对称滑条
 import { AnchorStampDialog } from '@/components/convert/AnchorStampDialog'; // v486: 批量插入锚点 (弹簧)
 import { ShapeGenDialog } from '@/components/convert/ShapeGenDialog'; // v690: 在选中点后插入图形
-import { MergeOrderDialog } from '@/components/convert/MergeOrderDialog'; // v719: 自定义锚点顺序合并
+import { MergeOrderDialog, mergeOrderHistoryStep } from '@/components/convert/MergeOrderDialog'; // v719: 自定义锚点顺序合并; v727: 窗口内撤销重做
 import { SplitDialog } from '@/components/convert/SplitDialog';
 import { SongLibrary } from '@/components/SongLibrary';
 import { BackupBrowserDialog } from '@/components/BackupBrowserDialog'; // v707: 备份列表/预览/恢复
@@ -346,6 +346,15 @@ export default function App() {
           if (idLayout === 'redo') { e.preventDefault(); redoUiLayout(); return; }
         }
       }
+      // v727: 合并窗口打开时 Ctrl+Z / Ctrl+Y 撤销重做窗口内编辑 (移动/删点/切换白红), 不撤销谱面
+      if (store.conversionDialog === 'mergeOrder') {
+        const idMerge = findHotkeyAction(e);
+        if (idMerge === 'undo' || idMerge === 'redo') {
+          e.preventDefault();
+          mergeOrderHistoryStep(idMerge === 'redo');
+          return;
+        }
+      }
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
         // v380: number 输入框无原生文本撤销语义 — 放行 undo/redo (修复「网格间距输入框聚焦时 Ctrl+Z 被吞,
         //   撤销不回复间距值」的漏网路径; Electron 原生菜单 accelerator 之外的浏览器/CDP 路径)。
@@ -479,6 +488,11 @@ export default function App() {
       // v538: Electron 原生菜单的 undo/redo 同样路由到布局历史
       if (isUiLayoutEditorOpen() && cmd.type === 'edit-undo') { undoUiLayout(); return; }
       if (isUiLayoutEditorOpen() && cmd.type === 'edit-redo') { redoUiLayout(); return; }
+      // v727: Electron 菜单撤销/重做在合并窗口打开时同样走窗口内历史
+      if (store.conversionDialog === 'mergeOrder' && (cmd.type === 'edit-undo' || cmd.type === 'edit-redo')) {
+        mergeOrderHistoryStep(cmd.type === 'edit-redo');
+        return;
+      }
       // v156: Timing 菜单 — 页签跳转/平移弹窗在 App 层处理, 其余命令走 handleMenuCommand
       if (cmd.type === 'timing-open-settings') { setTab('timing'); return; }
       if (cmd.type === 'bpm-detect-song') { store.openBpmDetect(); return; } // v508: 测全曲 timing

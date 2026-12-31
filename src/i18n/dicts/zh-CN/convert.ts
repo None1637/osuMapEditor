@@ -190,7 +190,7 @@ export const zhCN: Record<string, string> = {
   'convert.shape_arc_mid_hint': '拖动中间的红点调整圆弧大小',
   'convert.shape_polygon_hint': '把两个选中锚点 A 与 B 之间的整段滑条路径替换为正多边形除 AB 边以外的其余 n−1 条边；AB 是闭合正多边形的一条边（转向决定鼓向哪一侧）。A、B 之间的中间锚点与线段会被替换，A 之前与 B 之后的前后缀保持原样。',
   'convert.shape_summary': '替换选中的 A→B 段；路径新增 {n} 个控制点，原有的前后缀全部保留。',
-  'convert.shape_need_two_nodes': '请先在同一个滑条上选中两个锚点 (Alt+点击两个点；红锚点重复对算同一个锚点)，然后重新打开此窗口',
+    'convert.shape_need_two_nodes': '请在同一个滑条上选中两个锚点 (Alt+点击或框选；红锚点重复对算同一个锚点)，预览会立即更新',
   'convert.shape_err_node': '请先在同一个滑条上恰好选中两个有效锚点 (红锚点重复对算同一个锚点)',
   'convert.shape_err_bspline': '暂不支持 B 样条 (B4) 滑条，请先转为贝塞尔 (B)',
   'convert.shape_err_no_path': '滑条路径无效',
@@ -199,7 +199,7 @@ export const zhCN: Record<string, string> = {
   'convert.shape_err_shape': '无法生成此图形',
   // v719: 自定义锚点顺序合并滑条
   'convert.merge_order_title': '自定义锚点顺序合并滑条',
-  'convert.merge_order_hint': '每个选中的滑条是一排。拖动圆点，或框选多个圆点后拖到另一排的两个点之间即可插入；插入位置之后的点顺序后移。所有点都在同一排后即可合并。圆点颜色表示它来自哪个滑条。画布全程按当前排顺序实时预览，拖动时按当前落点预览。',
+  'convert.merge_order_hint': '每个选中的滑条是一排。拖动圆点，或框选多个圆点后拖到另一排的两个点之间即可插入；插入位置之后的点顺序后移。所有点都在同一排后即可合并。圆点颜色表示它来自哪个滑条。画布全程按当前排顺序实时预览，拖动时按当前落点预览。也可以把点拖到底部的合成排：合成排上的点可右键删除、中键切换白锚点/红锚点；点上的数字是该点在当前排中的序号。',
   'convert.merge_order_row': '第 {n} 排',
   'convert.merge_order_spacing': '点间距',
   'convert.merge_order_point_size': '点大小',
@@ -214,4 +214,15 @@ export const zhCN: Record<string, string> = {
   'convert.merge_order_source': '滑条 {n}',
   'convert.merge_order_box_hint': '在空白处拖动可以框选多个点；按住 Shift 或 Ctrl 点圆点可以加选。',
   'convert.merge_order_empty': '没有可排序的滑条',
+  // v727: 合成排 + 数字/白红锚点标识 + 点详情 + 窗口内撤销重做
+  'convert.merge_result_row': '合成排',
+  'convert.merge_result_count': '{n} 个点',
+  'convert.merge_result_empty_short': '把点拖到这里',
+  'convert.merge_result_empty': '把点拖到这里排列最终顺序。右键删除点；中键切换白锚点/红锚点。',
+  'convert.merge_result_status': '合成排：{n} 个点。可继续拖入点、右键删除点、中键切换白锚点/红锚点。',
+  'convert.merge_token_detail': '滑条 {s} · {anchor} · {count} 个点',
+  'convert.merge_anchor_red': '红锚点',
+  'convert.merge_anchor_white': '白锚点',
+  'convert.merge_order_select_hint': '点选一个点，这里会显示该滑条点的详细信息。',
+  'convert.merge_order_undo_hint': 'Ctrl+Z / Ctrl+Y 撤销与重做本窗口内的编辑。',
 };

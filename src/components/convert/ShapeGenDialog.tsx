@@ -5,6 +5,8 @@
 //   - 打开窗口时先捕获 A/B 目标, 再立即 clearNodeSelection 解锁 Alt 选区 (之后应用前/后也清), 新图形节点不再整组平行移动;
 //   - 圆弧改为经过 A、中间红点 M、B 的三点圆弧; 预览中的 M 画成可拖拽红色手柄, 拖动实时改变圆弧大小/弧度 (AB 不再强制为直径);
 //   - 默认 M 仍在半圆弧顶点 (与旧行为一致), 拖动后预览和最终结果都使用用户选择的 M。
+// v727: 实时读取 store.selectedNodes — 窗口开着时 Alt 点选/框选变化立即刷新 A/B 与预览, 不再固定目标或要求重开窗口;
+//   仍保留应用前/后 clearNodeSelection 解锁新图形节点。
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { store, useEditor } from '@/osu/store';
 import type { Vec2 } from '@/osu/parser';
@@ -28,17 +30,13 @@ export function ShapeGenDialog() {
   const [params, setParams] = useState<ShapeGenParams>(() => loadParams('shapeGen', DEFAULT_SHAPE_GEN_PARAMS));
   useSaveParamsOnClose('shapeGen', params);
 
-  // v723: 打开时捕获唯一滑条与节点选区, 随后立即解锁旧 Alt 选区; 窗口开着时不再跟随 store.selectedNodes 变化
-  const [target] = useState<{ id: number; indices: number[] } | null>(() => {
-    if (!bm || store.selectedNodes.size !== 1) return null;
+  // v727: 实时读取当前唯一滑条与节点选区 (每次渲染重算) — 选区变化立即刷新预览, 无需关闭重开
+  let target: { id: number; indices: number[] } | null = null;
+  if (bm && store.selectedNodes.size === 1) {
     const [id, set] = [...store.selectedNodes.entries()][0];
     const o = bm.hitObjects.find(x => x.id === id);
-    if (!o || o.type !== 'slider' || !set.size) return null;
-    return { id, indices: [...set].sort((a, b) => a - b) };
-  });
-  useEffect(() => {
-    if (store.selectedNodes.size) store.clearNodeSelection();
-  }, []);
+    if (o && o.type === 'slider' && set.size) target = { id, indices: [...set].sort((a, b) => a - b) };
+  }
   const slider = bm && target ? (bm.hitObjects.find(x => x.id === target.id && x.type === 'slider') ?? null) : null;
   const selectedIndices = target?.indices ?? [];
   // v719: 红锚点重复对 (两个下标) 算同一个锚点; 必须恰好选中两个锚点组
@@ -169,7 +167,7 @@ export function ShapeGenDialog() {
         </ConversionRow>
         {!ready ? (
           <div className="text-amber-300/90" data-conv="shape-need-two">
-            {t('convert.shape_need_two_nodes', 'Select exactly two anchors on the same slider first (Alt+click both; a red anchor pair counts as one anchor), then reopen this window')}
+            {t('convert.shape_need_two_nodes', 'Select exactly two anchors on the same slider (Alt+click or box-select; a red anchor pair counts as one anchor). The preview updates immediately.')}
           </div>
         ) : (
           <>

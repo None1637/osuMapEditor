@@ -55,7 +55,7 @@ section('Inspector.tsx: 入口按钮');
 {
   const src = readSrc('src/components/Inspector.tsx');
   const hits = src.match(/data-conv-apply="split-anchors"/g) ?? [];
-  assert(hits.length === 2, '单选/多选两个 Convert 区都有按钮');
+  assert(hits.length === 3, 'v727: 节点面板/单选滑条/单选非滑条三个互斥分支都有按钮');
   assert(/store\.nodeSelectionCount > 0/.test(src), '节点选区存在时才显示');
   assert(/store\.splitSelectedSliderNodes\(\)/.test(src), '点击调 store.splitSelectedSliderNodes');
 }

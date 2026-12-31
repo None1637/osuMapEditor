@@ -20,6 +20,8 @@ export interface MergeToken {
   sourceOrder: number;
   /** 令牌内第一个控制点在源滑条 B 控制点列中的下标 */
   sourcePointIndex: number;
+  /** v727: 源滑条中该令牌原本的重复点数 (中间键切换白/红锚点后不变, 用于编辑器内对应滑条点的选中高亮) */
+  sourceCount?: number;
 }
 export interface MergeRow {
   key: string;
@@ -53,6 +55,7 @@ export function tokenizeSlider(o: HitObject, sourceOrder: number): MergeToken[] 
       id: `${o.id}:${out.length}`,
       x: pts[i].x, y: pts[i].y,
       count: j - i + 1,
+      sourceCount: j - i + 1,
       sourceId: o.id, sourceOrder, sourcePointIndex: i,
     });
     i = j + 1;
@@ -93,14 +96,27 @@ export function rowsWithout(rows: MergeRow[], ids: Iterable<string>): MergeRow[]
   return rows.map(r => ({ key: r.key, tokens: r.tokens.filter(t => !selected.has(t.id)) })).filter(r => r.tokens.length > 0);
 }
 
+/** v727: 在指定下标插入令牌 (返回新数组) */
+export function insertTokensAt(tokens: MergeToken[], add: MergeToken[], index: number): MergeToken[] {
+  const next = tokens.slice();
+  const at = Math.max(0, Math.min(next.length, Math.round(index)));
+  next.splice(at, 0, ...add);
+  return next;
+}
+
+/** v727: 白锚点 (count=1) 与红锚点 (count=2 重复对) 互相转换; 返回新令牌, 不改入参 */
+export function toggleMergeTokenAnchor(tok: MergeToken): MergeToken {
+  return { ...tok, count: tok.count >= 2 ? 1 : 2 };
+}
+
 /** 按指定令牌顺序合并成新滑条 (未入谱面); 点数不足/长度≈0/含非滑条 → null */
-export function buildMergedSlider(_bm: Beatmap | null, sliders: HitObject[], tokenOrder: MergeToken[]): HitObject | null {
+function buildMerged(sliders: HitObject[], tokenOrder: MergeToken[], requireAllSources: boolean): HitObject | null {
   if (sliders.length < 2 || sliders.some(o => o.type !== 'slider')) return null;
   if (tokenOrder.length < 2) return null;
   const ids = new Set(sliders.map(o => o.id));
   if (!tokenOrder.every(t => ids.has(t.sourceId))) return null;
   // 每个选中滑条都必须有令牌参与, 防止空令牌行导致某个源滑条被静默丢弃
-  if (!sliders.every(o => tokenOrder.some(t => t.sourceId === o.id))) return null;
+  if (requireAllSources && !sliders.every(o => tokenOrder.some(t => t.sourceId === o.id))) return null;
   const pts: Vec2[] = [];
   for (const t of tokenOrder) {
     const n = Math.max(1, Math.round(t.count));
@@ -122,4 +138,16 @@ export function buildMergedSlider(_bm: Beatmap | null, sliders: HitObject[], tok
   };
   if (first.hitSampleRaw !== undefined) slider.hitSampleRaw = first.hitSampleRaw;
   return slider;
+}
+
+export function buildMergedSlider(_bm: Beatmap | null, sliders: HitObject[], tokenOrder: MergeToken[]): HitObject | null {
+  return buildMerged(sliders, tokenOrder, true);
+}
+
+/**
+ * v727: 合成排专用 — 按合成排最终令牌顺序生成滑条. 允许右键删点后某些源滑条不再贡献令牌
+ * (未贡献的源滑条会一起被替换掉); 其余校验 (来源合法/点数/长度) 与 buildMergedSlider 相同.
+ */
+export function buildMergedSliderFromResult(sliders: HitObject[], tokenOrder: MergeToken[]): HitObject | null {
+  return buildMerged(sliders, tokenOrder, false);
 }

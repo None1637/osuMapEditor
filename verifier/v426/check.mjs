@@ -31,12 +31,12 @@ section('Inspector.tsx: 变换区行布局韧性');
   assert(/w = 'flex-1 min-w-0'/.test(src), 'NumIn 默认 flex-1 min-w-0');
   assert(!/w="w-1[46]"/.test(src), '调用点固定宽 w-16/w-14 清零');
   assert((src.match(/grid grid-cols-2 gap-1/g) ?? []).length === 2, '旋转/镜像按钮排 grid grid-cols-2 ×2');
-  assert((src.match(/flex flex-col gap-1/g) ?? []).length === 4, '转换/生成按钮排 flex-col ×4 (单选/多选各 2)');
+assert((src.match(/flex flex-col gap-1/g) ?? []).length === 5, '转换/生成按钮排 flex-col ×5 (v727: 节点选区面板 +1)');
   assert(!/flex gap-1\.5 flex-wrap/.test(src), '旧转换区 flex-wrap 混排清零');
   assert(/inspector\.apply_scale[\s\S]{0,400}?<Btn className="w-full"/.test(src)
     || /<Btn className="w-full" title=\{t\('inspector\.apply_scale_tip'/.test(src), '缩放 Apply 按钮独占一行 w-full');
   assert((src.match(/whitespace-nowrap/g) ?? []).length >= 5, 'label whitespace-nowrap (origin×4 + rotate/scale/flip)');
-  assert((src.match(/data-conv-apply="split-anchors"/g) ?? []).length === 2, 'CDP 钩子 split-anchors ×2 保留');
+assert((src.match(/data-conv-apply="split-anchors"/g) ?? []).length === 3, 'CDP 钩子 split-anchors ×3 保留 (v727: 节点选区面板)');
   assert(src.includes('data-tf={testid}') && src.includes('testid="factor-y"'), 'data-tf 钩子保留');
 }
 

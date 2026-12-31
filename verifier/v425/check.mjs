@@ -41,7 +41,7 @@ section('Inspector.tsx: 引用 Btn 组件, 旧手写样式清零');
 section('Inspector.tsx: CDP 钩子原样保留');
 {
   const src = readSrc('src/components/Inspector.tsx');
-  assert((src.match(/data-conv-apply="split-anchors"/g) ?? []).length === 2, 'split-anchors ×2 (单选/多选)');
+  assert((src.match(/data-conv-apply="split-anchors"/g) ?? []).length === 3, 'split-anchors ×3 (v727: 节点面板/单选滑条/单选非滑条)');
   for (const hook of ['data-conv-open="stream"', 'data-conv-open="polygon"', 'data-conv-open="duplicate"', 'data-conv-open="split"', 'data-conv-open="symSlider"',
     'data-conv-apply="p2b"', 'data-conv-apply="b4toB"', 'data-conv-apply="merge"'])
     assert(src.includes(hook), `${hook} 保留`);

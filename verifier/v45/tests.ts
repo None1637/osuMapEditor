@@ -41,7 +41,10 @@ section('seekByBeats: 单红线 500ms, divisor 4 (步长 125)');
   assert(seekByBeats(tp, 4, 1000, -1) === 875, '红线上向后 -> 875 (首条红线可越界退)');
   assert(seekByBeats(tp, 4, 1000, 1, 4) === 1500, 'Shift 4 倍: 1000 -> 1500');
   assert(seekByBeats(tp, 4, 100, -1) === 0, '向后钳到 0');
-  assert(seekByBeats([], 4, 1000, 1) === 1000, '无红线不动');
+  // v727: 无红线时暂停滚轮同样按 500ms/divisor 步进 (播放分支 500ms 兜底), 用户反馈暂停不能预览
+  assert(seekByBeats([], 4, 1000, 1) === 1125, '无红线向前 -> 500/4=125ms 步进');
+  assert(seekByBeats([], 4, 1000, -1) === 875, '无红线向后 -> 500/4=125ms 步进');
+  assert(seekByBeats([], 1, 100, -1) === 0, '无红线向后钳到 0');
 }
 
 section('seekByBeats: 双红线 (1000/500, 2000/250), divisor 1');

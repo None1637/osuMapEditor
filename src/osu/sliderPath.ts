@@ -5,6 +5,7 @@ import { SliderPath, bsplineRawPath, parseBSplineType, sliderGeometryLength } fr
 import { convertCircleToBezierAnchors } from './freehand/freehandFit';
 import { editorPrefs } from './editorPrefs'; // v406: 滑条尾吸附节拍开关
 import { cacheObject, clearCacheIds, forgetCacheObject, registerCacheObject } from './objectCache'; // v655: 物件弱引用缓存
+import { stableMs } from './stableTime'; // v727: 放置时刻与左下角 stable 显示统一向下取整
 
 export { SliderPath, bsplineRawPath, flattenBezier, parseBSplineType, sliderGeometryLength } from './sliderGeometry'; // v645: 兼容既有调用方
 
@@ -328,7 +329,7 @@ export function placementLength(
   // v406: 滑条尾吸附关闭 — 直通几何全长 (放置幽灵预览与落盘同走本函数, 天然一致)
   if (!editorPrefs.sliderTailSnap) return Math.max(1, Math.floor(geometryLength));
   // v366: 与 finishSlider/finishFreehandSlider 落盘时刻同一公式 (就近吸附可落到 currentTime 之前)
-  const t = Math.round(snapPlacementTime(points, currentTime, beatSnap));
+  const t = stableMs(snapPlacementTime(points, currentTime, beatSnap)); // v727: stableMs — 与左下角 stable 显示同为 floor
   const { red } = timingAt(points, t);
   const vel = sliderVelocityAt(points, t, sliderMultiplier);
   const tickPx = vel * red.beatLength / sliderLengthSnapDivisor(beatSnap);
@@ -362,7 +363,7 @@ export function pendingSliderTimeline(
   pend: PendingPoint[], cursor: Vec2 | null, currentTime: number, beatSnap: number,
   distanceLock: boolean, distanceSpacing: number,
 ): { time: number; end: number } {
-  const time = Math.round(snapPlacementTime(points, currentTime, beatSnap));
+  const time = stableMs(snapPlacementTime(points, currentTime, beatSnap)); // v727: stableMs — 与落盘/左下角显示一致
   const vel = sliderVelocityAt(points, time, sliderMultiplier);
   const len = placementLength(points, currentTime, sliderMultiplier,
     computePendingPath(pend, cursor).length, distanceLock, distanceSpacing, beatSnap);

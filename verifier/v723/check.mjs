@@ -35,10 +35,10 @@ console.log('== A) 源码契约');
     'shapeGen: A/M/B 共线退化为 A→M→B 直线');
 
   const dlg = read('src/components/convert/ShapeGenDialog.tsx');
-  assert(/const \[target\] = useState<\{ id: number; indices: number\[\] \} \| null>\(\(\) => \{[\s\S]{0,320}store\.selectedNodes\.size !== 1/.test(dlg),
-    'ShapeGenDialog: 打开时固定捕获唯一滑条与所选节点下标 (target)');
-  assert(/useEffect\(\(\) => \{\s*if \(store\.selectedNodes\.size\) store\.clearNodeSelection\(\);\s*\}, \[\]\);/.test(dlg),
-    'ShapeGenDialog: 打开即清空旧 Alt 节点选区 (解锁, 窗口仍用捕获的 A/B)');
+  assert(/let target: \{ id: number; indices: number\[\] \} \| null = null;[\s\S]{0,300}store\.selectedNodes\.size === 1[\s\S]{0,220}store\.selectedNodes\.entries\(\)/.test(dlg),
+    'ShapeGenDialog (v727): 实时读取 store.selectedNodes 计算 A/B (每次渲染重算)');
+  assert(!/useState<\{ id: number; indices: number\[\] \} \| null>/.test(dlg) && !/useEffect\(\(\) => \{\s*if \(store\.selectedNodes\.size\) store\.clearNodeSelection\(\);\s*\}, \[\]\);/.test(dlg),
+    'ShapeGenDialog (v727): 不再固定目标, 打开时不再清空 Alt 节点选区');
   assert(/const \[arcRel, setArcRel\] = useState<\{ u: number; v: number \}>\(\(\) => \(\{\s*u: 0\.5, v: \(params\.direction === -1 \? -1 : 1\) \* 0\.5,/.test(dlg),
     'ShapeGenDialog: 圆弧中点默认位于半圆顶点 (u=0.5, v=±0.5)');
   assert(/generateShapeBetweenAnchors\(slider, firstIdx, secondIdx, params, \{\s*arcMid: arcMidX !== null && arcMidY !== null \? \{ x: arcMidX, y: arcMidY \} : undefined,\s*\}\)/.test(dlg),
@@ -179,13 +179,28 @@ console.log('== C) 真实 Electron: 打开即解锁 Alt 选区 / 预览红点拖
       };
     })()`);
     assert(opened.count.includes('2 / 2') && opened.previewLen !== null, `弹窗捕获 Alt 选中的 2/2 锚点并生成预览 (${opened.count})`);
-    assert(opened.nodes === 0, `打开弹窗即清空 Alt 节点选区 (剩余 ${opened.nodes} 个选中下标)`);
+    assert(opened.nodes === 2, `打开弹窗保留 Alt 节点选区 (当前 ${opened.nodes} 个选中下标)`);
     assert(opened.handle && Math.abs(opened.handle.x - 160) < 0.01 && Math.abs(opened.handle.y - 60) < 0.01,
       `默认圆弧中间红点 M=(160,60) (实际 ${opened.handle?.x?.toFixed(2)},${opened.handle?.y?.toFixed(2)})`);
     assert(opened.handle && Math.hypot(opened.handle.cx - opened.handle.client.x, opened.handle.cy - opened.handle.client.y) < 3,
       `红点手柄视觉位置与画布坐标一致 (偏差 ${opened.handle ? Math.hypot(opened.handle.cx - opened.handle.client.x, opened.handle.cy - opened.handle.client.y).toFixed(2) : '?'}px, zoom=${await evalJs('window.innerWidth + "x" + window.innerHeight')})`);
     assert(opened.previewLen !== null && near(opened.previewLen, Math.PI * 60 + 60, 1.2),
       `默认 AB 直径半圆弧预览总长 ≈ π×60+60 = 248.50 (实际 ${opened.previewLen?.toFixed(2)})`);
+
+    // v727: 窗口保持打开, 直接改选区 → 预览与 A/B 立即跟随 (无需重开)
+    await evalJs(`window.__osuStore.setSelectedNodes([[723101, 0], [723101, 1]])`);
+    await sleep(220);
+    const liveChanged = await evalJs(`(() => {
+      const s = window.__osuStore, el = document.querySelector('[data-dialog="shapeGen"]');
+      const pv = s.conversionPreview?.objects?.[0] ?? null;
+      return { count: el?.querySelector('[data-conv="shape-anchor-count"]')?.textContent ?? '', nodes: s.nodeSelectionCount,
+        previewLen: pv?.length ?? null, handle: document.querySelector('[data-shape-arc-handle]')?.getAttribute('data-arc-mid-y') ?? null };
+    })()`);
+    assert(liveChanged.count.includes('2 / 2') && liveChanged.nodes === 2 && liveChanged.previewLen !== null
+      && Math.abs(liveChanged.previewLen - opened.previewLen) > 10,
+      `窗口不重开, 选区改为相邻两锚点后预览立即变化 (${opened.previewLen?.toFixed(2)} → ${liveChanged.previewLen?.toFixed(2)})`);
+    await evalJs(`window.__osuStore.setSelectedNodes([[723101, 0], [723101, 2]])`);
+    await sleep(220);
 
     // 真实鼠标拖动预览红点: (160,60) → (160,90), 向 AB 靠近 → 圆弧变浅
     const dragFrom = { x: opened.handle.cx, y: opened.handle.cy };
@@ -209,8 +224,8 @@ console.log('== C) 真实 Electron: 打开即解锁 Alt 选区 / 预览红点拖
     assert(previewDragged.previewLen !== null && opened.previewLen !== null && previewDragged.previewLen < opened.previewLen - 20,
       `拖动红点向 AB 靠近: 圆弧变浅, 预览长度 ${opened.previewLen?.toFixed(2)} → ${previewDragged.previewLen?.toFixed(2)}`);
     assert(previewDragged.mCount === 2 && previewDragged.hasA && previewDragged.hasB, '预览经过新的 M 红锚点重复对, A/B 保持不动');
-    assert(previewDragged.nodes === 0 && previewDragged.src.id === opened.source.id && previewDragged.src.curveType === opened.source.curveType && previewDragged.src.n === opened.source.n,
-      '预览拖动不改源滑条, 也没有 Alt 选区被带着平行移动');
+    assert(previewDragged.nodes === 2 && previewDragged.src.id === opened.source.id && previewDragged.src.curveType === opened.source.curveType && previewDragged.src.n === opened.source.n,
+      '预览拖动不改源滑条, 原 Alt 选区保持');
 
     // 应用: 结果应使用拖动后的 M; 应用后选区清空, 窗口关闭
     const applyPt = await evalJs(`(() => { const r = document.querySelector('[data-dialog="shapeGen"] [data-conv="apply"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);

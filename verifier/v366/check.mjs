@@ -32,22 +32,22 @@ section('源码: placementLength/pendingSliderTimeline 基准时间 = 落盘时�
 {
   const sp = read('src/osu/sliderPath.ts');
   const placement = sp.match(/export function placementLength\([\s\S]*?\n\}/)?.[0] ?? ''; // v645: 后续注释增多，改按完整函数提取
-  assert(/const t = Math\.round\(snapPlacementTime\(points, currentTime, beatSnap\)\);/.test(placement),
-    'placementLength 内部先吸附+取整基准时间 (= 落盘 o.time 同公式)');
-  assert(/const t = Math\.round\(snapPlacementTime\(points, currentTime, beatSnap\)\);\s+const \{ red \} = timingAt\(points, t\);\s+const vel = sliderVelocityAt\(points, t, sliderMultiplier\);/.test(sp),
+  assert(/const t = stableMs\(snapPlacementTime\(points, currentTime, beatSnap\)\);/.test(placement),
+    'placementLength 内部先吸附+取整基准时间 (= 落盘 o.time 同公式; v727: stableMs 向下取整)');
+  assert(/const t = stableMs\(snapPlacementTime\(points, currentTime, beatSnap\)\);\s+\/\/ v727[^\n]*\n\s+const \{ red \} = timingAt\(points, t\);\s+const vel = sliderVelocityAt\(points, t, sliderMultiplier\);/.test(sp),
     'placementLength 的 timing/vel 以吸附后时刻 t 为准');
   assert(/const snapped = snapSliderLength\(points, t, sliderMultiplier, geometryLength, beatSnap\);/.test(sp),
     'snapSliderLength 同样以 t 为参考时刻 (lazer referenceTime = 滑条头)');
-  assert(/const time = Math\.round\(snapPlacementTime\(points, currentTime, beatSnap\)\);\s+const vel = sliderVelocityAt\(points, time, sliderMultiplier\);/.test(sp),
-    'pendingSliderTimeline: time 取整且 vel 用落盘时刻');
+  assert(/const time = stableMs\(snapPlacementTime\(points, currentTime, beatSnap\)\);\s+\/\/ v727[^\n]*\n\s+const vel = sliderVelocityAt\(points, time, sliderMultiplier\);/.test(sp),
+    'pendingSliderTimeline: time 取整且 vel 用落盘时刻 (v727: stableMs 向下取整)');
 }
 
 section('源码: 幽灵 time = 落盘时间公式 (v363 钳制撤销), 抗淡出移到 renderer');
 {
   const ec = read('src/components/EditorCanvas.tsx');
   assert(!/ghostTime/.test(ec), 'EditorCanvas 不再有 ghostTime 钳制 (幽灵与落盘同时间源)');
-  assert(/time: Math\.round\(snapTime\(store\.currentTime\)\), newCombo: store\.placeNewCombo/.test(ec), '圆圈幽灵 time = 落盘公式');
-  assert(/time: Math\.round\(snapPlacementTime\(bm\.timingPoints, store\.currentTime, store\.beatSnap\)\),/.test(ec), '滑条幽灵 time = 落盘公式');
+  assert(/time: stableMs\(snapTime\(store\.currentTime\)\), newCombo: store\.placeNewCombo/.test(ec), '圆圈幽灵 time = 落盘公式 (v727: stableMs)');
+  assert(/time: stableMs\(snapPlacementTime\(bm\.timingPoints, store\.currentTime, store\.beatSnap\)\),/.test(ec), '滑条幽灵 time = 落盘公式 (v727: stableMs)');
   const rd = read('src/osu/renderer.ts');
   assert(/const ghost = o\.id < 0;/.test(rd) && /const dt = ghost \? Math\.min\(dtRaw, -0\.001\) : dtRaw;/.test(rd),
     'renderer: 放置幽灵 (id<0) dt 钳到 <0 (按即将到来渲染)');

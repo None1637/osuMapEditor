@@ -1,11 +1,98 @@
 // v672: Timing Lab backend bridge — shared by Vite dev middleware and Electron's
 // embedded HTTP server. The renderer talks NDJSON over /api/timing/analyze; the
 // actual DSP/Beat This!/integer-BPM DP live in the vendored python_timing/osu_timing.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import readline from 'node:readline'
+
+// v727: Timing Lab 解释器发现 — 用户机器上 `python` 常命中 WindowsApps 的占位命令 (exit 9009),
+// 即使已安装 Python 或 py 启动器. 依次尝试显式配置、py -3、where 列出的 python、常见安装目录,
+// 排除占位命令; 多个可用解释器时优先具备 numpy/scipy/librosa/torch/torchaudio/beat_this 的一个.
+const TIMING_PY_IMPORTS = 'numpy, scipy, librosa, torch, torchaudio, beat_this'
+
+function probePython(interp, code, timeoutMs) {
+  try {
+    const r = spawnSync(interp.command, [...interp.args, '-c', code], {
+      encoding: 'utf8', timeout: timeoutMs, windowsHide: true,
+      env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+    })
+    if (r.error || r.status !== 0) return ''
+    return String(r.stdout ?? '').trim()
+  } catch { return '' }
+}
+
+/** v727: 候选 Python 3 解释器 (未探测), 供 discoverTimingPython 与健康检查使用. */
+export function pythonInterpreterCandidates(explicit) {
+  const out = []
+  const add = (command, args = []) => {
+    const cmd = command && String(command).trim()
+    if (!cmd) return
+    if (out.some(c => c.command === cmd && c.args.join('\u0000') === args.join('\u0000'))) return
+    out.push({ command: cmd, args: args.map(String) })
+  }
+  if (explicit) {
+    const s = String(explicit).trim()
+    const parts = s.split(/\s+/)
+    if (parts.length > 1 && !fs.existsSync(s)) add(parts[0], parts.slice(1)) // 支持 "py -3" 形式
+    else add(s)
+  }
+  if (process.platform === 'win32') {
+    add('py.exe', ['-3'])
+    add('py', ['-3'])
+    // PATH 里可能有多个 python.exe (WindowsApps 占位命令常排在最前); where 列出全部后逐个探测.
+    for (const exe of ['python.exe', 'python3.exe']) {
+      try {
+        const r = spawnSync('where.exe', [exe], { encoding: 'utf8', timeout: 4000, windowsHide: true })
+        if (r.status === 0) for (const line of String(r.stdout ?? '').split(/\r?\n/)) add(line.trim())
+      } catch { /* where 不可用 */ }
+    }
+    // 常见官方安装目录 (按版本号从新到旧).
+    const roots = [
+      process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs', 'Python') : '',
+      process.env.ProgramFiles || '',
+      process.env['ProgramFiles(x86)'] || '',
+      'C:\\',
+    ].filter(Boolean)
+    for (const root of roots) {
+      try {
+        const dirs = fs.readdirSync(root).filter(name => /^Python3\d+$/i.test(name))
+          .sort((a, b) => Number(b.replace(/\D/g, '')) - Number(a.replace(/\D/g, '')))
+        for (const name of dirs) {
+          const exe = path.join(root, name, 'python.exe')
+          if (fs.existsSync(exe)) add(exe)
+        }
+      } catch { /* 目录不存在或无权限 */ }
+    }
+  } else {
+    add('python3')
+    add('python')
+  }
+  return out
+}
+
+/**
+ * v727: 找出真正可用的 Python 3 解释器 (跳过 WindowsApps 的 9009 占位命令);
+ * 优先具备 Timing Lab 所需依赖的解释器, 找不到返回 interpreter:null.
+ */
+export function discoverTimingPython(explicit) {
+  const candidates = pythonInterpreterCandidates(explicit)
+  const label = c => (c.args.length ? `${c.command} ${c.args.join(' ')}` : c.command)
+  const working = []
+  for (const c of candidates) {
+    if (probePython(c, 'import sys; print(sys.version_info[0])', 5000) === '3') working.push(c)
+  }
+  if (!working.length) {
+    return { interpreter: null, label: '', candidates: candidates.map(label), missingDeps: false }
+  }
+  for (const c of working) {
+    if (probePython(c, `import ${TIMING_PY_IMPORTS}; print("ok")`, 20000) === 'ok') {
+      return { interpreter: c, label: label(c), candidates: candidates.map(label), missingDeps: false }
+    }
+  }
+  return { interpreter: working[0], label: label(working[0]), candidates: candidates.map(label), missingDeps: true }
+}
 
 const DEFAULTS = {
   mode: 'refine', split: true, tuneBpm: false,
@@ -95,13 +182,20 @@ export function createTimingHandler(cfg) {
   const serviceRoot = path.resolve(cfg.serviceRoot ?? path.join(appRoot, 'python_timing'))
   const modelDefault = path.resolve(cfg.model ?? process.env.OSU_TIMING_MODEL ?? path.join(appRoot, 'models', 'final0.ckpt'))
   const cacheRootDefault = path.resolve(cfg.cacheRoot ?? path.join(appRoot, 'timing_cache'))
-  const python = cfg.python ?? process.env.OSU_TIMING_PYTHON ?? 'python'
+  const explicitPython = cfg.python ?? process.env.OSU_TIMING_PYTHON ?? null
+  let pythonInfo = null
+  const getPython = () => {
+    if (!pythonInfo) pythonInfo = discoverTimingPython(explicitPython)
+    return pythonInfo
+  }
 
   async function health() {
+    const py = getPython()
     return {
       ok: fs.existsSync(path.join(serviceRoot, 'osu_timing', 'worker.py')) && fs.existsSync(modelDefault),
       engine: 'Beat This! final0 + integer-BPM DP',
-      model: modelDefault, modelPresent: fs.existsSync(modelDefault), python,
+      model: modelDefault, modelPresent: fs.existsSync(modelDefault), python: py.label || 'python',
+      pythonFound: !!py.interpreter, pythonMissingDeps: py.missingDeps, pythonCandidates: py.candidates,
       pythonPackage: serviceRoot, cacheRoot: cacheRootDefault,
     }
   }
@@ -190,8 +284,17 @@ export function createTimingHandler(cfg) {
       if (obj) send(obj)
       if (!res.writableEnded) res.end()
     }
+    const py = getPython()
+    if (!py.interpreter) {
+      finish({
+        type: 'error',
+        message: '找不到可用的 Python 3 分析引擎。Timing Lab 需要本机安装 Python 3 以及依赖 numpy、scipy、librosa、torch、torchaudio、beat_this；'
+          + '安装后重新打开 Timing Lab，或设置环境变量 OSU_TIMING_PYTHON 指向 python.exe。',
+      })
+      return
+    }
     try {
-      child = spawn(python, ['-u', '-m', 'osu_timing.worker'], {
+      child = spawn(py.interpreter.command, [...py.interpreter.args, '-u', '-m', 'osu_timing.worker'], {
         cwd: appRoot,
         env: { ...process.env, PYTHONPATH: [serviceRoot, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter), PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', OSU_TIMING_MODEL: modelDefault },
         stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
@@ -200,7 +303,7 @@ export function createTimingHandler(cfg) {
       finish({ type: 'error', message: `无法启动 Python 分析引擎: ${e.message}` }); return
     }
     send({ type: 'stage', stage: 'spawn', progress: 1, title: '启动 Timing Lab 引擎', detail: `Beat This! final0 · ${options.mode === 'auto' ? '自动整数 BPM' : '细化现有红线'}` })
-    child.on('error', e => finish({ type: 'error', message: `无法启动 Python 分析引擎 (${python}): ${e.message}` }))
+    child.on('error', e => finish({ type: 'error', message: `无法启动 Python 分析引擎 (${py.label}): ${e.message}` }))
     child.stderr.on('data', c => { stderr = (stderr + c.toString()).slice(-8000) })
     const rl = readline.createInterface({ input: child.stdout })
     rl.on('line', line => {
@@ -215,7 +318,10 @@ export function createTimingHandler(cfg) {
     child.on('close', code => {
       if (!gotResult) {
         const tail = stderr.trim().split(/\r?\n/).slice(-6).join(' | ')
-        finish({ type: 'error', message: `分析引擎异常退出 (code ${code})${tail ? ': ' + tail : ''}`, stderr: stderr.slice(-4000) })
+        const depsHint = (py.missingDeps || /ModuleNotFoundError|No module named/i.test(stderr))
+          ? ' — Timing Lab 缺少 Python 依赖，请用该解释器安装: ' + py.label + ' -m pip install numpy scipy librosa torch torchaudio beat-this'
+          : ''
+        finish({ type: 'error', message: `分析引擎异常退出 (code ${code})${tail ? ': ' + tail : ''}${depsHint}`, stderr: stderr.slice(-4000) })
       } else finish()
     })
     res.on('close', () => { if (!res.writableEnded && child && !ended) { try { child.kill() } catch { /* already gone */ } } })

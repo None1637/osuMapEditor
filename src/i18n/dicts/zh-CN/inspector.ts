@@ -62,6 +62,9 @@ export const zhCN: Record<string, string> = {
   'inspector.split_slider': '拆分滑条 (等时间)',
   // v409: 选中锚点处分割 (节点选区存在时显示)
   'inspector.split_at_anchors': '在锚点处分割',
+  'inspector.node_selection_title': '滑条节点', // v727: 节点选区功能面板
+  'inspector.tail_to_red': '把尾端改为红锚点 (保持形状)', // v727
+  'inspector.tail_to_red_tip': '把选中滑条的尾端变成红锚点, 路径形状与长度保持不变 (直线/圆弧/Catmull/B 样条会先无损转为贝塞尔控制点)', // v727
   'inspector.symmetric_slider': '对称滑条',
   'inspector.anchor_stamp': '插入锚点 (弹簧)', // v486
   'inspector.shape_gen': '在两锚点间插入图形', // v690; v719 两点语义

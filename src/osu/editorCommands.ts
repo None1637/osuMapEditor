@@ -19,7 +19,7 @@ export const isEditorCommandId = (id: string): id is EditorCommandId => COMMAND_
 
 /** 测试可注入最小 store 表面；生产默认仍是同一个 EditorStore 实例。 */
 export type EditorCommandStore = Pick<typeof store,
-  'beatmap' | 'selected' | 'currentTime' | 'beatSnap'
+  'beatmap' | 'selected' | 'selectedNodes' | 'currentTime' | 'beatSnap'
   | 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAllObjects'
   | 'openConversion' | 'reverseSelected' | 'openTransformDialog'
   | 'clearHitSounds' | 'resetComboFlags' | 'resetBreaks' | 'nudgeSelectedBySnap'
@@ -30,6 +30,14 @@ export type EditorCommandStore = Pick<typeof store,
 function selectedSingleSlider(s: EditorCommandStore) {
   if (!s.beatmap || s.selected.size !== 1) return null;
   const o = s.beatmap.hitObjects.find(o => s.selected.has(o.id));
+  return o?.type === 'slider' ? o : null;
+}
+
+/** v727: 节点选区只涉及一个滑条时返回该滑条 — Alt 点选/框选节点可独立于物件选区, 右侧按钮按它打开图形窗口 */
+function selectedNodeHostSlider(s: EditorCommandStore) {
+  if (!s.beatmap || s.selectedNodes.size !== 1) return null;
+  const id = [...s.selectedNodes.keys()][0];
+  const o = s.beatmap.hitObjects.find(x => x.id === id);
   return o?.type === 'slider' ? o : null;
 }
 
@@ -83,7 +91,7 @@ export function executeEditorCommand(id: EditorCommandId, s: EditorCommandStore 
     case 'sym-slider': if (selectedSingleSlider(s)) s.openConversion('symSlider'); return;
     case 'split': if (selectedSingleSlider(s)) s.openConversion('split'); return;
     case 'anchor-stamp': if (selectedSingleSlider(s)) s.openConversion('anchorStamp'); return;
-    case 'shape-gen': if (selectedSingleSlider(s)) s.openConversion('shapeGen'); return;
+    case 'shape-gen': if (selectedNodeHostSlider(s) || selectedSingleSlider(s)) s.openConversion('shapeGen'); return;
     case 'convert-all-b4': s.convertAllBSplineSliders(); return;
     case 'convert-all-bezier-b4': s.convertAllBezierSlidersToB4(); return;
   }

@@ -23,17 +23,17 @@ console.log('== A) 源码契约');
   assert(/export function flattenRowTokens\(rows: MergeRow\[\]\): MergeToken\[\]/.test(mo), 'mergeOrder: 导出 flattenRowTokens (多排压平成令牌序列)');
   const md = read('src/components/convert/MergeOrderDialog.tsx');
   assert(/import \{[\s\S]{0,160}flattenRowTokens/.test(md), 'MergeOrderDialog 引入 flattenRowTokens');
-  assert(/const previewRows = useMemo\(/.test(md) && /moveTokens\(rows, drag\.ids, dropKey, dropIndex\)/.test(md),
-    'v720: 拖动中 previewRows = 把被拖令牌按落点插入后的排 (dropKey/dropIndex)');
-  assert(/const previewMerged = useMemo\([\s\S]{0,220}buildMergedSlider\(bm, sliders, flattenRowTokens\(previewRows\)\)/.test(md),
+  assert(/const previewDraft: Draft = /.test(md) && /moveTokens\(rows, drag\.ids, drop\.key, drop\.index\)/.test(md),
+    'v720: 拖动中 previewDraft = 把被拖令牌按落点插入后的排/合成排 (v727 实时落点)');
+  assert(/flattenRowTokens\(previewDraft\.rows\)/.test(md) && /buildMergedSlider\(bm, sliders, previewOrder\)/.test(md),
     'v720: previewMerged 对所有排 (不要求 rows.length===1) 按当前压平顺序构建');
   assert(/useConversionPreview\([\s\S]{0,220}previewMerged[\s\S]{0,220}\[previewMerged\]/.test(md),
     'v720: useConversionPreview 始终使用全程预览 previewMerged');
   assert(/previewMerged && sliders\.length \? \{ hideIds: sliders\.map\(o => o\.id\), objects: \[previewMerged\] \} : null/.test(md),
     'v720: 预览隐藏源滑条并显示当前合并结果 (多排时也显示)');
-  assert(/data-merge-live=\{rows\.length === 1 \? 'final' : 'tentative'\}/.test(md) && /merge_order_preview_summary/.test(md),
-    'v720: 多排时摘要显示 tentative 实时预览文案');
-  assert(/const merged = useMemo\(\s*\(\) => \(rows\.length === 1 \? buildMergedSlider\(bm, sliders, rows\[0\]\.tokens\) : null\)/.test(md)
+  assert(/data-merge-live=\{finalReady \? 'final' : 'tentative'\}/.test(md) && /merge_order_preview_summary/.test(md),
+    'v720: 多排时摘要显示 tentative 实时预览文案 (v727: 合成排有内容时为 final)');
+  assert(/const merged = useMemo\([\s\S]{0,400}rows\.length === 1[\s\S]{0,140}buildMergedSlider\(bm, sliders, rows\[0\]\.tokens\)/.test(md)
     && /disabled=\{!merged\} \/>/.test(md) && /if \(merged\) store\.applyConversion/.test(md),
     '合并仍只在只剩一排时启用; 多排预览不代表允许应用');
   const zh = read('src/i18n/dicts/zh-CN/convert.ts');

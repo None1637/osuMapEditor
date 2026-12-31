@@ -25,7 +25,7 @@ fs.unlinkSync(out);
 console.log('== A) 源码: 尺寸来源 + 所有源数据转换的实时刷新');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 726, '当前小版本号 = 711 (v711 一键对齐 + 曲库排序方向后递增)');
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 727, '当前小版本号 = 711 (v711 一键对齐 + 曲库排序方向后递增)');
   const sg = read('src/osu/convert/shapeGen.ts');
   assert(/export function shapeAnchorEdgeLength\(o: HitObject, nodeIndex: number\): number \| null/.test(sg), 'v700: 导出 shapeAnchorEdgeLength');
   assert(/export interface ShapeGenOptions[\s\S]{0,200}useAnchorEdge\?: boolean/.test(sg), 'v700: ShapeGenOptions.useAnchorEdge');

@@ -42,7 +42,7 @@ fs.unlinkSync(out);
   assert(/data-conv-open="shapeGen"/.test(insp) && /executeEditorCommand\('shape-gen'\)/.test(insp), 'Inspector 单选滑条分支: 新按钮接线');
   assert(/id="inspector\.shape-gen"/.test(insp), '按钮永久 UI 控件 ID');
   const cmd = read('src/osu/editorCommands.ts');
-  assert(/'shape-gen'/.test(cmd) && /case 'shape-gen': if \(selectedSingleSlider\(s\)\) s\.openConversion\('shapeGen'\)/.test(cmd), '共享命令层 case shape-gen');
+assert(/'shape-gen'/.test(cmd) && /case 'shape-gen': if \(selectedNodeHostSlider\(s\) \|\| selectedSingleSlider\(s\)\) s\.openConversion\('shapeGen'\)/.test(cmd), '共享命令层 case shape-gen (v727: 节点所属滑条或单选滑条)');
   const app = read('src/App.tsx');
   assert(/import \{ ShapeGenDialog \} from '@\/components\/convert\/ShapeGenDialog'/.test(app) && /\{store\.conversionDialog === 'shapeGen' && <ShapeGenDialog \/>\}/.test(app), 'App 挂载 ShapeGenDialog');
   const st = read('src/osu/store.ts');

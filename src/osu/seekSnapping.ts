@@ -11,7 +11,10 @@ import type { TimingPoint } from './parser';
  */
 export function seekByBeats(points: TimingPoint[], divisor: number, current: number, direction: 1 | -1, amount = 1): number {
   const reds = points.filter(p => p.uninherited);
-  if (!reds.length || divisor <= 0 || amount <= 0) return current;
+  if (divisor <= 0 || amount <= 0) return current;
+  // v727: 无红线谱面暂停滚轮预览 — 播放分支用 500ms 兜底, 暂停分支同样按 500ms/divisor 步进
+  // (此前直接返回 current, 导致无红线图暂停时滚轮完全不动; 用户反馈「播放可以、暂停不能预览」).
+  if (!reds.length) return Math.max(0, current + (500 / divisor) * amount * direction);
   const redAt = (t: number) => {
     let r = reds[0];
     for (const p of reds) { if (p.time > t + 1e-6) break; r = p; }
@@ -39,10 +42,9 @@ export function seekByBeats(points: TimingPoint[], divisor: number, current: num
 // ---- v193: 滚轮 seek (对齐 lazer Editor.OnScroll + EditorClock.seek) ----
 
 /**
- * 播放中滚轮步长 (lazer Editor.cs seek 播放分支 + EditorClock.seek):
- *   amount = beatDivisor × (BPM/120), EditorClock 再 ×(1 + 250/(int)BeatLength) (C# 整数除法);
- *   乘回 BeatLength/divisor 后净步长 = BeatLength × (BPM/120) × factor — 墙钟基准恒定 500ms,
- *   >240bpm 时 factor=2 (1000ms), >480bpm 时 3, 以此类推; 播放中不吸附网格。
+ * 播放中滚轮步长 (v725 起对齐 stable 实测):
+ *   BeatLength × (1 + 250/(int)BeatLength) — 120bpm 一格 1 白线, 240bpm 一格 2 白线,
+ *   不再乘 lazer 的 BPM/120; 播放中不吸附网格。
  */
 export function playingWheelStepMs(points: TimingPoint[], current: number): number {
   const reds = points.filter(p => p.uninherited);

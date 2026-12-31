@@ -46,8 +46,8 @@ console.log('== A) 源码契约');
   }
   const md = read('src/components/convert/MergeOrderDialog.tsx');
   assert(/data-merge-token=/.test(md) && /data-merge-row=/.test(md) && /data-merge-box/.test(md), 'MergeOrderDialog: 令牌/排/框选矩形渲染挂载点');
-  assert(/rowsWithout\(rows, draggedIds\)/.test(md) && /moveTokens\(prev, drag\.ids, finalDrop\.key, finalDrop\.index\)/.test(md),
-    'MergeOrderDialog: 拖动中预览移除 + 落点插入 moveTokens');
+  assert(/rowsWithout\(rows, drag\.ids\)/.test(md) && /moveTokens\(rows, drag\.ids, finalDrop\.key, finalDrop\.index\)/.test(md),
+    'MergeOrderDialog: 拖动中预览移除 + 落点插入 moveTokens (v727: previewDraft / 合成排)');
   assert(/testid="merge-spacing"/.test(md) && /testid="merge-point-size"/.test(md), 'MergeOrderDialog: 点间距 / 点大小可调');
   assert(/backgroundColor: colorOf\(tok\.sourceOrder\)/.test(md), 'MergeOrderDialog: 令牌按来源滑条着色');
   assert(/e\.shiftKey \|\| e\.ctrlKey \|\| e\.metaKey/.test(md) && /kind: 'box'/.test(md), 'MergeOrderDialog: 框选 + Shift/Ctrl 加选');
@@ -64,7 +64,7 @@ console.log('== A) 源码契约');
   const st = read('src/osu/store.ts');
   assert(/'mergeOrder'/.test(st), 'store.conversionDialog 联合类型含 mergeOrder');
   const app = read('src/App.tsx');
-  assert(/import \{ MergeOrderDialog \} from '@\/components\/convert\/MergeOrderDialog'/.test(app)
+  assert(/import \{ MergeOrderDialog, mergeOrderHistoryStep \} from '@\/components\/convert\/MergeOrderDialog'/.test(app)
     && /\{store\.conversionDialog === 'mergeOrder' && <MergeOrderDialog \/>\}/.test(app), 'App 挂载 MergeOrderDialog');
   assert(/selMultiSliders: selCount >= 2/.test(app) && /s\.selMultiSliders/.test(app), 'App: 上报 selMultiSliders 菜单置灰状态');
   const ui = read('src/osu/uiLayout.ts');

@@ -7097,3 +7097,20 @@
   - 回归通过：v726、v725、v193、v346、v623、v618、v649、v640、v631、v639、v641、v6、v122、v251、v509、v382、v385、v619、v697、v699、v700、v703、v707、v708、v723、v724。
   - 说明：v628/v637 两个旧回环验证器在本轮环境中录到系统其他声音，瞬态峰值数为 24/32（期望 4）而失败；其偏移断言受峰值匹配污染，未作为通过依据；12kHz 过滤标记的测量与 v726 结构断言均通过。
 - 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 726；`npm run build`、`npm run build:bass` 通过；本地 `native/BassAudioSidecar/publish` 已重建。本版尚未发布。
+
+## v727 — Discord 新反馈修复批次 (soulten)
+
+- 反馈来源：Discord 私信 soulten 11 条未读 (2026-12-31)。
+- 修复/新增：
+  - 无红线暂停滚轮：`seekByBeats` 在无红线时按 `500ms / beatSnap` 步进 (与播放分支 500ms 兜底一致)；v45/v193 断言更新。
+  - 放置时间 733/734：`sliderPath` / `EditorCanvas` / `store` 的放置时间统一 `stableMs` 向下取整 (与左下角 `stableTimestamp` 显示一致)，幽灵预览与落盘同源。
+  - 图形窗口实时选区：`ShapeGenDialog` 每次渲染读取 `store.selectedNodes`，选区变化立即刷新预览，无需重开；应用前/后仍清节点选区解锁；v723 断言与真实 Electron 流程更新 (新增窗口不重开切换 A/B 的检查)。
+  - Alt 节点选区右侧功能：`Inspector` 在无物件选区等分支显示节点面板 (在锚点处分割、在两锚点间插入图形)；`editorCommands` 的 `shape-gen` 允许节点所属滑条；单选非滑条时补分割按钮。
+  - 尾端红锚点：新增 `store.makeSelectedSliderTailsRed` + Inspector 按钮；L/P/C/B 通过 `sliderToBezierSegments` / `segmentsToPoints` 无损转贝塞尔，末尾追加两份重复点 (一份开启红锚点分段、一份退化尾段)，保持路径形状与 length；一次 undo。
+  - 全局滚动条与下拉：`index.css` 全局细滚动条 (8px, 主题粉紫, Firefox thin/scrollbar-color) + `select option/optgroup` 深色底浅色字。
+  - 皮肤空滑条音效：`applySkinSamples` 将皮肤目录中 0 字节/解码失败/0 时长的文件视为显式静音，记录 `silencedSkinStems` 并移除内置缓冲；一次性 hitsound 与 sliderslide 循环不回退默认；恢复默认皮肤清空记录。
+  - Timing Lab Python：`server/timingCore.mjs` 增加 `discoverTimingPython` / `pythonInterpreterCandidates`，依次探测显式配置、`py -3`、`where` 列出的 python、常见安装目录，跳过 WindowsApps 9009 占位命令，优先有依赖的解释器；找不到或缺少依赖时给出明确安装提示；健康检查报告解释器。
+  - 合并窗口增强：新增底部合成排，令牌显示数字；红锚点红边+角标、白锚点白边；合成排右键删除、中键切换白/红锚点；Ctrl+Z/Ctrl+Y (含 Electron 菜单) 走窗口内历史；令牌选中映射到编辑器源滑条节点选区；单选点显示编号/坐标/锚点/来源详情；合成排应用支持删点后的部分来源合并。
+- 验证：`node verifier/v727/check.mjs` 通过 (源码/纯函数/Python 发现/真实 Electron：合成排交互、撤销重做、节点高亮、详情、应用、尾端红锚点、节点面板、皮肤静音、样式计算值)。相关回归通过：v15、v45、v83、v193、v346、v366、v409、v425、v426、v690、v697、v699、v700、v701、v703、v704、v707、v708、v719、v720、v723、v724、v725、v726、v727；补充回归 v10、v11、v101、v122、v251、v509、v530、v537、v618、v619、v623、v631、v639、v640、v649、ui-audit 通过。
+- 未包含：Timing Lab 未打包 Python 运行时 — 本机没有 Python 3 或所需依赖时仍需安装 (错误提示会给出安装命令)；皮肤中完全缺文件仍按 osu!/lazer 的默认皮肤回退，空文件/0 时长文件按显式静音处理。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 727；`npm run build` 通过；无 native 改动。本版尚未发布。

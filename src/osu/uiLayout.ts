@@ -88,6 +88,7 @@ export const UI_CONTROLS: UiControlDefinition[] = [
     ['split-anchors', 'inspector.split_at_anchors'], ['polygon', 'inspector.polygon_generate'],
     ['duplicate', 'inspector.duplicate'], ['split', 'inspector.split_slider'], ['symmetric', 'inspector.symmetric_slider'],
     ['anchor-stamp', 'inspector.anchor_stamp'], ['shape-gen', 'inspector.shape_gen'], ['delete', 'inspector.delete'],
+    ['tail-red', 'inspector.tail_to_red'], // v727: 尾端转红锚点 (保持形状)
   ] as const).map(([id, defaultTextKey]) => ({ id: `inspector.${id}`, kind: 'button' as const, defaultTextKey })),
   ...(['origin-selection', 'origin-playfield', 'origin-custom', 'origin-x', 'origin-y', 'rotate-angle',
     'scale-x', 'scale-y', 'time', 'x', 'y', 'curve-type', 'length', 'repeats', 'end-time', 'new-combo',

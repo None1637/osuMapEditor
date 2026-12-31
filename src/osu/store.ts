@@ -40,7 +40,8 @@ import { dropSpectroCols } from './waveformData'; // v447: 离开频谱模式释
 import { tNow } from '@/i18n'; // v346: 多语言
 import { analyzeAlignment, analyzeAlignmentEnds, applyAlignment, applyAlignmentEnds, type AlignmentReport } from './alignAll'; // v711: 一键对齐全部; v715: 只对齐物件尾
 import { adjustObjectsForBpmChange } from './timingAdjust'; // v713: 编辑红线 BPM 时按 lazer 默认行为重算区间内物件
-import { normalizeStableTimes } from './stableTime'; // v718: 对齐后把时间归一化到旧格式整数毫秒
+import { normalizeStableTimes, stableMs } from './stableTime'; // v718: 对齐后把时间归一化到旧格式整数毫秒; v727: stableMs 放置取整
+import { sliderToBezierSegments, segmentsToPoints } from './convert/bezierPath'; // v727: 尾端转红锚点 (形状不变) 的贝塞尔转换
 
 type Snapshot = BeatmapSnapshot; // v647: 类型移至 beatmapDocument，store 内部签名不变
 
@@ -101,6 +102,33 @@ function loadWaveMode(): 'wave' | 'spectro' {
 }
 function loadWaveOnTop(): boolean {
   try { return localStorage.getItem(LS_WAVE_ON_TOP) === '1'; } catch { return false; }
+}
+
+/**
+ * v727: 返回把滑条尾端变成红锚点的贝塞尔控制点列 (含头), 路径形状不变; 已经是红尾返回 null.
+ *  - B: 控制点原样保留, 末尾追加两份重复尾点;
+ *  - L / P / C / B<n>: 先经 sliderToBezierSegments (与稳定版转换同一路径) 无损转成贝塞尔段,
+ *    再由 segmentsToPoints 合并; 各原分段接缝以重复点 (红锚点) 保持分段形状, 最后追加重复尾点.
+ *  - 中间白锚点在 B 格式下需要红锚点重复对才能保持原分段形状, 因此这些接缝也会成为红锚点.
+ *  - 末尾为什么要追加两份: stable/lazer 的 convertPoints 不允许最后一个控制点开启新段, 只追加一份时
+ *    重复点会留在同一贝塞尔段内 (阶数升高, 形状改变). 追加两份后前一份开启红锚点分段, 后一份构成
+ *    退化尾段, 原段控制点与形状保持不变.
+ */
+export function sliderPointsWithRedTail(o: HitObject): { x: number; y: number }[] | null {
+  const pts: { x: number; y: number }[] = [{ x: o.x, y: o.y }, ...(o.curvePoints ?? [])];
+  if (pts.length < 2) return null;
+  const last = pts[pts.length - 1], prev = pts[pts.length - 2];
+  if (last.x === prev.x && last.y === prev.y) return null; // 已经是红尾
+  let base: { x: number; y: number }[];
+  if (o.curveType === 'B') base = pts.map(p => ({ x: p.x, y: p.y }));
+  else base = segmentsToPoints(sliderToBezierSegments(o));
+  if (base.length < 2) return null;
+  const bLast = base[base.length - 1], bPrev = base[base.length - 2];
+  if (!(bLast.x === bPrev.x && bLast.y === bPrev.y)) {
+    base.push({ x: bLast.x, y: bLast.y });
+    base.push({ x: bLast.x, y: bLast.y });
+  }
+  return base;
 }
 
 class EditorStore {
@@ -490,6 +518,8 @@ class EditorStore {
   private hitBuffers = new Map<string, AudioBuffer>(); // stem(如 "soft-hitnormal") -> 谱面自定义采样
   private defaultBuffers = new Map<string, AudioBuffer>(); // 默认 hitsound (回退用; 皮肤目录采样会覆盖对应 stem)
   private skinSampleStems = new Set<string>(); // 被皮肤目录覆盖的默认 stem (恢复默认时移除)
+  /** v727: 皮肤显式静音的 stem (空文件/解码失败/0 时长) — 播放时不再回退内置默认 sampling */
+  private silencedSkinStems = new Set<string>();
   private defaultsLoading = false;
   private samplesToken = 0;
   // sliderslide 循环音: 随事件表重建, 播放中按 lookahead 排程, 暂停/seek 时停止
@@ -1062,9 +1092,14 @@ class EditorStore {
           let buf = this.hitBuffers.get(soundId);
           let used = soundId;
           if (!buf && fallbacks) for (const f of fallbacks) { buf = this.hitBuffers.get(f); if (buf) { used = f; break; } }
-          if (!buf) { buf = this.defaultBuffers.get(soundId); if (buf) used = 'def:' + soundId; }
+          if (!buf) {
+            // v727: 皮肤显式静音 (空 sliderslide/slidertick 等) 直接静音, 不回退内置默认
+            if (this.silencedSkinStems.has(soundId)) { this.debugPush(NaN, soundId, volume ?? 100, 'SILENCED', 'hit'); return; }
+            buf = this.defaultBuffers.get(soundId); if (buf) used = 'def:' + soundId;
+          }
           if (!buf) {
             const sound = soundId.slice(soundId.indexOf('-') + 1).replace(/\d+$/, '');
+            if (this.silencedSkinStems.has(`normal-${sound}`)) { this.debugPush(NaN, soundId, volume ?? 100, 'SILENCED', 'hit'); return; }
             buf = this.defaultBuffers.get(`normal-${sound}`);
             if (buf) used = `def:normal-${sound}`;
           }
@@ -1104,18 +1139,34 @@ class EditorStore {
     }
   }
 
-  /** 应用皮肤目录中的 hitsound 采样: 覆盖同名默认 stem (osu! 行为: 皮肤音效优先于内置默认) */
+  /**
+   * 应用皮肤目录中的 hitsound 采样: 覆盖同名默认 stem (osu! 行为: 皮肤音效优先于内置默认).
+   * v727: 皮肤里存在但为空/解码失败/0 时长的文件 = 显式静音 (stable 常见做法: 0 字节 sliderslide/slidertick),
+   *   记入 silencedSkinStems 并移除内置缓冲, 播放时不再回退 normal-同音效; 皮肤完全缺文件的 stem 仍用内置默认.
+   */
   async applySkinSamples(files: Map<string, File>): Promise<number> {
     if (!this.actx) this.actx = new AudioContext();
     const actx = this.actx;
     let loaded = 0;
     await Promise.all([...files].map(async ([stem, file]) => {
       try {
-        const buf = await actx.decodeAudioData(await file.arrayBuffer());
-        this.defaultBuffers.set(stem, buf);
+        const data = await file.arrayBuffer();
+        const buf = data.byteLength > 0 ? await actx.decodeAudioData(data) : null;
+        if (buf && buf.duration > 0) {
+          this.defaultBuffers.set(stem, buf);
+          this.silencedSkinStems.delete(stem);
+          loaded++;
+        } else {
+          this.defaultBuffers.delete(stem);
+          this.silencedSkinStems.add(stem);
+        }
         this.skinSampleStems.add(stem);
-        loaded++;
-      } catch { /* 单个采样解码失败忽略 */ }
+      } catch {
+        // v727: 损坏/空文件同样按显式静音处理, 不让内置默认采样回填
+        this.defaultBuffers.delete(stem);
+        this.silencedSkinStems.add(stem);
+        this.skinSampleStems.add(stem);
+      }
     }));
     return loaded;
   }
@@ -1124,6 +1175,7 @@ class EditorStore {
   resetSkinSamples() {
     for (const stem of this.skinSampleStems) this.defaultBuffers.delete(stem);
     this.skinSampleStems.clear();
+    this.silencedSkinStems.clear();
     this.defaultsLoading = false;
     this.ensureDefaultSamples();
   }
@@ -1254,7 +1306,10 @@ class EditorStore {
       if (at0 === null) continue; // 已开始的循环不补播 (与 seek 静音一致)
       const at = Math.round(at0 * srL) / srL;
       const endAt = endAt0 === null ? null : Math.round(endAt0 * srL) / srL;
-      const buf = this.hitBuffers.get(lp.soundId) ?? this.defaultBuffers.get(lp.soundId) ?? this.defaultBuffers.get('normal-sliderslide');
+      // v727: 皮肤显式静音的 sliderslide 不回退内置默认
+      const silenced = this.silencedSkinStems.has(lp.soundId);
+      const buf = this.hitBuffers.get(lp.soundId) ?? (silenced ? undefined
+        : (this.defaultBuffers.get(lp.soundId) ?? this.defaultBuffers.get('normal-sliderslide')));
       if (!buf) continue;
       this.debugPush(lp.startMs, lp.soundId, lp.volume ?? 100, 'loop:' + lp.soundId, 'loop');
       const src = this.actx.createBufferSource();
@@ -2045,7 +2100,7 @@ class EditorStore {
     const pts = clip.map(d => ({ x: head.x + d.x, y: head.y + d.y }));
     const o: HitObject = {
       id: genId(), type: 'slider', x: pts[0].x, y: pts[0].y,
-      time: Math.round(snapPlacementTime(bm.timingPoints, atTime, this.beatSnap)), // v357/v380: 与物件粘贴同一吸附锚点
+      time: stableMs(snapPlacementTime(bm.timingPoints, atTime, this.beatSnap)), // v357/v380: 与物件粘贴同一吸附锚点; v727: floor
       newCombo: false, comboSkip: 0, hitSound: 0,
       curveType: resolveSliderCurveType(pts, 'L'), curvePoints: pts.slice(1), slides: 1, length: 0,
     };
@@ -2097,6 +2152,31 @@ class EditorStore {
     bm.hitObjects.sort((a, b) => a.time - b.time);
     this.selectedNodes.clear();
     this.selected = new Set(newIds);
+    this.emit();
+  }
+
+  /**
+   * v727: 把选中滑条的尾端改成红锚点, 路径形状与 length 不变.
+   * 选中集内滑条与节点选区所属滑条都算目标; 已是红尾的跳过; 至少一处变化时一次 undo + invalidatePath + emit.
+   */
+  makeSelectedSliderTailsRed() {
+    const bm = this.beatmap;
+    if (!bm || this.lockNotes) return;
+    const targets = bm.hitObjects.filter(o => o.type === 'slider' && (this.selected.has(o.id) || this.selectedNodes.has(o.id)));
+    if (!targets.length) return;
+    const changes: { o: HitObject; pts: { x: number; y: number }[] }[] = [];
+    for (const o of targets) {
+      const pts = sliderPointsWithRedTail(o);
+      if (pts) changes.push({ o, pts });
+    }
+    if (!changes.length) return;
+    this.pushUndo();
+    for (const { o, pts } of changes) {
+      o.x = pts[0].x; o.y = pts[0].y;
+      o.curveType = 'B';
+      o.curvePoints = pts.slice(1);
+      invalidatePath(o.id);
+    }
     this.emit();
   }
 
@@ -3272,6 +3352,7 @@ class EditorStore {
     return {
       customBuffers: [...this.hitBuffers.keys()],
       defaultBuffers: [...this.defaultBuffers.keys()],
+      silencedSkinStems: [...this.silencedSkinStems],
       defaultsLoading: this.defaultsLoading,
       playing: this.playing,
       degradedSync: this.degradedSync,
