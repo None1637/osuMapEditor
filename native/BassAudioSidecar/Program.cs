@@ -11,7 +11,9 @@ internal static class Program
     private static bool playing;
     private static int currentRequestId;
     private static double currentRate = 1;
-    private static double deviceLatencySeconds;
+    // v725: Tempo 流位置领先可闻声音的源时间量 (谱面毫秒). 25%/50%/75% 回环录音:
+    // 去掉按倍率换算的设备延迟后, 原始迟滞稳定在约 20-24ms 谱面时间; 固定加 19.5ms 居中三档.
+    private const double TempoLatencySourceSeconds = 0.0195;
     private static readonly object sync = new();
 
     private static void Send(object value)
@@ -24,9 +26,9 @@ internal static class Program
     {
         if (stream == 0) return 0;
         var seconds = Bass.ChannelBytes2Seconds(stream, Bass.ChannelGetPosition(stream, PositionFlags.Bytes));
-        // v640: 设备延迟是现实时间，先换算到谱面时间再加回；不读取 Available，
-        // 不做周期校准、EMA 或固定值补偿。
-        return seconds + deviceLatencySeconds * currentRate;
+        // v725: BASS 位置已按设备输出推进; Tempo 流自身的前瞻量以源时间计, 与倍率无关.
+        // 按倍率加设备延迟在 25% 时只补 7.9ms, 留下约 12ms 谱面提前 (约 50ms 实际时间).
+        return seconds + TempoLatencySourceSeconds;
     }
 
     private static void FreeStream()
@@ -91,8 +93,6 @@ internal static class Program
             Send(new { type = "init-error", error = $"BASS.Init: {Bass.LastError}" });
             return;
         }
-        Bass.GetInfo(out var deviceInfo);
-        deviceLatencySeconds = deviceInfo.Latency / 1000.0;
         Send(new { type = "ready" });
         try
         {

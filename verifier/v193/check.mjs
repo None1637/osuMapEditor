@@ -29,7 +29,8 @@ section('seekSnapping.ts: 累积器 + 播放中步长');
   assert(/export const WHEEL_PRECISION = 120/.test(src), 'WHEEL_PRECISION = 120px (一刻度)');
   assert(/export function wheelSteps/.test(src), '导出 wheelSteps');
   assert(/export function playingWheelStepMs/.test(src), '导出 playingWheelStepMs');
-  assert(/Math\.floor\(250 \/ Math\.floor\(bl\)\)/.test(src), '250/(int)BeatLength 整数除法语义');
+  assert(/Math\.floor\(250 \/ ibl\)/.test(src) && /const ibl = Math\.floor\(bl\);/.test(src) && /v725: 对齐 stable 的播放中步长/.test(src),
+    'v725: 250/(int)BeatLength 整数除法 + 去掉 BPM/120 放大 (stable 口径)');
 }
 
 section('store.ts: wheelSeek + seekWhilePlaying');

@@ -51,8 +51,11 @@ export function playingWheelStepMs(points: TimingPoint[], current: number): numb
   for (const p of reds) { if (p.time > current + 1e-6) break; red = p; }
   const bl = red.beatLength;
   if (!(bl > 0)) return 500;
-  const bpm = 60000 / bl;
-  return bl * (bpm / 120) * (1 + Math.floor(250 / Math.floor(bl)));
+  // v725: 对齐 stable 的播放中步长 — 去掉 BPM/120 放大 (该项让 240BPM 图一格 4 白线,
+  // stable 实测 2 白线). stable: BeatLength × (1 + 250/(int)BeatLength).
+  const ibl = Math.floor(bl);
+  if (ibl <= 0) return 500;
+  return bl * (1 + Math.floor(250 / ibl));
 }
 
 /** 滚轮累积器状态 (lazer Editor.scrollAccumulation; 一处全局共享, 触摸板精密滚动也按刻度触发) */

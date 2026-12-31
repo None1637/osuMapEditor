@@ -7049,3 +7049,22 @@
   - tag `v0.1.4-v724` 指向 `b85a718a514fc652b1de11cfc2cc27f88e1569a4`（本地/远端一致）
   - 资产 `osu.Map.Editor.0.1.4-v724.exe`：192,178,559 bytes，digest `sha256:cb60588ae2f95ed4ec49c68abb7225d60a4723dd7bce91a5d41716b264d400c2`，与本地 `release/osu! Map Editor 0.1.4.exe` 的 sha256 一致
   - 独立 API 核对：`pickUpdateInfo(latest, '0.1.4', 721/722/723)` 返回 build 724；`(..., 724)` 返回 null
+
+## v725 — 慢速播放音频与显示时间对齐；播放中滚轮步长对齐 stable
+
+- 反馈：soulten「慢速播放下的滾輪會抽動 然後音樂會延遲播放 (hitsound不會)」「讓慢速檢視很困難」；后续补充「這張圖滾一下4個白線」「這張圖在std滾一下是兩個白線」「別張圖也測了一下好像都是接近std的兩倍」。用户补充：慢速播放时音频与当前显示物件时间没有对齐。
+- 调查（真实 WASAPI 回环 + 合成瞬态 WAV）：
+  - 原实现 `PositionSeconds = BASS 流位置 + deviceLatencySeconds × currentRate`。25% 播放时音频比显示/hitsound 提前约 12–13ms 谱面时间（约 48–50ms 实际时间）；50% 约 5.2ms 谱面；75% 约 0.8ms 谱面。播放中 3 格滚轮前后偏差一致，滚轮本身不累积额外偏移。
+  - 去掉按倍率换算的设备延迟后，三档原始 BASS Tempo 位置偏差约 20–24ms 谱面时间，随倍率变化很小（指向 Tempo 流内部的源时间前瞻量）。
+  - 播放中滚轮旧步长 = `BeatLength × BPM/120 × (1+250/(int)BeatLength)`（lazer 公式）；stable 实测为 `BeatLength × (1+250/(int)BeatLength)`。因此 240BPM 图旧版一格 4 个白线，stable 一格 2 个白线。
+- 修复：
+  - `native/BassAudioSidecar/Program.cs`：`PositionSeconds()` 改为 `seconds + TempoLatencySourceSeconds`，常量 `0.0195`（约 19.5ms 谱面时间）；删除 `deviceLatencySeconds` 与 `Bass.GetInfo` 的设备延迟按倍率换算。保留 sequence 10ms / overlap 4ms 等 Tempo 参数，不使用 Available、EMA、周期校准。
+  - `src/osu/seekSnapping.ts`：`playingWheelStepMs` 改为 `bl * (1 + Math.floor(250 / Math.floor(bl)))`（`ibl <= 0` 时兜底 500ms），去掉 BPM/120 放大；暂停时仍按 1/beatSnap 吸附。
+  - `src/osu/clock/BassPlaybackDriver.ts`：`await o.api.bassPlay(...)` 之后补 `if (gen !== this.bassGen) return;`，连续滚轮产生的旧世代回执不再锚定时钟或启动旧轮询（resume 分支已有同款校验）。
+- 验证：
+  - `node verifier/v725/check.mjs` 通过（先执行 `npm run build` 与 `npm run build:bass`）：
+    - 源码契约与纯函数：120BPM=500ms；240BPM=500ms（2 白线，旧 1000ms=4 白线）；180BPM=333.33ms；300BPM=400ms；480BPM=375ms；60BPM=1000ms；多红线取当前段。
+    - 真实 Electron + WASAPI 回环（240BPM 合成 WAV 瞬态、3 格滚轮；滚轮前后各至少 3 个瞬态）：25% 音频偏差约 3.6ms 实际时间（谱面 -0.89ms），50% 约 4.6ms（+2.30ms），75% 约 5.7ms（+4.24ms）；滚轮前后差 ≤0.43ms 谱面时间；3 格滚轮实际前进 1655/1752/1847ms（旧版约 3000ms）；三档均走原生 BASS 支路，无页面异常。修改前同一回环方法 25% 的谱面偏差为 +12.6ms（约 50ms 实际时间）。
+  - 回归通过：v193、v6、v122、v251、v623、v628、v631、v637、v639、v640、v641、v649、v618、v697、v699、v700、v703、v707、v708、v723、v724、v346。
+  - 同步更新 `verifier/v193`（新步长期望）与 `verifier/v640`（新延迟常量断言）。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 725；`npm run build`、`npm run build:bass` 通过；本地 `native/BassAudioSidecar/publish` 已用新程序重建。本版尚未提交发布。

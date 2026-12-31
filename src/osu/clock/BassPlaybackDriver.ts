@@ -112,6 +112,9 @@ export class BassPlaybackDriver {
           folderRel: o.folderRel ?? null, audioFilename: o.audioFilename, audioData,
           offset: o.offset, rate: o.rate, volume: o.volume,
         });
+        // v725: 播放中连续滚轮会产生多个异步 play 请求; 旧世代的回执不得再锚定时钟/启动轮询,
+        // 否则时钟在旧目标位置之间来回跳 (滚轮抽动).
+        if (gen !== this.bassGen) return;
         if (!r.ok) fail();
         else if (this.hooks.canAnchor() && typeof r.seconds === 'number') {
           this.setPosition(r.seconds);

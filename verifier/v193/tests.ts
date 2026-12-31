@@ -36,20 +36,20 @@ section('wheelSteps: 刻度累积 (lazer Editor.OnScroll)');
   assert(wheelSteps(st, 3, 1) === 0 && wheelSteps(st, 1, 1) === 1, 'deltaMode=行: 3行+1行 ≈ 132px → 1 步');
 }
 
-section('playingWheelStepMs: 播放中步长 (BeatLength × BPM/120 × (1+250/(int)BeatLength))');
+section('playingWheelStepMs: 播放中步长 (v725: stable 口径 BeatLength × (1+250/(int)BeatLength), 不再乘 BPM/120)');
 {
-  // 120bpm (bl=500): 500 × 1 × (1+0) = 500ms
+  // 120bpm (bl=500): 500 × (1+floor(250/500)=1) = 500ms (1 拍)
   assert(playingWheelStepMs([red(0, 500)], 1000) === 500, `120bpm → 500ms (得 ${playingWheelStepMs([red(0, 500)], 1000)})`);
-  // 240bpm (bl=250): 500 × (1+250/250) = 1000ms
-  assert(playingWheelStepMs([red(0, 250)], 1000) === 1000, '240bpm → 1000ms');
-  // 180bpm (bl=333.33): 500 × (1+250/333=0) = 500ms
-  assert(Math.abs(playingWheelStepMs([red(0, 1000 / 3)], 0) - 500) < 1e-6, '180bpm → 500ms');
-  // 300bpm (bl=200): 500 × (1+250/200=1) = 1000ms
-  assert(playingWheelStepMs([red(0, 200)], 0) === 1000, '300bpm → 1000ms');
+  // 240bpm (bl=250): 250 × (1+floor(250/250)=2) = 500ms = 2 拍白线 (stable 实测 2 白线; 旧版 1000ms=4 白线)
+  assert(playingWheelStepMs([red(0, 250)], 1000) === 500, '240bpm → 500ms (2 拍, stable 口径)');
+  // 180bpm (bl=333.33): 333.33 × 1 = 333.33ms (1 拍)
+  assert(Math.abs(playingWheelStepMs([red(0, 1000 / 3)], 0) - 1000 / 3) < 1e-6, '180bpm → 333.33ms');
+  // 300bpm (bl=200): 200 × (1+floor(250/200)=2) = 400ms
+  assert(playingWheelStepMs([red(0, 200)], 0) === 400, '300bpm → 400ms');
   // 多红线: 取当前时间所在红线
   const pts = [red(0, 500), red(10000, 250)];
   assert(playingWheelStepMs(pts, 5000) === 500, '多红线: 前段 120bpm → 500ms');
-  assert(playingWheelStepMs(pts, 15000) === 1000, '多红线: 后段 240bpm → 1000ms');
+  assert(playingWheelStepMs(pts, 15000) === 500, '多红线: 后段 240bpm → 500ms');
   // 无红线兜底 500ms
   assert(playingWheelStepMs([], 0) === 500, '无红线 → 500ms 兜底');
 }
