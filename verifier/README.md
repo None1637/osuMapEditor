@@ -7068,3 +7068,32 @@
   - 回归通过：v193、v6、v122、v251、v623、v628、v631、v637、v639、v640、v641、v649、v618、v697、v699、v700、v703、v707、v708、v723、v724、v346。
   - 同步更新 `verifier/v193`（新步长期望）与 `verifier/v640`（新延迟常量断言）。
 - 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 725；`npm run build`、`npm run build:bass` 通过；本地 `native/BassAudioSidecar/publish` 已用新程序重建。本版尚未提交发布。
+
+## v726 — 按 lazer `FramedBeatmapClock` 结构重做播放偏移层
+
+- 反馈：用户质疑 v725 在 BASS 侧车写死 19.5ms 补偿，询问 lazer 的做法后要求「严格按 lazer 的结构做」。
+- lazer 结构（本地 `D:/Projects/osuMapEditor/osu` 的 osu.Game 源码确认）：
+  - `PlaybackControl` 把 `0.25/0.5/0.75/1` 通过 `editorClock.AudioAdjustments.AddAdjustment(AdjustableProperty.Tempo, ...)` 绑定到 Track；`EditorClock` 以 `FramedBeatmapClock(applyOffsets: true)` 构建底层时钟。
+  - `FramedBeatmapClock` 链：`DecouplingFramedClock` → `InterpolatingFramedClock`（`DriftRecoveryHalfLife = 80`）→ `OffsetCorrectionClock`（平台偏移）→ `OffsetCorrectionClock`（用户全局 `AudioOffset`）→ `FramedOffsetClock`（每图偏移）。
+  - `WINDOWS_BASE_AUDIO_OFFSET = 15`；开启实验性 WASAPI 时再加 `WINDOWS_EXPERIMENTAL_AUDIO_OFFSET = -25`；其他平台 0。
+  - `OffsetCorrectionClock` 把真实时间偏移按 `Offset * Rate` 应用（`base.Offset = Offset * Rate`）；每图偏移直接加。`Seek(position)` 实际定位到 `position - TotalAppliedOffset`，`CurrentTime = Track 位置 + TotalAppliedOffset`。
+- 修复：
+  - `native/BassAudioSidecar/Program.cs`：撤销 v725 的固定补偿，`PositionSeconds()` 只 `return seconds;`；不再有 `TempoLatencySourceSeconds`、设备延迟×倍率、`Bass.GetInfo` 或 `Available`。
+  - 新增 `src/osu/playbackOffsets.ts`：
+    - `WINDOWS_BASE_AUDIO_OFFSET = 15`、`WINDOWS_EXPERIMENTAL_AUDIO_OFFSET = -25`、`platformAudioOffsetMs(windows, experimentalWasapi)`。
+    - `totalAppliedOffsetMs(platform, user, beatmap, rate) = (platform + user) × rate + beatmap`，对应 lazer `TotalAppliedOffset`。
+    - 用户全局偏移、每图偏移的 localStorage 持久化（`osu-editor:playback-offsets-v1`，±5000ms 钳制）；每图键 = 已保存谱面的来源根/相对目录/文件名，未保存谱面退回元数据组合。
+  - `store.ts`：
+    - `usesBassTempo()` 判定 BASS Tempo 通道；`platformOffsetMs()` 只在该通道应用 lazer 的 Windows 平台偏移（lazer 常量针对 BASS 时间；Web Audio 回退不使用该 BASS 常量）。
+    - `appliedPlaybackOffsetMs()`；`positionMs()` 的 BASS 分支 = 原始 Track 位置 + applied；BASS 位置锚定 AudioClock 时也加同一 applied（hitsound 与显示同钟）。
+    - `play()` / `seekWhilePlaying()`：Track 定位到 谱面目标 − applied（再吸附采样网格），时钟/物件/hitsound 使用 Track + applied；HTML 回退同样处理；`seek()` 暂停路径同步。
+    - `load()` 按每图键载入；`setUserAudioOffset` / `setBeatmapOffset` 持久化并在播放中即时重锚谱面时钟、停旧 hitsound voices 后重排（Track 不重启）。
+    - BASS 不再承担任何偏移/延迟常量；`v725` 的滚轮 stable 步长与异步 play 回执世代校验保留。
+  - `VolumePanel.tsx`：新增「全局音频偏移 (ms)」（真实时间，lazer 用户偏移）与「本图偏移 (ms)」（直接加到谱面时间，lazer 每图偏移）输入框；zh-CN 文案与 s2t 补齐「户」「钟」。
+  - 旧验证器同步：`v251`/`v618`/`v619`/`v623`/`v649`（BASS 时钟锚定与采样吸附的新 v726 写法）、`v640`（BASS 原始位置）、`v725`（只保留滚轮/世代校验，注释说明音频部分改由 v726 覆盖）。
+- 验证：
+  - `node verifier/v726/check.mjs` 通过：源码契约；纯函数（平台 15/-10/0、TotalAppliedOffset 数学、用户偏移钳制/取整/NaN、每图偏移独立持久化与 0 删除、每图键）；真实 Electron（25% BASS，初始 applied=3.75ms、显示 = raw+applied、hitsound 时钟与显示一致；用户偏移 40ms 真实时间 → applied=13.75ms；每图偏移 16ms → applied=29.75ms；播放中 seek 到 2000ms 后显示=raw+29.75、时钟一致；240BPM 图 3 格滚轮前进约 1500ms（实际 1619ms）；音量面板输入并生效；加载另一张图每图偏移归 0、重新加载原图恢复 16ms；无页面异常）。
+  - 额外真实 WASAPI 回环测量（12kHz 高频标记，临时脚本）：默认偏移 25% 下音频比显示提前约 16.07ms 谱面时间（约 64ms 实际时间；lazer 默认平台 15ms×rate 在该 BASS 引擎上无法完全补偿 Tempo 残余）；设置本图偏移 +16ms 后 25%/50%/75% 残余约 +0.56/-4.98/-5.07ms 谱面时间；用户真实时间偏移在 25% 下按 ×0.25 生效（40ms → 10ms 谱面）。这些残余可由用户的音频偏移/每图偏移校准，不写死进 BASS。
+  - 回归通过：v726、v725、v193、v346、v623、v618、v649、v640、v631、v639、v641、v6、v122、v251、v509、v382、v385、v619、v697、v699、v700、v703、v707、v708、v723、v724。
+  - 说明：v628/v637 两个旧回环验证器在本轮环境中录到系统其他声音，瞬态峰值数为 24/32（期望 4）而失败；其偏移断言受峰值匹配污染，未作为通过依据；12kHz 过滤标记的测量与 v726 结构断言均通过。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 726；`npm run build`、`npm run build:bass` 通过；本地 `native/BassAudioSidecar/publish` 已重建。本版尚未发布。

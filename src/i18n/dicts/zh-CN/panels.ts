@@ -10,6 +10,11 @@ export const zhCN: Record<string, string> = {
   'volume.effects_desc': '只影响 hitsound 与滑条循环音',
   'panels.pct_click_edit': '点击直接输入数值', // v389: 滑条右侧 % 数提示
   'volume.note': '调整即时生效并自动记忆; 最终音量 = 主音量 × 歌曲/音效音量。',
+  'volume.audio_offset': '全局音频偏移 (ms)',
+  'volume.audio_offset_desc': '真实时间偏移，应用时乘播放倍率 (lazer 用户偏移)',
+  'volume.beatmap_offset': '本图偏移 (ms)',
+  'volume.beatmap_offset_desc': '只作用于当前谱面，直接加到谱面时间 (lazer 每图偏移)',
+  'volume.offsets_note': '平台偏移内置 (Windows +15ms)；偏移同时作用于谱面时钟、物件与 hitsound。',
   // UnsavedDialog
   'unsaved.title': '未保存的改动',
   'unsaved.message': '当前谱面{map}有未保存的改动, 继续将丢失这些改动。',

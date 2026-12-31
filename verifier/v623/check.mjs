@@ -12,7 +12,8 @@ const ok = (cond, msg) => { if (!cond) { failures++; console.error('  FAIL:', ms
 ok(!sidecar.includes('DataFlags.Available') && sidecar.includes('case "pause"') && sidecar.includes('case "resume"'), '禁止校准 + 原生暂停恢复 (v624)');
 ok(store.includes('this.stopSource(true)') && driver.includes('o.api.bassResume()'), '暂停恢复保留原生流, 不重建文件');
 ok(driver.includes('gen !== this.bassGen') && driver.includes('startPositionPolling'), '旧流查询经 bassGen 丢弃 (v625/v649)');
-ok(store.includes('this.clock!.onStartedAtCtxTime(this.actx!.currentTime, seconds * 1000)'), 'hitsound 的 AudioClock 使用 BASS 流位置');
+ok(store.includes('this.clock!.onStartedAtCtxTime(this.actx!.currentTime, seconds * 1000 + this.appliedPlaybackOffsetMs())'),
+  'v726: hitsound 的 AudioClock 使用 BASS 流位置 + lazer 偏移层 (平台/用户×rate + 每图)');
 ok(driver.includes('p.seconds * 1000 + (performance.now() - p.atMs) * rate'), '时间轴由 BASS 原始位置推进 (v624/v649)');
 ok(store.includes('const bassPosition = this.bassActive ? this.positionMs() : null'), '暂停保留 BASS 位置');
 

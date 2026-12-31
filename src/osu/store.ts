@@ -24,6 +24,10 @@ import { lockDistanceAfterTransform } from './spacing'; // v583/v635 // v304: F0
 import { setDisplayFlag as applyDisplayFlag, setDisplayNumber as applyDisplayNumber, setDisplayString as applyDisplayString, type BoolDisplayKey, type DisplaySettings, type StrDisplayKey } from './displaySettings'; // v132: 显示设置
 import { setEditorPref as applyEditorPref, type EditorPrefKey } from './editorPrefs'; // v381: 通用编辑器偏好
 import { setVolume as applyVolume, musicGain, effectsGain, type VolumeSettings } from './volumeSettings'; // v144: 音量设置
+import {
+  platformAudioOffsetForRuntime, totalAppliedOffsetMs, getUserAudioOffsetMs, setUserAudioOffsetMs as applyUserAudioOffsetMs,
+  getBeatmapOffsetMs, setBeatmapOffsetMs as applyBeatmapOffsetMs, beatmapOffsetKey,
+} from './playbackOffsets'; // v726: lazer 结构平台/用户/每图偏移层
 import { dirtyFingerprint } from './dirtyFingerprint'; // v140: 脏标记内容指纹
 import { BeatmapDocument, deepCopy, type BeatmapSnapshot } from './beatmapDocument'; // v647: 谱面文档数据与历史存储
 import { EditorNotifier } from './editorNotifier'; // v648: 通知与版本号管理
@@ -220,6 +224,53 @@ class EditorStore {
   // v144: 音量设置面板 (显示设置左侧「音量」按钮; 值在 volumeSettings 模块单例)
   volumePanelOpen = false;
   setVolumePanelOpen(b: boolean) { this.volumePanelOpen = b; this.emitSelection(); }
+  // v726: 播放偏移层 (lazer FramedBeatmapClock: 平台/用户全局按真实时间 × rate, 每图直接加谱面时间)
+  beatmapOffsetMs = 0;
+  private beatmapOffsetStorageKey: string | null = null;
+  get userAudioOffsetMs(): number { return getUserAudioOffsetMs(); }
+  /** 当前是否由 BASS Tempo 承担慢放 — lazer 的 Windows 平台偏移针对 BASS 时间, 只在该引擎应用 */
+  usesBassTempo(): boolean {
+    return this.playbackRate !== 1 && !this.rateAdjustPitch && !this.bassUnavailable && !!this.audioUrl && !!getElectronAPI();
+  }
+  /** 平台偏移 (真实时间 ms): Windows 15, 实验性 WASAPI 再加 -25; Web Audio 通道不使用 BASS 平台偏移 */
+  platformOffsetMs(): number { return this.usesBassTempo() ? platformAudioOffsetForRuntime(false) : 0; }
+  /** lazer TotalAppliedOffset: (平台 + 用户) × rate + 每图偏移 */
+  appliedPlaybackOffsetMs(): number {
+    return totalAppliedOffsetMs(this.platformOffsetMs(), getUserAudioOffsetMs(), this.beatmapOffsetMs, this.playbackRate);
+  }
+  setUserAudioOffset(ms: number) {
+    const before = this.appliedPlaybackOffsetMs();
+    applyUserAudioOffsetMs(ms);
+    this.reanchorAfterOffsetChange(before);
+    this.emitSelection();
+  }
+  setBeatmapOffset(ms: number) {
+    const before = this.appliedPlaybackOffsetMs();
+    this.beatmapOffsetMs = applyBeatmapOffsetMs(this.beatmapOffsetStorageKey ?? 'current', ms);
+    this.reanchorAfterOffsetChange(before);
+    this.emitSelection();
+  }
+  /** 播放中调整偏移: 保持 Track 不动, 只移动谱面时钟并重排 hitsound/循环 (lazer 偏移时钟的即时生效语义) */
+  private reanchorAfterOffsetChange(beforeOffset: number) {
+    if (!this.playing) return;
+    const afterOffset = this.appliedPlaybackOffsetMs();
+    const delta = afterOffset - beforeOffset;
+    if (Math.abs(delta) < 1e-9) return;
+    if (this.clock && this.actx && this.audioBuffer && !this.htmlAudioActive) {
+      const newBeatmapMs = this.clock.rawNowMs() + delta;
+      this.clock.onStartedAtCtxTime(this.actx.currentTime, newBeatmapMs);
+      this.currentTime = newBeatmapMs;
+      this.stopAllHitVoices();
+      this.rebuildEventsIfDirty();
+      this.scheduler?.resync();
+      this.resyncLoops();
+    } else if (this.audio) {
+      this.currentTime = this.audio.currentTime * 1000 + afterOffset;
+    } else {
+      this.currentTime += delta;
+    }
+    this.emitPlayback();
+  }
   // v286: 快捷键设置面板 (显示设置左侧「快捷键」按钮; 动作注册表/覆盖在 hotkeys 模块)
   hotkeyPanelOpen = false;
   setHotkeyPanelOpen(b: boolean) { this.hotkeyPanelOpen = b; this.emitSelection(); }
@@ -418,7 +469,8 @@ class EditorStore {
   private bassDriver = new BassPlaybackDriver({
     canAnchor: () => !!this.clock && !!this.actx,
     anchor: (seconds, resync) => {
-      this.clock!.onStartedAtCtxTime(this.actx!.currentTime, seconds * 1000);
+      // v726: Track 原始位置 → 谱面时间: 加 lazer 结构偏移 (平台/用户×rate + 每图)
+      this.clock!.onStartedAtCtxTime(this.actx!.currentTime, seconds * 1000 + this.appliedPlaybackOffsetMs());
       if (resync) { this.rebuildEventsIfDirty(); this.scheduler?.resync(); this.resyncLoops(); }
     },
     onFail: () => { if (this.playing) { this.pause(); this.play(); } },
@@ -781,6 +833,9 @@ class EditorStore {
     //   重合时 hitTest/渲染沿用旧几何 (点不中/画错形状); restore() 已有同款清理, load 漏了
     this.beatmap = bm;
     this.mapSource = source;
+    // v726: 每图偏移 (lazer 每图 Offset 的用户设置, 按谱面来源/文件名持久化; 未保存谱面用元数据)
+    this.beatmapOffsetStorageKey = beatmapOffsetKey(bm, source);
+    this.beatmapOffsetMs = getBeatmapOffsetMs(this.beatmapOffsetStorageKey);
     this.lastSave = null;
     this.saveMessage = null;
     this.pendingAction = null; // v120: 新谱面已载入, 丢弃未执行的提示动作
@@ -1244,7 +1299,8 @@ class EditorStore {
       // 启动后最初几帧位置比暂停点早几十 ms, 画面瞬间跳回更早内容 (用户反馈); 钳制不低于暂停点,
       // 时钟自然超过后放行 (hitsound 排程走 rawNowMs/ctxTimeForMapTime, 不受此钳制影响)
       const bassPosition = this.bassDriver.positionMs(this.playbackRate); // v649: 最新原生样本直接外推，无高水位或校准
-      const h = bassPosition ?? this.clock.heardNowMs();
+      // v726: BASS 为 Track 原始位置, 谱面时钟 = Track 位置 + lazer 偏移层; Web Audio 时钟已按谱面时间锚定
+      const h = bassPosition !== null ? bassPosition + this.appliedPlaybackOffsetMs() : this.clock.heardNowMs();
       if (this.resumeFloorMs !== null) {
         if (this.bassActive) this.resumeFloorMs = null;
         else {
@@ -1254,7 +1310,7 @@ class EditorStore {
       }
       return h;
     }
-    if (this.playing && this.audio) return this.audio.currentTime * 1000;
+    if (this.playing && this.audio) return this.audio.currentTime * 1000 + this.appliedPlaybackOffsetMs();
     return this.currentTime;
   }
 
@@ -2788,8 +2844,9 @@ class EditorStore {
     this.currentTime = t;
     this.clock?.onSeekPaused(t);
     this.scheduler?.setMuted(false);
-    if (this.audio && Math.abs(this.audio.currentTime * 1000 - t) > 40) {
-      this.audio.currentTime = t / 1000;
+    const audioTrackMs = Math.max(0, t - this.appliedPlaybackOffsetMs()); // v726: HTML Track 定位 = 谱面时间 − 偏移
+    if (this.audio && Math.abs(this.audio.currentTime * 1000 - audioTrackMs) > 40) {
+      this.audio.currentTime = audioTrackMs / 1000;
     }
     // v642: seek 只改播放位置，不是谱面编辑。不能 bump dataVersion 或重算全谱脏标记，
     // 否则每次滚轮都重建 combo/stacking/时间轴缓存（2797 物件实测单步额外约 8ms）。
@@ -2875,6 +2932,7 @@ class EditorStore {
     if (!this.playing) { this.seek(t); return; }
     this.resumeFloorMs = null; // v514: 显式重定位后不再被旧暂停点的防闪回下限钳回
     t = Math.max(0, Math.min(t, this.songLength()));
+    const appliedOffset = this.appliedPlaybackOffsetMs(); // v726
     this.currentTime = t;
     if (this.audioBuffer && this.actx && this.clock && !this.htmlAudioActive) { // v509
       const actx = this.actx;
@@ -2884,9 +2942,12 @@ class EditorStore {
       // 播放中滚滚轮时 t 来自浮点 positionMs(), 不吸附会让之后所有 hitsound (排程时刻 =
       // startW + (整数 mapMs - t)/1000) 落上小数采样相位; 点时间轴/暂停再播的位置是整数 ms 故不复现。
       // 吸附量 ≤ 0.5 采样 (~10µs), 不可闻。
-      t = Math.round(t / 1000 * sr) / sr * 1000;
+      // v726: lazer FramedBeatmapClock.Seek — Track 定位到 谱面目标 − 已应用偏移; 再吸附采样网格,
+      // 之后位置/时钟/物件/hitsound 都使用 谱面时间 = Track 位置 + 已应用偏移.
+      const rawMs = Math.max(0, Math.round((t - appliedOffset) / 1000 * sr) / sr * 1000);
+      t = rawMs + appliedOffset;
       this.currentTime = t;
-      const offset = t / 1000;
+      const offset = rawMs / 1000;
       if (offset >= this.audioBuffer.duration) {
         this.pause();
         this.currentTime = this.songLength();
@@ -2976,7 +3037,7 @@ class EditorStore {
       this.scheduler?.resync();
       this.resyncLoops();
     } else if (this.audio) {
-      this.audio.currentTime = t / 1000;
+      this.audio.currentTime = Math.max(0, (t - appliedOffset) / 1000);
     }
     this.emitPlayback(); // v642: 播放中重定位同样保留谱面派生缓存与脏标记
   }
@@ -3007,7 +3068,7 @@ class EditorStore {
       this.audio.volume = musicGain();
       this.audio.preservesPitch = true;
       (this.audio as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
-      this.audio.currentTime = this.currentTime / 1000;
+      this.audio.currentTime = Math.max(0, (this.currentTime - this.appliedPlaybackOffsetMs()) / 1000); // v726: Track 定位 = 谱面时间 − 已应用偏移
       this.audio.playbackRate = this.playbackRate;
       this.audio.play().catch(() => { });
       this.emitPlayback(); // v643: HTML 慢放起播同样不触发谱面星数重算
@@ -3019,13 +3080,18 @@ class EditorStore {
       const clock = this.ensureClock();
       this.actx!.resume().catch(() => { });
       this.stopSource(this.bassPaused); // v623: 从原生暂停恢复时保留流, 其他重建照常清理
-      const offset0 = this.currentTime / 1000;
-      if (offset0 >= this.audioBuffer.duration) { this.playing = false; this.emit(); return; }
+      // v726: lazer FramedBeatmapClock.Seek — Track 定位到 目标谱面时间 − TotalAppliedOffset;
+      // 时钟/物件/hitsound 使用 谱面时间 = Track 位置 + TotalAppliedOffset.
+      const appliedOffset = this.appliedPlaybackOffsetMs();
+      const rawOffset0 = Math.max(0, (this.currentTime - appliedOffset) / 1000);
+      if (rawOffset0 >= this.audioBuffer.duration) { this.playing = false; this.emit(); return; }
       // v251: 采样网格吸附 (机制见 seekWhilePlaying) — 引擎重建 (含变速重启) 同样保证
       // hitsound 排程时刻落在采样整数上; 吸附量 ≤ 0.5 采样 (~10µs), 不可闻
       const sr = this.actx!.sampleRate;
-      const offset = Math.round(offset0 * sr) / sr;
-      this.resumeFloorMs = this.currentTime; // v261: 恢复播放渲染位置钳制下限 = 暂停点 (防闪回, 见 positionMs)
+      const offset = Math.round(rawOffset0 * sr) / sr;
+      const beatmapStartMs = offset * 1000 + appliedOffset;
+      this.currentTime = beatmapStartMs;
+      this.resumeFloorMs = beatmapStartMs; // v261/v726: 防闪回下限 = 实际起播谱面时间
       // 确定性锚定: 延迟 20ms 启动, W 时刻谱面位置精确 = offset
       const startW = Math.round((this.actx!.currentTime + 0.02) * sr) / sr;
       if (bassWanted && this.startBass(offset)) {
@@ -3112,7 +3178,7 @@ class EditorStore {
         this.sourceGain = sg;
       }
       clock.rate = this.playbackRate;
-      clock.onStartedAtCtxTime(startW, offset * 1000); // v251: 锚定到吸附后的采样网格 offset
+      clock.onStartedAtCtxTime(startW, beatmapStartMs); // v251/v726: 锚定到 吸附后 Track 位置 + 已应用偏移
       this.rebuildEventsIfDirty();
       this.scheduler?.resync();
       this.scheduler?.setMuted(false);

@@ -27,7 +27,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // B. 源码契约
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 725, `package.json: 0.1.4 + osuMapEditorBuild=725 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 726, `package.json: 0.1.4 + osuMapEditorBuild=726 (实际 ${pkg.osuMapEditorBuild})`);
 
   const view = read('src/osu/libraryView.ts');
   assert(/export function buildLibrarySongs/.test(view) && /byDir\.get\(e\.dirName\)/.test(view),

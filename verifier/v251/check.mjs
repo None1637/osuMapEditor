@@ -27,16 +27,16 @@ function assert(cond, msg) { if (!cond) { failures++; console.error('  FAIL:', m
 const store = fs.readFileSync(path.join(root, 'src/osu/store.ts'), 'utf8');
 
 // 1) 引擎锚点采样网格吸附
-assert(/t = Math\.round\(t \/ 1000 \* sr\) \/ sr \* 1000;/.test(store),
-  'seekWhilePlaying: 落点 t 吸附到采样网格 (浮点 positionMs → 采样整数)');
+assert(/const rawMs = Math\.max\(0, Math\.round\(\(t - appliedOffset\) \/ 1000 \* sr\) \/ sr \* 1000\);/.test(store),
+  'seekWhilePlaying: Track 落点 (目标谱面时间 − 偏移) 吸附到采样网格 (v726 lazer 结构)');
 assert(/const startW = Math\.round\(\(now \+ 0\.003\) \* sr\) \/ sr;/.test(store),
   'seekWhilePlaying: startW 吸附到采样整数');
-assert(/const offset = Math\.round\(offset0 \* sr\) \/ sr;/.test(store),
-  'play: offset 吸附到采样网格');
+assert(/const offset = Math\.round\(rawOffset0 \* sr\) \/ sr;/.test(store),
+  'play: Track offset (当前谱面时间 − 偏移) 吸附到采样网格 (v726)');
 assert(/const startW = Math\.round\(\(this\.actx!\.currentTime \+ 0\.02\) \* sr\) \/ sr;/.test(store),
   'play: startW 吸附到采样整数');
-assert(/clock\.onStartedAtCtxTime\(startW, offset \* 1000\)/.test(store),
-  'play: 时钟锚定到吸附后的 offset (音乐源与 hitsound 同一时间线)');
+assert(/clock\.onStartedAtCtxTime\(startW, beatmapStartMs\)/.test(store),
+  'play: 时钟锚定到 吸附后 Track 位置 + 已应用偏移 (音乐源与 hitsound 同一谱面时间线, v726)');
 
 // 2) hitsound/节拍器/循环音 when 逐个吸附 (44.1k 设备上整数 ms 也不是采样整数)
 assert(/schedule: \(at, soundId, fallbacks, volume\) => \{\s*if \(!this\.actx\) return;\s*\/\/ v251[\s\S]{0,400}?at = Math\.round\(at \* sr\) \/ sr;/.test(store),

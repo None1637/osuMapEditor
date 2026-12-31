@@ -2,7 +2,7 @@
 import { store, useEditor } from '@/osu/store';
 import { volumeSettings, type VolumeSettings } from '@/osu/volumeSettings';
 import { useT } from '@/i18n';
-import { DraggableDialog, ClickPct } from './DraggableDialog'; // v389: ClickPct = 点击 % 数变输入框
+import { DraggableDialog, ClickPct, DraftNum } from './DraggableDialog'; // v389: ClickPct; v726: DraftNum 偏移输入
 import { UiAutoControl, UiAutoText } from './uiLayout/UiControl'; // v534
 
 const ROWS: { key: keyof VolumeSettings; i18n: string; name: string; desc: string }[] = [
@@ -30,6 +30,30 @@ export function VolumePanel() {
             <ClickPct value={volumeSettings[r.key]} set={v => store.setVolume(r.key, v)} testid={r.key} />{/* v389: 点击 % 数变输入框直接打数字 */}
           </div>
         ))}
+        {/* v726: lazer FramedBeatmapClock 偏移层 — 用户全局音频偏移 (真实时间×rate) 与每图偏移 (direct) */}
+        <div className="space-y-2 pt-2 border-t border-white/10">
+          <div className="flex items-center gap-2.5" data-audio-offset-row="user">
+            <div className="w-24 shrink-0">
+              <div className="text-xs text-white/90"><UiAutoText localId="label.userOffset" textKey="volume.audio_offset">{t('volume.audio_offset', 'Audio offset (ms)')}</UiAutoText></div>
+              <div className="text-[10px] text-white/40 leading-4">{t('volume.audio_offset_desc', 'Real-time offset × playback rate (lazer user offset)')}</div>
+            </div>
+            <DraftNum value={store.userAudioOffsetMs} set={v => store.setUserAudioOffset(v)} testid="audio-offset-user"
+              min={-5000} max={5000} step={1} w="w-24" uiId="volume.offset.user" />
+            <span className="text-[10px] text-white/35">ms</span>
+          </div>
+          <div className="flex items-center gap-2.5" data-audio-offset-row="beatmap">
+            <div className="w-24 shrink-0">
+              <div className="text-xs text-white/90"><UiAutoText localId="label.beatmapOffset" textKey="volume.beatmap_offset">{t('volume.beatmap_offset', 'Beatmap offset (ms)')}</UiAutoText></div>
+              <div className="text-[10px] text-white/40 leading-4">{t('volume.beatmap_offset_desc', 'Only this beatmap; added as map time (lazer beatmap offset)')}</div>
+            </div>
+            <DraftNum value={store.beatmapOffsetMs} set={v => store.setBeatmapOffset(v)} testid="audio-offset-beatmap"
+              min={-5000} max={5000} step={1} w="w-24" uiId="volume.offset.beatmap" />
+            <span className="text-[10px] text-white/35">ms</span>
+          </div>
+          <div className="text-[10px] text-white/35">
+            {t('volume.offsets_note', 'Platform offset is built in (Windows +15ms); offsets shift the beatmap clock, hitsounds and objects together.')}
+          </div>
+        </div>
         <div className="text-[10px] text-white/35 pt-1 border-t border-white/10">
           {t('volume.note', 'Changes apply instantly and are remembered; final volume = Master × Music/Effects volume.')}
         </div>
