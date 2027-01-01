@@ -7148,3 +7148,14 @@
 - 验证：`node verifier/v729/check.mjs` 通过（源码/纯函数/真实 Electron：连打按钮、镜像条件、间距比例预览差异、Timing 红绿线独立选择与删除/undo）。相关回归 v36、v102、v113、v222、v230、v372、v522、v728 等通过。
 - 仍未完成：Alt 拖滑条尾 SV 扩程多次拖动后的 1ms 偏移与红线累积；对象吸附后视觉略偏（待确认具体 snap 公式）；锚点弹簧新生成规则（生成数量、回归位置百分比、±100% 偏移、物件复制翻转、交错、缩放与角度函数、模板头尾红锚点语义及形状不对称）。
 - 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 729；`npm run build` 通过；无 native 改动。本版尚未发布。
+
+## v730 — Alt 拖滑条尾 SV 扩程复用已有 1ms 窗口
+
+- 反馈：每次突破 BPM（超界 SV 触发红线扩程）都会让滑条再后退 1ms，并累积新的红线，期望只保留最后一条变速红线和还原红线。
+- 根因：一次拖动提交后，滑条头停在 T0-1、T0 处存在还原红线；下一次 Alt 拖动重新以 T0-1 为原点，再把头前移 1ms 并新建红线。
+- 修复：
+  - `timingSv.ts` 新增 `svBoostWindowAt(points, headTime)`：当 `headTime` 与 `headTime+1` 存在带 `effects|8`、BPM 不同的两条红线时识别为既有扩程窗口，同时取出 T0-1 绿线与 T0 头绿线。
+  - `Timelines.tsx` Alt 起手时调用该函数沿用既有窗口：`boostShifted=true`、沿用原变速红线、原始 BPM 取还原红线、`svOld` 取还原红线处 SV；本次拖动把既有窗口当作本次创建的窗口跟踪，退回非扩程状态时清理旧变速红线/绿线，不再每轮后退 1ms 或累积红线。
+- 验证：`node verifier/v730/check.mjs` 通过（源码断言 + `svBoostWindowAt` 纯函数：识别/不误判/无标记不识别/同 BPM 不识别/缺头绿线）；v455、v466、v729、v346 回归通过。
+- 仍未完成：物件吸附后视觉略偏（需进一步定位具体 snap/绘制路径）；锚点弹簧新生成规则（生成数量、回归位置百分比、±100% 偏移、物件复制翻转、交错模式、缩放与角度函数、模板头尾红锚点语义及形状不对称）。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 730；`npm run build` 通过；无 native 改动。本版尚未发布。

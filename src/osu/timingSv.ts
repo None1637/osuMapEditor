@@ -34,6 +34,27 @@ export function svRedlineBoost(svReq: number): { redScale: number; sv: number } 
   return { redScale, sv: svReq / redScale };
 }
 
+/**
+ * v730: 检测滑条头是否已经处于 Alt 拖尾 SV 扩程的 1ms 窗口:
+ *   headTime 处为变速红线 (BPM 已乘倍率), headTime+1 处为还原红线 (原 BPM),
+ *   两条都带 effects|8 (省略首小节线) 且 beatLength 不同.
+ * 再次拖动时据此沿用窗口, 不再把滑条再前移 1ms 或再插一条红线的累积.
+ */
+export function svBoostWindowAt(points: TimingPoint[], headTime: number): {
+  boostRed: TimingPoint; restoreRed: TimingPoint; boostGreen: TimingPoint | null; headGreen: TimingPoint | null;
+} | null {
+  const boostRed = points.find(p => p.uninherited && Math.abs(p.time - headTime) < 1e-6);
+  const restoreRed = points.find(p => p.uninherited && Math.abs(p.time - (headTime + 1)) < 1e-6);
+  if (!boostRed || !restoreRed) return null;
+  if (!(boostRed.effects & 8) || !(restoreRed.effects & 8)) return null;
+  if (Math.abs(boostRed.beatLength - restoreRed.beatLength) < 1e-9) return null;
+  return {
+    boostRed, restoreRed,
+    boostGreen: points.find(p => !p.uninherited && Math.abs(p.time - headTime) < 1e-6) ?? null,
+    headGreen: points.find(p => !p.uninherited && Math.abs(p.time - (headTime + 1)) < 1e-6) ?? null,
+  };
+}
+
 /** SV 倍率 → 绿线 beatLength (负值百分比: sv = -100/beatLength) */
 export function beatLengthForSv(sv: number): number {
   return -100 / sv;

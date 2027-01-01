@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 console.log('== A) 源码契约');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 729, `package: 0.1.4 + osuMapEditorBuild 729 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild >= 729, `package: 0.1.4 + osuMapEditorBuild ≥ 729 (实际 ${pkg.osuMapEditorBuild})`);
   const stream = read('src/osu/convert/stream.ts');
   assert(/const mirrorSample = p\.mirrorRepeat && reps > 1/.test(stream) && /\(j \+ \(mirrorSample \? 0\.5 : 1\)\) \/ \(n - 1\)/.test(stream),
     'stream: 镜像重复仅在 repeats>1 时改变采样点, repeats=1 勾选镜像不再影响结果');

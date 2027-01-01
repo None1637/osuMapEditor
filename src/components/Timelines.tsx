@@ -13,7 +13,7 @@ import {
   GREEN_PILL_TOP, PILL_HEIGHT,
 } from '@/osu/timelineSelect';
 import { pendingSliderTimeline, spinnerPlacementEnd, sliderLengthSnapDivisor, nextBeatSnapDivisor } from '@/osu/sliderPath'; // v188: spinnerPlacementEnd 转盘幻影; v463: sliderLengthSnapDivisor (Alt 拖滑条尾 ×2 精度); v718: nextBeatSnapDivisor
-import { beatLengthForSv, svAt, greenLineAt, svRestoreTargetAt, svForDurationRaw, svRedlineBoost, SV_MIN, SV_MAX } from '@/osu/timingSv'; // v407: Alt+拖尾改绿线 SV; v454: svRestoreTargetAt; v455: 红线扩程; v466: 去后续头还原红线决策 (1ms 窗口不再泄漏)
+import { beatLengthForSv, svAt, greenLineAt, svRestoreTargetAt, svForDurationRaw, svRedlineBoost, svBoostWindowAt, SV_MIN, SV_MAX } from '@/osu/timingSv'; // v407: Alt+拖尾改绿线 SV; v454: svRestoreTargetAt; v455: 红线扩程; v466: 1ms 窗口; v730: 已有窗口检测
 import { editorPrefs } from '@/osu/editorPrefs'; // v455: svRedlineBoost 开关
 import { getSkin } from '@/osu/skin';
 import { displaySettings } from '@/osu/displaySettings'; // v132: 显示设置 (皮肤颜色)
@@ -1110,15 +1110,35 @@ export function TopTimeline({ timingMode = false }: { timingMode?: boolean } = {
               // v455: redOld = 按下时头处红节拍 (扩程 svReq 反解基准, 拖拽中头红线可能被自己改过)
               // v466: redOldTp = 头处红线完整拷贝 (扩程/还原红线的参数源; MT 1ms 窗口字段一并初始化)
               const redAt = timingAt(bm.timingPoints, o.time).red;
-              tailResizeRef.current = {
+            tailResizeRef.current = {
                 objId: tailId, dur, moved: false,
                 mode: e.altKey ? 'sv' : 'slides', svOld: svAt(bm.timingPoints, o.time),
                 redOld: redAt.beatLength, redOldTp: { ...redAt },
                 headGreen: null, headCreated: false, restore: null, lastEnd: Math.round(objEnd(o)),
                 boostShifted: false, boostGreen: null, boostGreenCreated: false, boostGreenOrig: -100,
-                boostRedOn: null, boostRedOnCreated: false, redOnOrig: 0, boostRedRestore: null,
-              };
-              store.beginDrag();
+              boostRedOn: null, boostRedOnCreated: false, redOnOrig: 0, boostRedRestore: null,
+            };
+            // v730: 上次拖动留下的 1ms 扩程窗口 — 沿用现有红线/绿线与原始 BPM, 再次拖动不再后退 1ms/累积红线
+            if (e.altKey) {
+              const bw = svBoostWindowAt(bm.timingPoints, o.time);
+              if (bw) {
+                const tr = tailResizeRef.current!;
+                tr.boostShifted = true;
+                tr.boostRedOn = bw.boostRed;
+                tr.boostRedOnCreated = true;
+                tr.redOnOrig = bw.restoreRed.beatLength;
+                tr.redOld = bw.restoreRed.beatLength;
+                tr.redOldTp = { ...bw.restoreRed };
+                tr.svOld = svAt(bm.timingPoints, bw.restoreRed.time);
+                tr.boostGreen = bw.boostGreen;
+                tr.boostGreenCreated = bw.boostGreen !== null;
+                tr.boostGreenOrig = -100;
+                tr.headGreen = bw.headGreen;
+                tr.headCreated = false;
+                tr.boostRedRestore = null;
+              }
+            }
+            store.beginDrag();
               store.canvasDragging = true;
               return;
             }

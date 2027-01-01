@@ -20,7 +20,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 console.log('== A) 更新误报: 本地小版本号必须已经是 699 (> 远端 v0.1.4-v698)');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 729, `package.json version=0.1.4, osuMapEditorBuild=729 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 730, `package.json version=0.1.4, osuMapEditorBuild=730 (实际 ${pkg.osuMapEditorBuild})`);
   const latest = { tag_name: 'v0.1.4-v698', name: 'v0.1.4', draft: false,
     body: '把版本号升到了1.0.4\n修了一堆bug\n尝试加入了测bpm、UI编辑功能，效果很差。因为加了一个模型自动测timing，体积+80MB\n将慢放调整为与osu!一致\n修复开启间距锁定时Ctrl+G会使物件间距异常的bug',
     html_url: 'https://github.com/None1637/osuMapEditor/releases/tag/v0.1.4-v698', published_at: '2026-10-22T15:52:01Z' };
@@ -67,7 +67,7 @@ console.log('== B) 白屏: 自定义布局中 dialog.display-panel 旧位置超�
     await send('Runtime.enable'); await send('Page.enable');
     await normalizeEnv(evalJs);
     const real = await evalJs(`window.osuEditor.checkUpdate()`);
-    assert(real && real.current === '0.1.4' && real.currentBuild === 729, `check-update IPC 返回 currentBuild=729 (${JSON.stringify({ ok: real?.ok, currentBuild: real?.currentBuild })})`);
+    assert(real && real.current === '0.1.4' && real.currentBuild === 730, `check-update IPC 返回 currentBuild=730 (${JSON.stringify({ ok: real?.ok, currentBuild: real?.currentBuild })})`);
 
     const waitReady = async () => { let ok = false; for (let i = 0; i < 80 && !ok; i++) { await sleep(300); try { ok = await evalJs('!!(window.__osuStore && window.__osuStore.beatmap && window.__osuToClient)'); } catch { /* loading */ } } if (!ok) throw new Error('reload 后页面未就绪'); };
 
