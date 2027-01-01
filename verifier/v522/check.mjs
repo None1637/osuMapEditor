@@ -83,7 +83,7 @@ console.log('== B: CDP 绿线应用/取消 + 红线应用/undo');
       s.undo(); await sleep(100);
       out.greenUndone = s.beatmap.timingPoints.filter(p => !p.uninherited).map(p => ({ sv: -100 / p.beatLength, volume: p.volume }));
 
-      s.selectGreenLines([1000, 2000]); await sleep(100);
+      s.selectRedLines([1000, 2000]); await sleep(100);
       document.querySelector('[data-tp-batch-red-open]').click(); await sleep(150);
       out.redOpen = !!document.querySelector('[data-dialog="batch-red"]');
       setNum('batch-bpm', 120); setNum('batch-meter', 6); setNum('batch-volume', 66);

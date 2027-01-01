@@ -28,7 +28,7 @@ assert(/edgeScrollRamp\(mq\.scrollAccum\)/.test(tl), 'Timelines: ramp 在速度�
 assert(/store\.seek\(t \+ v \* edgeScrollRamp\(mq\.scrollAccum\) \* dtMs \* \(win \/ r\.width\)\)/.test(tl), 'Timelines: 边缘滚动换算谱面时间');
 assert(/marqueeObjectIds\(bm\.hitObjects, objEnd, msA, msB\)/.test(tl), 'Timelines: 框选物件走纯函数');
 assert(/marqueeGreenTimes\(bm\.timingPoints, msA, msB\)/.test(tl), 'Timelines: 框选绿线走纯函数');
-assert(/store\.selectWithGreens\(\[\.\.\.mq\.base, \.\.\.objIds\], \[\.\.\.mq\.baseGreens, \.\.\.greens\]\)/.test(tl), 'Timelines: 框选同时设物件+绿线 (含 base)');
+  assert(/store\.selectTimingLines\(\[\.\.\.mq\.base, \.\.\.objIds\], \[\.\.\.mq\.baseGreens, \.\.\.greens\], \[\.\.\.mq\.baseReds, \.\.\.reds\]\)/.test(tl), 'Timelines: 框选同时设物件+红/绿 timing 线选区 (v729)');
 assert(/PILL_LIME, store\.selectedGreenLines\.has\(p\.time\)\)/.test(tl), 'Timelines: 选中绿线黄描边');
 assert(/greenDragRef\.current = \{ tp: pill\.tp/.test(tl), 'Timelines: 绿线按住预备拖拽');
 assert(/snapMs\(gd\.origTime/.test(tl), 'Timelines: 绿线拖拽吸附节拍');
@@ -38,7 +38,7 @@ assert(/const hitTestTimingPill = \(e: React\.MouseEvent\): \{ idx: number; tp: 
 // store 接线
 assert(/selectedGreenLines = new Set<number>\(\)/.test(store), 'store: selectedGreenLines 字段');
 assert(/selectGreenLines\(times: number\[\], additive = false\)/.test(store), 'store: selectGreenLines');
-assert(/selectWithGreens\(ids: number\[\], greenTimes: number\[\]\)/.test(store), 'store: selectWithGreens');
+  assert(/selectWithGreens\(ids: number\[\], greenTimes: number\[\], redTimes: number\[\] = \[\]\)/.test(store), 'store: selectWithGreens (v729 增加可选红线选区)');
 assert(/private clipboardGreens: TimingPoint\[\] = \[\]/.test(store), 'store: 绿线剪贴板');
 assert(/this\.clipboardGreens = deepCopy\(greens\)\.map\(tp => \(\{ \.\.\.tp, time: tp\.time - t0 \}\)\)/.test(store), 'store: copy 绿线时间相对化');
 assert(/Object\.assign\(existing, deepCopy\(c\), \{ time: t \}\)/.test(store), 'store: 粘贴覆盖同时刻绿线');

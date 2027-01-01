@@ -48,10 +48,10 @@ section('TimingPanel.tsx: stable F6 样式');
 section('多选: 行点击 + v522 红线批量弹窗');
 {
   const src = read('src/components/TimingPanel.tsx');
-  assert(/store\.clickTimingLine\(tp\.time, \{ ctrl: e\.ctrlKey \|\| e\.metaKey, shift: e\.shiftKey \}, visibleTimes\)/.test(src),
+  assert(/store\.clickTimingLine\(tp\.time, \{ ctrl: e\.ctrlKey \|\| e\.metaKey, shift: e\.shiftKey \}, visibleTimes, tp\.uninherited\)/.test(src),
     '行点击 → clickTimingLine (Ctrl/Shift)');
   assert(/closest\('input,select,button,label'\)/.test(src), '点在输入控件上不触发多选');
-  assert(/const isSel = store\.selectedGreenLines\.has\(tp\.time\);/.test(src), '红绿线行均可高亮选中');
+  assert(/const isSel = tp\.uninherited \? store\.selectedRedLines\.has\(tp\.time\) : store\.selectedGreenLines\.has\(tp\.time\)/.test(src), '红绿线行分别高亮选中 (v729)');
   assert(/data-tp-batch-red/.test(src) && /store\.deleteTimingPointsAt\(selReds/.test(src), '红线批量栏 + 删除');
   const dlg = read('src/components/TimingBatchDialog.tsx');
   assert(/data-tp-batch-red-open/.test(src) && /store\.updateTimingPointsAt\(selectedTimes/.test(dlg), '红线批量修改弹窗 (v522)');

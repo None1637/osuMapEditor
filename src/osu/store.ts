@@ -136,6 +136,8 @@ class EditorStore {
   selected = new Set<number>();
   /** v102: 选中的绿线 (按 time 键); 与物件选区并列, 非加选的 select/clearSelection 会一并清空 */
   selectedGreenLines = new Set<number>();
+  /** v729: 选中的红线时刻 — 与绿线分开保存, 同一时刻的红/绿线可独立选中 */
+  selectedRedLines = new Set<number>();
   currentTime = 0;
   playing = false;
   /** v445: 测试游玩覆盖层打开中 — 编辑器画布/上下时间轴 rAF 循环据此暂停底层渲染
@@ -692,7 +694,7 @@ class EditorStore {
     dirty: boolean; savedFingerprint: string | null;
     undoStack: Snapshot[]; redoStack: Snapshot[]; lastSave: SaveOutcome | null;
     currentTime: number; selected: Set<number>; selectedNodes: Map<number, Set<number>>;
-    selectedGreenLines: Set<number>; selectedEdges: Map<number, Set<number>>;
+    selectedGreenLines: Set<number>; selectedRedLines: Set<number>; selectedEdges: Map<number, Set<number>>;
     gridSpacing: number | null; manualCurveType: Set<number>; historySeq: number; saveMessage: string | null;
     fileName: string;
   } | null = null;
@@ -713,7 +715,7 @@ class EditorStore {
         dirty: this.dirty, savedFingerprint: this.savedFingerprint,
         undoStack: this.undoStack, redoStack: this.redoStack, lastSave: this.lastSave,
         currentTime: this.currentTime, selected: this.selected, selectedNodes: this.selectedNodes,
-        selectedGreenLines: this.selectedGreenLines, selectedEdges: this.selectedEdges,
+        selectedGreenLines: this.selectedGreenLines, selectedRedLines: this.selectedRedLines, selectedEdges: this.selectedEdges,
         gridSpacing: this.gridSpacing, manualCurveType: this.manualCurveType,
         historySeq: this.historySeq, saveMessage: this.saveMessage, fileName,
       };
@@ -724,6 +726,7 @@ class EditorStore {
     this.selected = new Set();
     this.selectedNodes = new Map();
     this.selectedGreenLines = new Set();
+    this.selectedRedLines = new Set();
     this.selectedEdges = new Map();
     this.undoStack = []; this.redoStack = [];
     this.gridSpacing = null; this.manualCurveType = new Set();
@@ -750,7 +753,7 @@ class EditorStore {
     this.savedFingerprint = p.savedFingerprint;
     this.lastSave = p.lastSave;
     this.selected = p.selected; this.selectedNodes = p.selectedNodes;
-    this.selectedGreenLines = p.selectedGreenLines; this.selectedEdges = p.selectedEdges;
+    this.selectedGreenLines = p.selectedGreenLines; this.selectedRedLines = p.selectedRedLines; this.selectedEdges = p.selectedEdges;
     this.gridSpacing = p.gridSpacing; this.manualCurveType = p.manualCurveType;
     this.historySeq = p.historySeq;
     this.saveMessage = p.saveMessage;
@@ -1433,7 +1436,7 @@ class EditorStore {
   deleteSelected() {
     if (!this.beatmap) return;
     const delObjs = this.selected.size > 0 && !this.lockNotes; // v115: 锁定物件时跳过物件删除 (绿线照删)
-    if (!delObjs && !this.selectedGreenLines.size) return;
+    if (!delObjs && !this.selectedGreenLines.size && !this.selectedRedLines.size) return;
     this.pushUndo();
     if (delObjs) {
       this.beatmap.hitObjects = this.beatmap.hitObjects.filter(o => !this.selected.has(o.id));
@@ -1445,6 +1448,11 @@ class EditorStore {
     if (this.selectedGreenLines.size) {
       this.beatmap.timingPoints = this.beatmap.timingPoints.filter(tp => tp.uninherited || !this.selectedGreenLines.has(tp.time));
       this.selectedGreenLines.clear();
+    }
+    // v729: 红线选区独立删除 (与绿线同一 undo 步)
+    if (this.selectedRedLines.size) {
+      this.beatmap.timingPoints = this.beatmap.timingPoints.filter(tp => !tp.uninherited || !this.selectedRedLines.has(tp.time));
+      this.selectedRedLines.clear();
     }
     this.emit();
   }
@@ -1564,6 +1572,7 @@ class EditorStore {
     this.pushUndo();
     bm.timingPoints = bm.timingPoints.filter(p => p !== tp);
     if (!tp.uninherited) this.selectedGreenLines.delete(tp.time);
+    else this.selectedRedLines.delete(tp.time);
     this.emit();
   }
 
@@ -1688,6 +1697,7 @@ class EditorStore {
     this.pushUndo();
     bm.timingPoints = [];
     this.selectedGreenLines.clear();
+    this.selectedRedLines.clear();
     this.emit();
   }
 
@@ -2090,6 +2100,7 @@ class EditorStore {
     this.pushUndo();
     this.selected.clear();
     this.selectedGreenLines.clear();
+    this.selectedRedLines.clear();
     // v357: 粘贴锚点先吸附节拍网格 (lazer ComposeScreen.Paste: SnapTime(clock.CurrentTime) - Min(StartTime)) —
     //   此前直接用未吸附的当前时刻, 播放中/节拍间暂停时粘贴的物件落在网格外, 需要重新对齐才能救回
     const at = snapPlacementTime(this.beatmap.timingPoints, atTime, this.beatSnap);
@@ -2156,6 +2167,7 @@ class EditorStore {
     invalidatePath(o.id);
     this.selected.clear();
     this.selectedGreenLines.clear();
+    this.selectedRedLines.clear();
     this.selectedNodes.clear();
     this.selected.add(o.id);
     this.emit();
@@ -2231,8 +2243,8 @@ class EditorStore {
     //   → 选中装饰层逐帧重建 + React 全树重渲染 (框选掉帧根因之一)
     if (additive ? ids.every(i => this.selected.has(i))
       : (this.selected.size === ids.length && ids.every(i => this.selected.has(i))
-        && !this.selectedGreenLines.size && !this.selectedNodes.size && !this.selectedEdges.size)) return;
-    if (!additive) { this.rememberGeoSelection(); this.selected.clear(); this.selectedGreenLines.clear(); this.selectedNodes.clear(); this.selectedEdges.clear(); }
+        && !this.selectedGreenLines.size && !this.selectedRedLines.size && !this.selectedNodes.size && !this.selectedEdges.size)) return;
+    if (!additive) { this.rememberGeoSelection(); this.selected.clear(); this.selectedGreenLines.clear(); this.selectedRedLines.clear(); this.selectedNodes.clear(); this.selectedEdges.clear(); }
     ids.forEach(i => this.selected.add(i));
     this.emitSelection();
   }
@@ -2245,8 +2257,8 @@ class EditorStore {
   }
 
   clearSelection() {
-    if (this.selected.size || this.selectedGreenLines.size || this.selectedNodes.size || this.selectedEdges.size) {
-      this.rememberGeoSelection(); this.selected.clear(); this.selectedGreenLines.clear(); this.selectedNodes.clear(); this.selectedEdges.clear(); this.emitSelection();
+    if (this.selected.size || this.selectedGreenLines.size || this.selectedRedLines.size || this.selectedNodes.size || this.selectedEdges.size) {
+      this.rememberGeoSelection(); this.selected.clear(); this.selectedGreenLines.clear(); this.selectedRedLines.clear(); this.selectedNodes.clear(); this.selectedEdges.clear(); this.emitSelection();
     }
   }
 
@@ -2327,7 +2339,7 @@ class EditorStore {
       else this.selectedEdges = new Map();
     } else {
       this.selectedEdges = new Map(edges.length ? [[objId, new Set(edges)]] : []);
-      if (edges.length) { this.rememberGeoSelection(); this.selected = new Set([objId]); this.selectedGreenLines.clear(); this.selectedNodes.clear(); }
+      if (edges.length) { this.rememberGeoSelection(); this.selected = new Set([objId]); this.selectedGreenLines.clear(); this.selectedRedLines.clear(); this.selectedNodes.clear(); }
     }
     this.emitSelection();
   }
@@ -2340,8 +2352,22 @@ class EditorStore {
 
   /** v102: 选中绿线 (非加选时清空物件选区 — 单一选择模型; additive 供框选组合) */
   selectGreenLines(times: number[], additive = false) {
-    if (!additive) { this.rememberGeoSelection(); this.selected.clear(); this.selectedGreenLines.clear(); this.selectedNodes.clear(); this.selectedEdges.clear(); }
+    if (!additive) { this.rememberGeoSelection(); this.selected.clear(); this.selectedGreenLines.clear(); this.selectedRedLines.clear(); this.selectedNodes.clear(); this.selectedEdges.clear(); }
     times.forEach(t => this.selectedGreenLines.add(t));
+    this.emitSelection();
+  }
+
+  /** v729: 选中红线 (独立于绿线选区; additive 供框选组合) */
+  selectRedLines(times: number[], additive = false) {
+    if (!additive) { this.rememberGeoSelection(); this.selected.clear(); this.selectedGreenLines.clear(); this.selectedRedLines.clear(); this.selectedNodes.clear(); this.selectedEdges.clear(); }
+    times.forEach(t => this.selectedRedLines.add(t));
+    this.emitSelection();
+  }
+
+  /** v729: timing 面板红线勾选切换 (不动物件/绿线选区) */
+  toggleRedLineSelected(time: number) {
+    if (this.selectedRedLines.has(time)) this.selectedRedLines.delete(time);
+    else this.selectedRedLines.add(time);
     this.emitSelection();
   }
 
@@ -2389,21 +2415,29 @@ class EditorStore {
     }
   }
 
-  // ---- v372: timing 面板文件管理器式多选 (红绿线通用; 集合复用 selectedGreenLines, 语义扩为「选中的 timing 点」) ----
+  // ---- v372: timing 面板文件管理器式多选; v729: 红绿线分别保存在 selectedRedLines / selectedGreenLines, 同刻可独立选中 ----
   tpSelAnchor: number | null = null; // Shift 范围选择锚点 (time)
 
   /** 行点击多选: 单击 = 单选; Ctrl = 切换单条; Shift = 锚点到本行范围 (按可见行序, 含红绿线) */
-  clickTimingLine(time: number, mods: { ctrl?: boolean; shift?: boolean }, visibleTimes: number[]) {
+  clickTimingLine(time: number, mods: { ctrl?: boolean; shift?: boolean }, visibleTimes: number[], uninherited = false) {
     if (mods.shift && this.tpSelAnchor !== null) {
       const range = rangeTimes(visibleTimes, this.tpSelAnchor, time);
-      if (range) { for (const t of range) this.selectedGreenLines.add(t); this.emitSelection(); return; }
+      if (range) {
+        for (const t of range) {
+          if (this.beatmap?.timingPoints.some(tp => !tp.uninherited && tp.time === t)) this.selectedGreenLines.add(t);
+          if (this.beatmap?.timingPoints.some(tp => tp.uninherited && tp.time === t)) this.selectedRedLines.add(t);
+        }
+        this.emitSelection(); return;
+      }
     }
+    const set = uninherited ? this.selectedRedLines : this.selectedGreenLines;
     if (mods.ctrl) {
-      if (this.selectedGreenLines.has(time)) this.selectedGreenLines.delete(time);
-      else this.selectedGreenLines.add(time);
+      if (set.has(time)) set.delete(time);
+      else set.add(time);
     } else {
       this.selectedGreenLines.clear();
-      this.selectedGreenLines.add(time);
+      this.selectedRedLines.clear();
+      set.add(time);
     }
     this.tpSelAnchor = time;
     this.emitSelection();
@@ -2521,15 +2555,27 @@ class EditorStore {
     if (!ts.size) return;
     this.pushUndo();
     bm.timingPoints = bm.timingPoints.filter(tp => !(tp.uninherited && ts.has(tp.time)));
-    for (const t of ts) this.selectedGreenLines.delete(t);
+    for (const t of ts) this.selectedRedLines.delete(t);
     this.emit();
   }
 
   /** v102: 框选同时设定物件 + 绿线选区 (两类各自的 base 已在调用方合并) */
-  selectWithGreens(ids: number[], greenTimes: number[]) {
+  selectWithGreens(ids: number[], greenTimes: number[], redTimes: number[] = []) {
     this.rememberGeoSelection();
     this.selected = new Set(ids);
     this.selectedGreenLines = new Set(greenTimes);
+    this.selectedRedLines = new Set(redTimes);
+    this.selectedNodes.clear();
+    this.selectedEdges.clear();
+    this.emitSelection();
+  }
+
+  /** v729: 框选同时设定物件 + 红/绿 timing 线选区 */
+  selectTimingLines(ids: number[], greenTimes: number[], redTimes: number[]) {
+    this.rememberGeoSelection();
+    this.selected = new Set(ids);
+    this.selectedGreenLines = new Set(greenTimes);
+    this.selectedRedLines = new Set(redTimes);
     this.selectedNodes.clear();
     this.selectedEdges.clear();
     this.emitSelection();

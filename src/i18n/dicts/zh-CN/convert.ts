@@ -90,7 +90,9 @@ export const zhCN: Record<string, string> = {
   'convert.stream_custom_spacing': '自定义连打间距',
   'convert.stream_fixed_hint': '不勾选 = 固定间距',
   'convert.stream_expo_base': '指数底数',
-  'convert.stream_ramp_percent': '倍率 %',
+  'convert.stream_ramp_percent': '末端间距比例 (%)', // v729: 去除指数底数后只保留效果明显的间距参数
+  'convert.stream_ramp_hint': '100% = 等距；小于 100% 末端更密；大于 100% 末端更疏', // v729
+  'convert.stream_mirror_need_repeats': '重复次数至少为 2 才启用镜像重复', // v729
   'convert.stream_repeats': '重复次数',
   'convert.stream_mirror': '镜像重复',
   'convert.stream_denser': '变密',

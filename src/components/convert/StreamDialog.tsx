@@ -14,7 +14,10 @@ const SPACINGS: [number, string][] = [1, 2, 3, 4, 6, 8, 12, 16].map(n => [1 / n,
 // v657: 行布局统一使用 ConversionRow，继续保持模块级组件身份。
 /** 载入参数: v398 迁移遗留曲线值 (equal/linear/bell/bellInv/expo) 到自定义间距模型 */
 function loadStreamParams(): StreamParams {
-  return migrateStreamParams(loadParams('stream', DEFAULT_STREAM_PARAMS));
+  const p = migrateStreamParams(loadParams('stream', DEFAULT_STREAM_PARAMS));
+  // v729: 指数底数不再作为用户参数 (调整后变化很小/与倍率 100% 时完全无效), 加载时归一到线性;
+  //   镜像重复在重复次数 1 时无意义, 一并归一为关闭.
+  return { ...p, expoBase: 1, mirrorRepeat: p.repeats > 1 ? p.mirrorRepeat : false };
 }
 
 export function StreamDialog() {
@@ -78,23 +81,27 @@ export function StreamDialog() {
         {!params.customSpacing && <span className="text-white/40">{t('convert.stream_fixed_hint', 'Unchecked = fixed spacing')}</span>}
       </ConversionRow>
       {params.customSpacing && (
-        <ConversionRow label={t('convert.stream_expo_base', 'Exponent base')}>
-          <DraftNum value={params.expoBase} set={v => upd({ expoBase: Math.round(Math.max(0.01, Math.min(100, v)) * 100) / 100 })} testid="expo-base" min={0.01} max={100} step={0.01} />
-          <span className="text-white/40">{params.expoBase === 1 ? t('convert.stream_expo_linear', 'Same as linear') : params.expoBase > 1 ? t('convert.stream_expo_slow_fast', 'Slow then fast') : t('convert.stream_expo_fast_slow', 'Fast then slow')}</span>
-        </ConversionRow>
-      )}
-      {params.customSpacing && (
-        <ConversionRow label={t('convert.stream_ramp_percent', 'Ratio %')}>
+        <ConversionRow label={t('convert.stream_ramp_percent', 'End spacing (%)')}>
           {/* 倍率 1~2000%, 正反方向调节精度相同 (step 恒 1) */}
           <DraftNum value={params.rampPercent} set={v => upd({ rampPercent: Math.max(1, Math.min(2000, v)) })} testid="ramp-percent" min={1} max={2000} />
           <span className="text-white/40">100→{params.rampPercent}% ({params.rampPercent < 100 ? t('convert.stream_denser', 'denser') : params.rampPercent > 100 ? t('convert.stream_sparser', 'sparser') : t('convert.stream_unchanged', 'unchanged')})</span>
         </ConversionRow>
       )}
       {params.customSpacing && (
+        <div className="text-white/35" data-conv="stream-ramp-hint">
+          {t('convert.stream_ramp_hint', '100% = equal spacing; below 100% gets denser toward the end; above 100% gets sparser toward the end')}
+        </div>
+      )}
+      {params.customSpacing && (
         <ConversionRow label={t('convert.stream_repeats', 'Repeats')}>
-          <DraftNum value={params.repeats} set={v => upd({ repeats: Math.max(1, Math.min(16, Math.round(v))) })} testid="repeats" min={1} max={16} />
+          <DraftNum value={params.repeats} set={v => {
+            const repeats = Math.max(1, Math.min(16, Math.round(v)));
+            upd(repeats <= 1 ? { repeats, mirrorRepeat: false } : { repeats });
+          }} testid="repeats" min={1} max={16} />
           <label className="flex items-center gap-1 cursor-pointer select-none">
             <UiAutoControl localId="mirror-repeat"><input type="checkbox" checked={params.mirrorRepeat} data-conv="mirror-repeat"
+              disabled={Math.max(1, Math.round(params.repeats)) <= 1}
+              title={t('convert.stream_mirror_need_repeats', 'Needs at least 2 repeats')}
               onChange={e => upd({ mirrorRepeat: e.target.checked })} /></UiAutoControl>
             <UiAutoText localId="mirror-repeat" textKey="convert.stream_mirror">Mirror repeat</UiAutoText>
           </label>

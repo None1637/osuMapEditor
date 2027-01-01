@@ -9,7 +9,7 @@ import { selectionSpacingInfo, previewSpacingInfo } from '@/osu/spacing';
 import { timelineMarkerHit, timelineBarHit, timelineNodeHit, timelineHeadHit, stackInfo, stackLayout } from '@/osu/timelineHit'; // v463: +timelineHeadHit (头尾重叠头优先)
 import { parseEdgeSounds, resizeEdgeStrings } from '@/osu/edgeSounds'; // v213: 滑条节点音效
 import {
-  edgeScrollVelocity, edgeScrollRamp, marqueeObjectIds, marqueeGreenTimes, bandHit,
+  edgeScrollVelocity, edgeScrollRamp, marqueeObjectIds, marqueeGreenTimes, marqueeRedTimes, bandHit,
   GREEN_PILL_TOP, PILL_HEIGHT,
 } from '@/osu/timelineSelect';
 import { pendingSliderTimeline, spinnerPlacementEnd, sliderLengthSnapDivisor, nextBeatSnapDivisor } from '@/osu/sliderPath'; // v188: spinnerPlacementEnd 转盘幻影; v463: sliderLengthSnapDivisor (Alt 拖滑条尾 ×2 精度); v718: nextBeatSnapDivisor
@@ -367,7 +367,7 @@ function drawTimelineObject(g: CanvasRenderingContext2D, sx: number, ex: number,
   }
 }
 
-export function TopTimeline() {
+export function TopTimeline({ timingMode = false }: { timingMode?: boolean } = {}) {
   const t = useT();
   useEditor();
   const ref = useRef<HTMLCanvasElement>(null);
@@ -403,7 +403,7 @@ export function TopTimeline() {
   //       scrollAccum = 边缘滚动 ramp 累计 (lazer handleScrollViaDrag); selKey = 选区变更去抖
   const marqueeRef = useRef<{
     tAnchor: number; px0: number; y0: number; x1: number; y1: number;
-    base: number[]; baseGreens: number[]; moved: boolean; scrollAccum: number; selKey: string;
+    base: number[]; baseGreens: number[]; baseReds: number[]; moved: boolean; scrollAccum: number; selKey: string;
   } | null>(null);
   // v102: 绿线药丸拖拽 (按住改时间, 吸附节拍; 未移动单击 = 选中; 双击仍开编辑窗)
   const greenDragRef = useRef<{ tp: TimingPoint; startX: number; origTime: number; lastKey: number; moved: boolean } | null>(null);
@@ -485,7 +485,7 @@ export function TopTimeline() {
           const barId = timelineBarHit(bm.hitObjects, objEnd, store.currentTime - win / 2, win, r.width, mq.px0, mq.y0, stackGeomOf(stackInfo(bm.hitObjects))); // v162: 堆叠几何
           if (barId !== null) { store.select([...mq.base, barId]); return; }
         }
-        if (!mq.base.length && !mq.baseGreens.length) store.clearSelection();
+        if (!mq.base.length && !mq.baseGreens.length && !mq.baseReds.length) store.clearSelection();
       }
       return;
     }
@@ -900,12 +900,16 @@ export function TopTimeline() {
           if (mq.moved) {
             const t1 = t0 + (mq.x1 / r.width) * win;
             const msA = Math.min(mq.tAnchor, t1), msB = Math.max(mq.tAnchor, t1);
-            const objIds = bandHit(mq.y0, mq.y1, 0, OBJ_H) ? marqueeObjectIds(bm.hitObjects, objEnd, msA, msB) : [];
-            const greens = bandHit(mq.y0, mq.y1, GREEN_PILL_TOP, PILL_HEIGHT) ? marqueeGreenTimes(bm.timingPoints, msA, msB) : [];
-            const selKey = objIds.join(',') + '|' + greens.join(',');
+            // v729: Timing 页签下框选 timing 线 — 同时选中时间区间内的红线与绿线 (同刻两类各自独立)
+            const objIds = timingMode ? [] : (bandHit(mq.y0, mq.y1, 0, OBJ_H) ? marqueeObjectIds(bm.hitObjects, objEnd, msA, msB) : []);
+            const greens = timingMode
+              ? marqueeGreenTimes(bm.timingPoints, msA, msB)
+              : (bandHit(mq.y0, mq.y1, GREEN_PILL_TOP, PILL_HEIGHT) ? marqueeGreenTimes(bm.timingPoints, msA, msB) : []);
+            const reds = timingMode ? marqueeRedTimes(bm.timingPoints, msA, msB) : [];
+            const selKey = objIds.join(',') + '|' + greens.join(',') + '|' + reds.join(',');
             if (selKey !== mq.selKey) {
               mq.selKey = selKey;
-              store.selectWithGreens([...mq.base, ...objIds], [...mq.baseGreens, ...greens]);
+              store.selectTimingLines([...mq.base, ...objIds], [...mq.baseGreens, ...greens], [...mq.baseReds, ...reds]);
             }
           }
           // 矩形 (锚边 = tAnchor 的当前屏幕位置, 与游玩区同款青色虚线)
@@ -1193,7 +1197,13 @@ export function TopTimeline() {
               store.canvasDragging = true;
               return;
             }
-            if (pill) return; // 红线药丸: 单击不动作 (双击开编辑窗), 也不进入框选
+            if (pill) { // v729: Timing 页签下红线药丸可单击选中 (Shift/Ctrl 切换), 仍不进入框选
+              if (timingMode && pill.tp.uninherited) {
+                if (e.shiftKey || e.ctrlKey || e.metaKey) store.toggleRedLineSelected(pill.tp.time);
+                else store.selectRedLines([pill.tp.time]);
+              }
+              return;
+            }
             // v45/v102: 空白处按下 -> 框选 (Shift 在现有选区上追加), 与游玩区框选同逻辑;
             // v102: 全高度可起手 (原来仅物件行 OBJ_H 内), 锚定按下时刻 (lazer TimelineDragBox)
             const bm2 = store.beatmap;
@@ -1206,6 +1216,7 @@ export function TopTimeline() {
                 px0: px, y0: py, x1: px, y1: py,
                 base: e.shiftKey ? [...store.selected] : [],
                 baseGreens: e.shiftKey ? [...store.selectedGreenLines] : [],
+                baseReds: e.shiftKey && timingMode ? [...store.selectedRedLines] : [],
                 moved: false, scrollAccum: 0, selKey: '',
               };
               store.canvasDragging = true;

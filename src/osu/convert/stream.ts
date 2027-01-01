@@ -100,7 +100,10 @@ export function streamFractions(p: StreamParams, times: number[], duration: numb
   }
   // v398: 采样点 — 非镜像 = 段末 ((j+1)/(n-1), v230 端点语义: 单次重复时末段间距恰 = 倍率%);
   //   镜像重复 = 段中点 ((j+0.5)/(n-1)) — 段末采样会把末段相位采到 0/1 端点, 破坏镜像对称 (bell 形两端不等)
-  const w = Array.from({ length: n - 1 }, (_, j) => streamSpacingWeight(p, (j + (p.mirrorRepeat ? 0.5 : 1)) / (n - 1)));
+  // v729: 镜像重复只在 repetitions >= 2 时有意义; 重复 1 次时勾选镜像不再改变采样点/结果
+  const reps = Math.max(1, Math.round(p.repeats));
+  const mirrorSample = p.mirrorRepeat && reps > 1;
+  const w = Array.from({ length: n - 1 }, (_, j) => streamSpacingWeight(p, (j + (mirrorSample ? 0.5 : 1)) / (n - 1)));
   const sum = w.reduce((a, b) => a + b, 0);
   if (sum <= 1e-9) return times.map(() => 0); // 全零权重: 全部堆在头部
   const f = [0];

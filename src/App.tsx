@@ -726,7 +726,7 @@ export default function App() {
       <div className="shrink-0 border-b border-white/10 flex items-stretch pointer-events-auto" data-ui-interactive>
         {/* v127: WaveformPanel 悬浮窗已废弃 — 波形/频谱默认画在 TopTimeline 背景 (右侧按钮切模式/层级) */}
         <div className="flex-1 min-w-0 relative">
-          <TopTimeline />
+          <TopTimeline timingMode={tab === 'timing'} />
         </div>
         <SelectionInfoPanel />
       </div>

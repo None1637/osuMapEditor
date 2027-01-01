@@ -139,7 +139,7 @@ export function TimingPanel({ full = false }: { full?: boolean }) {
   // v157/v522: 多选绿线 (与上时间轴药丸共享集合), 内联字段改为独立批量修改弹窗
   const selGreens = bm.timingPoints.filter(tp => !tp.uninherited && store.selectedGreenLines.has(tp.time));
   // v372/v522: 多选红线同样使用批量修改弹窗
-  const selReds = bm.timingPoints.filter(tp => tp.uninherited && store.selectedGreenLines.has(tp.time));
+  const selReds = bm.timingPoints.filter(tp => tp.uninherited && store.selectedRedLines.has(tp.time));
   // v372: 当前页签可见行 time 序 (Shift 范围选择的区间基准)
   const visibleTimes = bm.timingPoints.filter(tp => filter === 'all' || (filter === 'red') === tp.uninherited).map(tp => tp.time);
 
@@ -236,14 +236,14 @@ export function TimingPanel({ full = false }: { full?: boolean }) {
               .map(({ tp, i }) => {
               const isHover = tp === store.timelineHoverTp;   // v70-3: 鼠标下时间轴红/绿线对应行
               const isActive = tp === activeGreen;            // v70-4: 当前时间生效绿线 (实时)
-              const isSel = store.selectedGreenLines.has(tp.time); // v157; v372: 红绿线均可选中
+              const isSel = tp.uninherited ? store.selectedRedLines.has(tp.time) : store.selectedGreenLines.has(tp.time); // v729: 红绿线分别选中
               return (
                 <tr key={i} data-tp-row={i}
                   data-hover-tp={isHover || undefined}
                   data-active-green={isActive || undefined}
                   onClick={(e) => { // v372: 文件管理器式多选 (点在输入控件上不触发)
                     if ((e.target as HTMLElement).closest('input,select,button,label')) return;
-                    store.clickTimingLine(tp.time, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey }, visibleTimes);
+                    store.clickTimingLine(tp.time, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey }, visibleTimes, tp.uninherited);
                   }}
                   className={`border-t border-white/5 transition-colors hover:bg-white/10 cursor-pointer${isHover ? ' bg-sky-500/25 hover:bg-sky-500/30' : ''}${isActive ? ' bg-emerald-500/20 hover:bg-emerald-500/25' : ''}${isSel ? ' bg-emerald-500/10' : ''}`}>
                   <td className={td}>

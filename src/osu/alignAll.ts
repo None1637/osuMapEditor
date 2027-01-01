@@ -11,6 +11,7 @@ import type { Beatmap, HitObject, TimingPoint } from './model';
 import { sliderVelocityAt, snapAcrossRedLine, timingAt } from './parser';
 import { effectivePointAt, snapTimeToRedBeat } from './timingEdit';
 import { stableMs, compareTimingPoints } from './stableTime'; // v718: stable 整数毫秒口径
+import { sliderLengthSnapDivisor } from './sliderPath'; // v729: 滑条尾对齐与 Alt 拖尾同用滑条长度细分
 
 /** 物件起点的固定对齐细分: 1/48 拍 */
 export const OBJECT_ALIGN_DIVISOR = 48;
@@ -82,8 +83,10 @@ function tailWithSv(bm: Beatmap, o: HitObject, sv: number): number | null {
 
 function sliderTailAligned(bm: Beatmap, o: HitObject, beatSnap: number): boolean {
   const tail = sliderTailTime(bm, o);
+  // v729: 与 Alt 拖滑条尾同一细分口径 (开启滑条长度 1/2 细分时同样 ×2), 避免校准与手动拖动结果不一致
+  const divisor = sliderLengthSnapDivisor(beatSnap);
   // v718: 对象/滑条尾落在同一整数毫秒即视为对齐 (stable 旧格式粒度)
-  return stableMs(tail) === stableMs(alignedObjectTime(bm.timingPoints, tail, beatSnap));
+  return stableMs(tail) === stableMs(alignedObjectTime(bm.timingPoints, tail, divisor));
 }
 
 /**
@@ -93,11 +96,12 @@ function sliderTailAligned(bm: Beatmap, o: HitObject, beatSnap: number): boolean
  *   长度不同导致无法共用 → { aligned:false, beatLength:null } (检测忽略, 反复点击不再来回改写)
  */
 function sliderGroupState(bm: Beatmap, group: readonly HitObject[], beatSnap: number): { aligned: boolean; beatLength: number | null } {
+  const divisor = sliderLengthSnapDivisor(beatSnap); // v729: 尾对齐统一滑条长度细分
   if (group.every(o => sliderTailAligned(bm, o, beatSnap))) return { aligned: true, beatLength: null };
   const candidates: number[] = [];
   for (const o of group) {
     const tail = sliderTailTime(bm, o);
-    const target = alignedObjectTime(bm.timingPoints, tail, beatSnap);
+    const target = alignedObjectTime(bm.timingPoints, tail, divisor);
     const bl = requiredGreenBeatLength(bm, o, target);
     if (bl !== null) candidates.push(bl);
   }
@@ -106,7 +110,7 @@ function sliderGroupState(bm: Beatmap, group: readonly HitObject[], beatSnap: nu
     if (!(sv > 0) || !Number.isFinite(sv)) continue;
     const allAlign = group.every(o => {
       const tail = tailWithSv(bm, o, sv);
-      return tail !== null && stableMs(tail) === stableMs(alignedObjectTime(bm.timingPoints, tail, beatSnap));
+      return tail !== null && stableMs(tail) === stableMs(alignedObjectTime(bm.timingPoints, tail, divisor));
     });
     if (allAlign) return { aligned: false, beatLength };
   }

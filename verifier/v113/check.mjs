@@ -15,7 +15,7 @@ const tl = read('src/components/Timelines.tsx');
 const app = read('src/App.tsx') + '\n' + read('src/osu/editorCommands.ts'); // v646: 命令路由统一
 
 // store: deleteSelected 支持绿线 (v115: 守卫重构为 delObjs/moveObjs 短路, 语义不变 — 仅绿线选区不再 early-return)
-assert(/deleteSelected\(\) \{\s*if \(!this\.beatmap\) return;\s*const delObjs = this\.selected\.size > 0 && !this\.lockNotes;[\s\S]{0,150}if \(!delObjs && !this\.selectedGreenLines\.size\) return;/.test(store),
+assert(/deleteSelected\(\) \{\s*if \(!this\.beatmap\) return;\s*const delObjs = this\.selected\.size > 0 && !this\.lockNotes;[\s\S]{0,150}if \(!delObjs && !this\.selectedGreenLines\.size && !this\.selectedRedLines\.size\) return;/.test(store),
   'deleteSelected: 仅绿线选区不再 early-return (v115 结构)');
 assert(/this\.beatmap\.timingPoints = this\.beatmap\.timingPoints\.filter\(tp => tp\.uninherited \|\| !this\.selectedGreenLines\.has\(tp\.time\)\);\s*this\.selectedGreenLines\.clear\(\);/.test(store),
   'deleteSelected: 按 time 键过滤绿线并清空选区 (红线不受影响)');

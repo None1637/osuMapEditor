@@ -29,7 +29,7 @@ fs.unlinkSync(out);
 section('stream.ts: 采样点策略 (v398: 镜像=段中点保对称, 非镜像=段末端点语义)');
 {
   const src = readSrc('src/osu/convert/stream.ts');
-  assert(/\(j \+ \(p\.mirrorRepeat \? 0\.5 : 1\)\) \/ \(n - 1\)/.test(src), 'v398: 镜像段中点 / 非镜像段末采样');
+  assert(/const mirrorSample = p\.mirrorRepeat && reps > 1/.test(src) && /\(j \+ \(mirrorSample \? 0\.5 : 1\)\) \/ \(n - 1\)/.test(src), 'v398: 镜像段中点 / 非镜像段末采样 (v729: 重复 1 次时镜像不改变采样)');
 }
 
 if (failures) { console.error(`\nV230_FAILED: ${failures} 处失败`); process.exit(1); }

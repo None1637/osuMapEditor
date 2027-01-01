@@ -37,7 +37,7 @@ const { performBackup, listBackupEntries, readBackup, listBackups } = backupCore
 // B. 源码接线
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 728, `package: 0.1.4 + osuMapEditorBuild=728 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 729, `package: 0.1.4 + osuMapEditorBuild=729 (实际 ${pkg.osuMapEditorBuild})`);
   const bc = read('server/backupCore.mjs');
   assert(/export function listBackupEntries/.test(bc) && /export function readBackup/.test(bc), 'backupCore: 列表/读取导出');
   const main = read('electron/main.cjs');

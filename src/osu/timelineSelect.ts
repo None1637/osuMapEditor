@@ -39,6 +39,11 @@ export function marqueeGreenTimes(points: TimingPoint[], msA: number, msB: numbe
   return points.filter(tp => !tp.uninherited && tp.time >= msA && tp.time <= msB).map(tp => tp.time);
 }
 
+/** v729: 框选命中红线时刻 (红线时刻落在 [msA, msB]) */
+export function marqueeRedTimes(points: TimingPoint[], msA: number, msB: number): number[] {
+  return points.filter(tp => tp.uninherited && tp.time >= msA && tp.time <= msB).map(tp => tp.time);
+}
+
 /** 绿线 SV 药丸纵带 (与 Timelines.tsx 绘制一致: py=76.5, 高 13) */
 export const GREEN_PILL_TOP = 76.5;
 export const PILL_HEIGHT = 13;

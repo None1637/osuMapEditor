@@ -22,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 console.log('== A) 源码契约');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 728, `package: 0.1.4 + osuMapEditorBuild 728 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild >= 728, `package: 0.1.4 + osuMapEditorBuild ≥ 728 (实际 ${pkg.osuMapEditorBuild})`);
 
   const md = read('src/components/convert/MergeOrderDialog.tsx');
   assert(/cloneTokensForResult/.test(md) && /fromResult: inResult/.test(md) && /rows, resultTokens: insertTokensAt\(remainingResult, copies, finalDrop\.index\)/.test(md),

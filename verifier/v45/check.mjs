@@ -39,7 +39,7 @@ section('Timelines.tsx: 时间轴框选 + 选区信息面板');
   assert(/endOf\(o\) >= msA && o\.time <= msB/.test(fs.readFileSync(path.join(root, 'src/osu/timelineSelect.ts'), 'utf8')), '框选命中 = 时间区间与物件时长相交 (v102 抽纯函数 marqueeObjectIds)');
   assert(/bandHit\(mq\.y0, mq\.y1, 0, OBJ_H\)/.test(src), '纵向需覆盖物件行 (v102 bandHit)');
   assert(/base: e\.shiftKey \? \[\.\.\.store\.selected\]/.test(src), 'Shift 在现有选区上追加 (与游玩区一致)');
-  assert(/if \(!mq\.base\.length && !mq\.baseGreens\.length\) store\.clearSelection\(\)/.test(src), '未拖出矩形且落空 = 单击空白: 仅清空选区 (v79 起不 seek; v80 条命中优先; v102 含绿线 base)');
+  assert(/if \(!mq\.base\.length && !mq\.baseGreens\.length && !mq\.baseReds\.length\) store\.clearSelection\(\)/.test(src), '未拖出矩形且落空 = 单击空白: 仅清空选区 (v729 含红/绿线 base)');
   assert(/export function SelectionInfoPanel\(\)/.test(src), '导出 SelectionInfoPanel');
   assert(/selectionSpacingInfo\(bm, store\.selected\)/.test(src), '面板数据来自 selectionSpacingInfo');
   assert(/Prev: /.test(src) && /Next: /.test(src), '面板含 Prev/Next 行');
@@ -55,7 +55,7 @@ section('App.tsx: 节拍 seek + 锁定间距控件 + 顶部布局');
   assert(/data-ds-input="range"/.test(src) && /data-ds-input="number"/.test(src), '锁定间距按钮旁滑条 + 数字输入');
   assert(/setEditorField\('distanceSpacing', parseFloat/.test(src), '滑条写回 editor.distanceSpacing (v345 经 setEditorField 入 undo)');
   assert(/<SelectionInfoPanel \/>/.test(src), '选区信息面板与时间轴同行布局');
-  assert(/flex-1 min-w-0[\s\S]{0,100}<TopTimeline \/>/.test(src), '时间轴 flex-1 让出右侧给面板');
+  assert(/flex-1 min-w-0[\s\S]{0,100}<TopTimeline timingMode=\{tab === 'timing'\} \/>/.test(src), '时间轴 flex-1 让出右侧给面板 (v729 传 timingMode)');
 }
 
 section('spacing.ts: 间距单位与锁定间距一致');
