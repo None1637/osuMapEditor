@@ -60,6 +60,25 @@ export function hasRedPair(pts: Vec2[]): boolean {
 }
 
 /**
+ * v732: 滑条尾端是否已经是红锚点 — 头 + curvePoints 的最后两个控制点坐标相同
+ * (与 sliderPointsWithRedTail 的「已经是红尾」跳过条件一致)。
+ */
+export function sliderTailIsRed(o: Pick<HitObject, 'x' | 'y' | 'curvePoints'>): boolean {
+  const pts = [{ x: o.x, y: o.y }, ...(o.curvePoints ?? [])];
+  if (pts.length < 2) return false;
+  const last = pts[pts.length - 1]!, prev = pts[pts.length - 2]!;
+  return last.x === prev.x && last.y === prev.y;
+}
+
+/**
+ * v732: 尾端还能转换为红锚点 — 至少有头 + 1 个控制点, 且尾端还不是红锚点。
+ * 用于 Inspector 的「把尾端改为红锚点」按钮: 已经是红尾时不再显示。
+ */
+export function sliderTailCanBeRed(o: Pick<HitObject, 'x' | 'y' | 'curvePoints'>): boolean {
+  return (o.curvePoints?.length ?? 0) >= 1 && !sliderTailIsRed(o);
+}
+
+/**
  * v401: Alt 点选锚点的切换组 — 与 pts[idx] 同坐标的全部下标视为一个锚点 (红锚点重复对 /
  * 三连以上 / 多对重合的太密红锚点都覆盖)。返回需要 toggle 的下标:
  * 整组已全选 → 全部取消; 否则补齐整组选中 (先补全, 再点即可整组取消)。

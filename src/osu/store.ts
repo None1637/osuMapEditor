@@ -17,7 +17,7 @@ import { DEFAULT_GROUP, instantiatePattern, loadPatternGroups, loadPatterns, mak
 import { reportMenuState, reportDirtyState } from './electronMenuState'; // v644: 上报适配器不依赖 store，解除菜单循环
 import { getElectronAPI } from './electronBridge'; // v185: 谱面备份 IPC
 import { defaultNewPoint, effectivePointAt, activePointAt, snapTimeToRedBeat, metronomeBeats, rangeTimes, setEffectBit, EFFECT_KIAI, EFFECT_OMIT_BARLINE } from './timingEdit'; // v156; v372: rangeTimes; v728: 批量只改指定效果位
-import { resnapSliderLength, snapPlacementTime, placementLength, pendingSliderTimeline, sliderLengthSnapDivisor, snapSliderLength, parseBSplineType, resolveSliderCurveType, splitSliderAtAnchors, deleteSliderPoints } from './sliderPath'; // v156: 重新计算滑条长度; v357: 粘贴锚点节拍吸附; v364: 调试暴露吸附纯函数; v388: 选中集 B4 判定; v409: 锚点处分割; v424: 批量删锚点; v490: 锚点粘贴改建新滑条 (v408 插入管线引用随之移除)
+import { resnapSliderLength, snapPlacementTime, placementLength, pendingSliderTimeline, sliderLengthSnapDivisor, snapSliderLength, parseBSplineType, resolveSliderCurveType, splitSliderAtAnchors, deleteSliderPoints, sliderTailIsRed } from './sliderPath'; // v156: 重新计算滑条长度; v357: 粘贴锚点节拍吸附; v364: 调试暴露吸附纯函数; v388: 选中集 B4 判定; v409: 锚点处分割; v424: 批量删锚点; v490: 锚点粘贴改建新滑条 (v408 插入管线引用随之移除); v732: 尾端红锚点判断
 import { sliderVelocityAt, svPointAt } from './parser'; // v366: 调试暴露 (SV 绿线边界验证)
 import { snapshotNodes, withRedPartners, transformNodesFromSnapshot, nodeSelectionEquals, setNodePoint } from './nodeSelection';
 import { lockDistanceAfterTransform } from './spacing'; // v583/v635 // v304: F08 节点选区快捷键变换; v462: 无差别 emit 守卫
@@ -117,8 +117,7 @@ function loadWaveOnTop(): boolean {
 export function sliderPointsWithRedTail(o: HitObject): { x: number; y: number }[] | null {
   const pts: { x: number; y: number }[] = [{ x: o.x, y: o.y }, ...(o.curvePoints ?? [])];
   if (pts.length < 2) return null;
-  const last = pts[pts.length - 1], prev = pts[pts.length - 2];
-  if (last.x === prev.x && last.y === prev.y) return null; // 已经是红尾
+  if (sliderTailIsRed(o)) return null; // 已经是红尾
   let base: { x: number; y: number }[];
   if (o.curveType === 'B') base = pts.map(p => ({ x: p.x, y: p.y }));
   else base = segmentsToPoints(sliderToBezierSegments(o));

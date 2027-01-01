@@ -7,7 +7,7 @@ import { executeEditorCommand } from '@/osu/editorCommands'; // v646: 与快捷�
 import { sliderToBezierSegments, segmentsToPoints } from '@/osu/convert/bezierPath';
 import { genId, type HitObject } from '@/osu/parser';
 import { stableMs } from '@/osu/stableTime'; // v718: stable 整数毫秒显示
-import { parseBSplineType } from '@/osu/sliderPath'; // v387: B<n> (B 样条) curveType 识别
+import { parseBSplineType, sliderTailCanBeRed } from '@/osu/sliderPath'; // v387: B<n> (B 样条) curveType 识别; v732: 尾端红锚点按钮显示条件
 import { hotkeyLabel } from '@/osu/hotkeys'; // v321 (F21): 快捷键提示随改键同步
 import { useT } from '@/i18n';
 import { Btn } from './Btn'; // v425: 统一按钮组件 (normal/primary/danger)
@@ -390,11 +390,13 @@ export function Inspector() {
                 <UiText id="inspector.split-anchors" textKey="inspector.split_at_anchors">Split at Anchors</UiText>
               </Btn></UiControl>
             )}
-            {/* v727: 尾端转红锚点 (保持路径形状) */}
-            <UiControl id="inspector.tail-red"><Btn data-conv-apply="tail-red" onClick={() => store.makeSelectedSliderTailsRed()}
-              title={t('inspector.tail_to_red_tip', 'Make the slider tail a red anchor without changing the path shape or length (L/P/C/B-spline are converted to Bezier control points first)')}>
-              <UiText id="inspector.tail-red" textKey="inspector.tail_to_red">Make Tail a Red Anchor (Keep Shape)</UiText>
-            </Btn></UiControl>
+            {/* v727: 尾端转红锚点 (保持路径形状); v732: 仅尾端还不是红锚点时显示, 锁定物件时禁用 */}
+            {sliderTailCanBeRed(o) && (
+              <UiControl id="inspector.tail-red"><Btn data-conv-apply="tail-red" disabled={store.lockNotes} onClick={() => store.makeSelectedSliderTailsRed()}
+                title={t('inspector.tail_to_red_tip', 'Make the slider tail a red anchor without changing the path shape or length (L/P/C/B-spline are converted to Bezier control points first)')}>
+                <UiText id="inspector.tail-red" textKey="inspector.tail_to_red">Make Tail a Red Anchor (Keep Shape)</UiText>
+              </Btn></UiControl>
+            )}
             <SliderConvertButtons sliders={[o]} />
           </div>
         </div>

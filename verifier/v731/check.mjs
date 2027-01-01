@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 console.log('== A) 源码契约');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 731, `package: 0.1.4 + osuMapEditorBuild 731 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild >= 731, `package: 0.1.4 + osuMapEditorBuild ≥ 731 (实际 ${pkg.osuMapEditorBuild})`);
   const lib = read('src/osu/library.ts');
   const helper = read('src/osu/libraryCache.ts');
   assert(/export interface LibraryIndexMeta/.test(helper) && /export function canTrustServerIndexCache/.test(helper)
