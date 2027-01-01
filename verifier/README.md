@@ -7203,3 +7203,30 @@
 - 回归：v731（已按自动后台校验更新断言）、v732、v727、v128、v290、v297、v299、v346、v575、v576、v578、v579、v697、v699、v703、v707、v708、v716、v15、v36、v45、v102、v113、v117、v222、v230、v372、v409、v425、v426、v522、v690、v719、v728、v729、v730 通过；v700、v710 为已确认的 v730 基线失败项，本次未新增失败。
 - 说明：运行中的改动由 Windows 文件系统监听即时触发，只刷新变动目录；应用未运行期间的改动由下一次首次打开曲库的静默完整校验发现（空闲实测完整清单约 1–1.7 秒，未变更文件不读取内容）。监听不可用（例如不支持的磁盘类型）时回退到完整校验，不会丢失自动检测。
 - 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 733；`npm run build` 通过；无 native 改动。
+
+## v734 — Timing Lab 手动开始/恒速模式/书签区间分析/任务缓存 + Timing 页面 lazer 风格节拍器
+
+- 反馈：Timing Lab 一打开就自动扫描，书签区间到 4 分钟仍测很久；关闭窗口会取消分析，重开又要等待；分析结果缺少节拍器验证；希望增加只测恒速的模式。用户明确要求「打开时不要扫描，先选模式再点击 Analyze」。
+- 手动开始：
+  - 对话框初始阶段 `idle`，只显示模式选择、BPM 范围与「开始分析」提示；不会自动创建任务。
+  - 用户选定细化/自动/恒速后点击 Analyze 才启动；首次点击可复用同一请求的已完成/进行中任务（同一谱面、区间、模式、选项），再次点击才强制重新运行。
+  - 运行中仍可切换模式、补线倾向、BPM 范围并重新开始，不必等旧任务结束。关闭对话框只移除监听，不取消 Python 任务；重新打开并点击 Analyze 会恢复进度或已完成结果。本次会话记住上次模式/倾向/范围，保证同一请求键可命中缓存。
+- 恒速模式（Constant）：
+  - `timingClient.ts` / `server/timingCore.mjs` 支持 `mode: 'constant'`。
+  - `python_timing/osu_timing/segment.py` 新增 `estimate_constant_tempo`：先严格恒速判定，失败时仍返回最佳单 BPM 并标记 `low confidence; constant-tempo fit only`（界面提示试听确认）。
+  - `worker.py` 的 `constant` 分支只输出一条红线，不运行变速 DP；UI 的补线倾向在恒速模式下禁用。
+- 书签区间分析：
+  - 请求新增 `range: { startMs, endMs }`；`audio.py` 新增 `slice_audio_to_wav`，解码一次后只把区间写成 WAV 切片，worker 只对切片执行特征、Beat This!、拟合/细化，结果偏移再加回 `startMs`。
+  - `timingCore.mjs` 校验并归一化区间，缓存目录键包含区间；无效或短于 0.5 秒的区间返回错误。
+  - 时间轴默认视野限定在书签区间，候选红线偏移仍为全曲绝对时间，应用范围保持原逻辑。
+- 节拍器：
+  - 依据用户反馈「节拍器需要参考 lazer 源码实现，应该不在 Timing Lab 顶部」：从 Timing Lab 顶部移除节拍器按钮与候选红线预览；节拍器放到 Timing 页面右侧 (Notes 上方)。
+  - 新增 `src/components/MetronomeDisplay.tsx`，参考 lazer `MetronomeDisplay`：每拍在 ±27.5° 之间交替摆动，时长 = 当前红线 beatLength，InOutQuad；暂停时延迟 350ms 后用 1000ms OutQuint 回中；重物位置按 `(bpm - 30) / 480` 映射到 0.1..0.83；显示当前 BPM；节拍声开关与 Timing 菜单共用 `store.metronome`；首拍重音由现有 hitsound 总线节拍器负责。
+  - Timing 页签不挂载 EditorCanvas (没有全局逐帧通知)，节拍器组件在播放中自行用 rAF 驱动摆锤；暂停或切换页签时清理。
+- 调研（详见 `docs/timinganlyz-notes.md`）：
+  - 网上未找到原始 TimingAnlyz 源码；osumapper 等只打包 exe，`DrocuxDev/osu-Timing-Analyzer` 是另一个项目。lazer 本地只有 Tap for BPM 与节拍器，没有音频自动 BPM 检测。
+  - `F:\osu!\TimingAnlyz 0.32.4.exe` 静态分析：PE32 x86、VS2010 原生 C++、仅导入 BASS 解码与系统 API；字符串标出 10 分钟上限、44.1 kHz 提示、BPM/Offset 与时间线标记；定位到音频预处理/BPM 搜索/offset 计算/时间线检查函数。用本地 osu!BKT 的 bass.dll 运行合成 120 BPM 音频（首拍 500ms），原工具输出 BPM 120.000 / Offset 475ms；本项目引擎在同一音频输出 120 BPM，并在 12 秒区间得到绝对偏移 10503ms。
+  - 本版使用项目自己的恒速拟合与节拍器实现，没有复制或嵌入该二进制代码。
+- 验证：`node verifier/v734/check.mjs` 通过（源码契约、Node 区间/模式归一化、Python 恒速拟合与区间切片纯函数）；真实 Electron 冒烟（临时脚本）：Timing Lab 打开后 idle 且候选行 0，切换恒速并点击 Analyze 后输出 1 条 145 BPM 红线；关闭再打开仍为 idle，点击 Analyze 后约 60ms 从缓存恢复同一结果且恒速模式保持；Timing 页面右侧节拍器显示当前红线 BPM (145.00)，开关同步 `store.metronome`，播放中摆锤在 ±27.5° 交替并逐拍更新，暂停后回中 transition 为 1000ms OutQuint + delay 350ms；Timing Lab 内没有节拍器按钮。`verifier/v676/cdp-packaged.mjs` 对最终 portable exe 运行通过（39 条候选，更新 last-run 证据）。
+- 回归：v156、v517、v672、v673、v674、v675、v676、v677、v679、v680、v681、v682、v683、v684、v685、v724、v734、v731、v732、v733、v346、v10、v11、v15、v36、v45、v102、v113、v117、v128、v222、v230、v290、v297、v299、v372、v409、v425、v426、v522、v575、v576、v578、v579、v690、v716、v719、v727、v728、v729、v730 通过；同步更新 v679（运行中允许修改选项）与 v724（拍点表重建改走 helper）断言。v700/v710 为先前已确认的 v730 基线失败项，本次未新增失败。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 734；`npm run build` 通过；release 便携版已重新打包覆盖。

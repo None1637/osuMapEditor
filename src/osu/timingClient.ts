@@ -28,6 +28,7 @@ export interface TimingAnalyzeResult {
   analysis: TimingAnalysisInfo
   settings: Record<string, unknown>
   redlines: TimingRedLine[]
+  range?: { startMs: number; endMs: number } | null
   elapsedMs?: number
 }
 
@@ -40,7 +41,7 @@ export interface TimingProgress {
 }
 
 export interface TimingAnalysisOptions {
-  mode: 'refine' | 'auto'
+  mode: 'refine' | 'auto' | 'constant'
   split: boolean
   tuneBpm: boolean
   splitPenalty: number
@@ -66,6 +67,8 @@ export interface TimingAnalyzeRequest {
   audioWavBase64?: string
   seedRedlines?: { time: number; bpm: number }[]
   options: TimingAnalysisOptions
+  /** v734: 只分析选区 (书签区间), 不传/ null = 全曲; 后端在切片音频上运行模型与拟合 */
+  range?: { startMs: number; endMs: number } | null
 }
 
 export const TIMING_DEFAULTS: TimingAnalysisOptions = {

@@ -84,3 +84,31 @@ def extract_features(
         np.savez_compressed(cache, sr=sample_rate, hop=hop_length, duration=duration,
                             times=times, onset=onset)
     return AudioFeatures(sample_rate, hop_length, duration, times, onset)
+
+
+def slice_audio_to_wav(
+    audio_path: str | Path,
+    start_ms: float,
+    end_ms: float,
+    out_path: str | Path,
+    *,
+    sample_rate: int = 22050,
+    ffmpeg: str | None = None,
+) -> Path:
+    """Decode the source once and write only [start_ms, end_ms) as mono PCM16 WAV."""
+    full = decode_mono(audio_path, sample_rate, ffmpeg)
+    a = max(0, int(round(float(start_ms) * sample_rate / 1000.0)))
+    b = min(len(full), int(round(float(end_ms) * sample_rate / 1000.0)))
+    if b - a < int(sample_rate * 0.5):
+        raise RuntimeError("选定区间太短，无法测量 timing（至少需要 0.5 秒）。")
+    import wave
+    seg = full[a:b]
+    pcm = np.clip(np.round(seg * 32767.0), -32768, 32767).astype("<i2")
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sample_rate)
+        w.writeframes(pcm.tobytes())
+    return out

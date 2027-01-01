@@ -1,17 +1,29 @@
 {
   "exe": "D:\\Projects\\osuMapEditor\\Kimi_Agent_osu!编辑器改进 (1)\\app\\release\\osu! Map Editor 0.1.4.exe",
-  "exeSize": 192122844,
-  "profile": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\osu-verifier-v676-35uT0M",
+  "exeSize": 192178554,
+  "profile": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\osu-verifier-v676-uF49R5",
   "health": {
     "ok": true,
     "engine": "Beat This! final0 + integer-BPM DP",
-    "model": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3Nh8avuiE1PrEXSEWINuhfkfZuU\\resources\\models\\final0.ckpt",
+    "model": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3OHVqqEnrhWc3spO7JHvdTINTkw\\resources\\models\\final0.ckpt",
     "modelPresent": true,
-    "python": "python",
-    "pythonPackage": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3Nh8avuiE1PrEXSEWINuhfkfZuU\\resources\\python_timing",
-    "cacheRoot": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\osu-verifier-v676-35uT0M\\timing_cache"
+    "python": "py.exe -3",
+    "pythonFound": true,
+    "pythonMissingDeps": false,
+    "pythonCandidates": [
+      "py.exe -3",
+      "py -3",
+      "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Microsoft\\WindowsApps\\python3.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python39\\python.exe"
+    ],
+    "pythonPackage": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3OHVqqEnrhWc3spO7JHvdTINTkw\\resources\\python_timing",
+    "cacheRoot": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\osu-verifier-v676-uF49R5\\timing_cache"
   },
-  "licenseRoot": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3Nh8avuiE1PrEXSEWINuhfkfZuU\\resources\\licenses",
+  "licenseRoot": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\3OHVqqEnrhWc3spO7JHvdTINTkw\\resources\\licenses",
   "licenseFiles": [
     "LICENSE",
     "NOTICE",
@@ -19,9 +31,9 @@
   ],
   "rows": 39,
   "cacheFiles": [
-    "dc70285c72998be7",
-    "dc70285c72998be7\\beat_this_final0.npy",
-    "dc70285c72998be7\\features_sr22050_hop64.npz"
+    "3b3e8aae17d91504",
+    "3b3e8aae17d91504\\beat_this_final0.npy",
+    "3b3e8aae17d91504\\features_sr22050_hop64.npz"
   ],
   "before": {
     "file": "Various Artist - AI Generated Map Pack 1 (None1637) [Chroma - Suite[Magic of Halloween] ~Suite Magic of Halloween].osu",

@@ -8,6 +8,7 @@ import { TimingBatchDialog } from './TimingBatchDialog'; // v522: 多选批量�
 import { useT } from '@/i18n';
 import { UiControl, UiIcon, UiText } from './uiLayout/UiControl'; // v531
 import { adjustObjectsForBpmChange } from '@/osu/timingAdjust'; // v713
+import { MetronomeDisplay } from './MetronomeDisplay'; // v734: lazer 风格摆动节拍器 (Timing 页面右侧, 不放在 Timing Lab)
 
 /** v372: 高精度数值输入 (BPM/SV) — 聚焦期间保留用户原文 ( controlled 值重算会吞掉输入中的 "." ),
  *  失焦后回到规范显示 (最多 13 位有效小数, stable 同精度); 输入过程中每次合法值即时提交 */
@@ -367,6 +368,7 @@ export function TimingPage() {
         <TimingPanel full />
       </div>
       <div className="w-72 shrink-0 border-l border-white/10 p-4 text-sm text-white/50 space-y-2"> {/* v321 (F23): xs→sm */}
+        <MetronomeDisplay />
         <div className="font-bold text-white/70 text-base">{t('timing.help_title', 'Notes')}</div> {/* v321 (F23): sm→base */}
         <div><span className="text-red-400">{t('timing.red_line', 'Timing Point')}</span>: {t('timing.help_red', 'uninherited timing point; defines BPM and meter. BPM = 60000 / beatLength.')}</div>
         <div><span className="text-green-400">{t('timing.green_line', 'Inherited Timing Point')}</span>: {t('timing.help_green', 'inherited timing point; defines the slider velocity multiplier (SV). 1.0x = base speed. Inherited lines also carry sample set (Normal/Soft/Drum) / custom index / volume / kiai (full .osu inherited line fields).')}</div>

@@ -147,6 +147,43 @@ def detect_constant_tempo(obs: BeatObservations, *, min_bpm: int = 80, max_bpm: 
                    chosen["rms_ms"], chosen["p90_ms"], chosen["beats"], chosen["confidence"])
 
 
+def estimate_constant_tempo(obs: BeatObservations, *, min_bpm: int = 40, max_bpm: int = 300) -> RedLine | None:
+    """Return the best single constant-BPM fit even when the strict check cannot pass.
+
+    Used by Timing Lab's "constant tempo only" mode: no tempo-change DP is run at all.
+    Prefer the slower octave when two candidates fit the pulse train equally well.
+    """
+    strict = detect_constant_tempo(obs, min_bpm=min_bpm, max_bpm=max_bpm)
+    if strict is not None:
+        return strict
+    if len(obs.unit_times) < 4:
+        return None
+    origin_ms = float(obs.unit_times[0]) * 1000.0
+    best: dict | None = None
+    best_score = float("inf")
+    for bpm in range(int(min_bpm), int(max_bpm) + 1):
+        m = grid_metrics(obs.unit_times, obs.unit_weights, origin_ms, bpm)
+        if m["rms_ms"] is None or m["beats"] < 4:
+            continue
+        score = m["rms_ms"] + 0.25 * (m["p90_ms"] or 0.0)
+        if best is None or score < best_score - 1e-9:
+            best, best_score = m, score
+            best["bpm"] = bpm
+        elif abs(score - best_score) <= max(0.05, best_score * 0.01) and bpm < int(best["bpm"]):
+            best, best_score = m, score
+            best["bpm"] = bpm
+    if best is None:
+        return None
+    period = 60000.0 / int(best["bpm"])
+    warning = None
+    if (best["rms_ms"] > min(45.0, 0.12 * period)
+            or (best["p90_ms"] or 0.0) > min(80.0, 0.25 * period)
+            or best["beats"] < 8):
+        warning = "low confidence; constant-tempo fit only"
+    return RedLine(int(round(best["offset_ms"])), int(best["bpm"]), "constant",
+                   best["rms_ms"], best["p90_ms"], best["beats"], best["confidence"], warning)
+
+
 def _solve_dp(times: np.ndarray, weights: np.ndarray, *, min_bpm: int, max_bpm: int,
               penalty: float, min_len: int, max_len: int,
               candidate_bpms: Iterable[int] | None = None) -> list[tuple[int, int, int, float]]:

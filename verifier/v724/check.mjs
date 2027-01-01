@@ -55,7 +55,7 @@ console.log('== A) 源码契约');
     && /resyncMetro\(keepScheduled = false\)/.test(store) && /this\.metroScheduled = keepScheduled \? this\.metroScheduled\.filter\(s => s\.t >= now - 5\) : \[\];/.test(store)
     && /const done = this\.metroScheduled\.findIndex\(s => s\.key === key\);\s*if \(done >= 0\) \{ this\.metroScheduled\.splice\(done, 1\); continue; \}/.test(store),
     'store 节拍器: 数据重建同样跳过已排程拍点, seek/重启才清空');
-  assert(/this\.metroBeats = metronomeBeats\(bm\.timingPoints, this\.songLength\(\)\);\s*this\.resyncMetro\(true\); \/\/ v724/.test(store),
+  assert(/this\.rebuildMetronomeBeats\(\);\s*this\.resyncMetro\(true\); \/\/ v724/.test(store),
     'store: 重建拍点表后保留已排程节拍点');
   assert(/this\.scheduler\.resync\(\);\s*\/\/ seek\/重启|this\.scheduler\?\.resync\(\);/.test(store),
     'store: seek / 恢复播放 (voice 已停止) 仍走 resync 重排');

@@ -1236,8 +1236,8 @@ class EditorStore {
     // 不能在这里 resync() 清空并把同一事件再排一次 — Ctrl/Alt+滚轮改细分/缩放时 hitsound 会叠响变大.
     this.scheduler.resyncKeepScheduled();
     if (loopsChanged) this.resyncLoops(true); // v724: 循环计划变化才重排; 保留已排程节拍点
-    // v156: 节拍器拍点表随谱面数据重建 (红线段逐拍, 按 meter 标首拍)
-    this.metroBeats = metronomeBeats(bm.timingPoints, this.songLength());
+    // v156: 节拍器拍点表随谱面数据重建 (v734: 提取 helper)
+    this.rebuildMetronomeBeats();
     this.resyncMetro(true); // v724: 数据重建保留已排程节拍点 (Ctrl/Alt+滚轮不重排不叠响)
   }
 
@@ -1253,6 +1253,12 @@ class EditorStore {
     this.metronome = !this.metronome;
     this.resyncMetro();
     this.emitPlayback(); // 菜单勾选状态上报依赖订阅通知
+  }
+
+  private rebuildMetronomeBeats() {
+    const bm = this.beatmap;
+    if (!bm) { this.metroBeats = []; return; }
+    this.metroBeats = metronomeBeats(bm.timingPoints, this.songLength());
   }
 
   /** seek/重建后: 节拍器游标重新对准 (与 resyncLoops 同模式); keepScheduled = 非 seek 的数据重建不丢已排程记录 */

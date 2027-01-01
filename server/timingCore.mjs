@@ -110,7 +110,7 @@ const clampNum = (v, lo, hi, fallback) => {
 /** Whitelist renderer options; never pass arbitrary process flags into Python. */
 export function normalizeTimingOptions(input = {}) {
   return {
-    mode: input.mode === 'auto' ? 'auto' : 'refine',
+    mode: input.mode === 'auto' ? 'auto' : input.mode === 'constant' ? 'constant' : 'refine',
     split: input.split !== false,
     tuneBpm: input.tuneBpm === true,
     splitPenalty: clampNum(input.splitPenalty, 1000, 500000, DEFAULTS.splitPenalty),
@@ -126,6 +126,16 @@ export function normalizeTimingOptions(input = {}) {
     peakProminence: clampNum(input.peakProminence, 0.01, 0.9, DEFAULTS.peakProminence),
     sparseRatio: clampNum(input.sparseRatio, 0.45, 0.8, DEFAULTS.sparseRatio),
   }
+}
+
+/** v734: 书签区间 — 只分析 [startMs, endMs) 这段音频; 无效区间返回 null. */
+export function normalizeTimingRange(input) {
+  if (!input || typeof input !== 'object') return null
+  const s = Number(input.startMs), e = Number(input.endMs)
+  if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return null
+  const startMs = Math.max(0, Math.round(s)), endMs = Math.round(e)
+  if (endMs - startMs < 500) return null
+  return { startMs, endMs }
 }
 
 /** Resolve the selected map's audio without accepting arbitrary renderer paths. */
@@ -243,9 +253,11 @@ export function createTimingHandler(cfg) {
     }
 
     const options = normalizeTimingOptions(payload.options || {})
+    const range = payload.range ? normalizeTimingRange(payload.range) : null
+    if (payload.range && !range) { jsonResult(res, 422, { error: '无效的分析区间（至少需要 0.5 秒，结束时间必须晚于开始时间）' }); return }
     let seed = Array.isArray(payload.seedRedlines) ? payload.seedRedlines : []
     if (options.mode === 'refine' && seed.length === 0) options.mode = 'auto'
-    if (options.mode === 'auto') seed = []
+    if (options.mode === 'auto' || options.mode === 'constant') seed = []
     // Bound renderer input and enforce valid positive integers.
     seed = seed.slice(0, 512).map(x => ({ time: Math.round(Number(x.time ?? x.offset_ms)), bpm: Math.round(Number(x.bpm)) }))
       .filter(x => Number.isFinite(x.time) && Number.isFinite(x.bpm) && x.bpm > 0 && x.bpm < 2000)
@@ -253,11 +265,13 @@ export function createTimingHandler(cfg) {
 
     let stat
     try { stat = fs.statSync(audioPath) } catch { jsonResult(res, 422, { error: `找不到音频文件: ${audioPath}` }); return }
-    const audioKey = createHash('sha1').update(`${path.resolve(audioPath)}|${stat.size}|${stat.mtimeMs}`).digest('hex').slice(0, 16)
+    // v734: 缓存目录必须区分书签区间, 否则不同区间的特征/激活会互相误用
+    const rangeKey = range ? `|${range.startMs}-${range.endMs}` : ''
+    const audioKey = createHash('sha1').update(`${path.resolve(audioPath)}|${stat.size}|${stat.mtimeMs}${rangeKey}`).digest('hex').slice(0, 16)
     const cacheDir = path.join(cacheRootDefault, audioKey)
     fs.mkdirSync(cacheDir, { recursive: true })
     const job = {
-      audio: audioPath, model: modelDefault, cache_dir: cacheDir, mode: options.mode, seed_redlines: seed,
+      audio: audioPath, model: modelDefault, cache_dir: cacheDir, mode: options.mode, seed_redlines: seed, range,
       options: {
         split: options.split, tuneBpm: options.tuneBpm, splitPenalty: options.splitPenalty, splitP90: options.splitP90,
         bpmSearch: options.bpmSearch, lambda: options.lambda, minBpm: options.minBpm, maxBpm: options.maxBpm,
@@ -302,7 +316,7 @@ export function createTimingHandler(cfg) {
     } catch (e) {
       finish({ type: 'error', message: `无法启动 Python 分析引擎: ${e.message}` }); return
     }
-    send({ type: 'stage', stage: 'spawn', progress: 1, title: '启动 Timing Lab 引擎', detail: `Beat This! final0 · ${options.mode === 'auto' ? '自动整数 BPM' : '细化现有红线'}` })
+    send({ type: 'stage', stage: 'spawn', progress: 1, title: '启动 Timing Lab 引擎', detail: `Beat This! final0 · ${options.mode === 'auto' ? '自动整数 BPM' : options.mode === 'constant' ? '只测恒速 BPM' : '细化现有红线'}${range ? ' · 仅书签区间' : ''}` })
     child.on('error', e => finish({ type: 'error', message: `无法启动 Python 分析引擎 (${py.label}): ${e.message}` }))
     child.stderr.on('data', c => { stderr = (stderr + c.toString()).slice(-8000) })
     const rl = readline.createInterface({ input: child.stdout })

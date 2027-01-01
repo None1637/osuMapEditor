@@ -93,7 +93,10 @@ export function snapTimeToRedBeat(red: TimingPoint, time: number, snap: number):
 }
 
 /** v156: 节拍器拍点表 — 每条红线段 [red.time, 下一红线) 逐拍生成; down = 每小节首拍 (按 meter) */
-export function metronomeBeats(points: TimingPoint[], songLength: number): { t: number; down: boolean }[] {
+export function metronomeBeats(
+  points: { time: number; beatLength: number; meter: number; uninherited?: boolean }[],
+  songLength: number,
+): { t: number; down: boolean }[] {
   const reds = points.filter(p => p.uninherited);
   const out: { t: number; down: boolean }[] = [];
   for (let i = 0; i < reds.length; i++) {

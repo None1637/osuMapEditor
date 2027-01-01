@@ -91,7 +91,10 @@ try {
   assert.ok(await evalJs(`!!window.__osuStore.getAudioBuffer()`), 'audio buffer not decoded in packaged app');
   const before = await evalJs(`(() => ({ file:window.__osuStore.mapSource?.fileName, red:window.__osuStore.beatmap.timingPoints.filter(t=>t.uninherited).length, green:window.__osuStore.beatmap.timingPoints.filter(t=>!t.uninherited).length }))()`);
   assert.equal(before.red, 29); assert.equal(before.green, 167);
-  await evalJs(`window.__osuSetLang('zh-CN'); window.__osuStore.openBpmDetect(); true`);
+await evalJs(`window.__osuSetLang('zh-CN'); window.__osuStore.openBpmDetect(); true`);
+// v734: Timing Lab 打开后不再自动扫描 — 等待窗口就绪并手动点击 Analyze
+for (let i = 0; i < 50; i++) { if (await evalJs(`!!document.querySelector('[data-testid="timing-run"]')`)) break; await sleep(100); }
+await evalJs(`document.querySelector('[data-testid="timing-run"]').click()`);
   let state = null;
   for (let i = 0; i < 360; i++) {
     state = await evalJs(`(() => { const d=document.querySelector('[data-testid="bpm-detect-dialog"]'); return { rows:document.querySelectorAll('[data-testid^="timing-candidate-row-"]').length, error:document.querySelector('[data-testid="bpm-detect-error"]')?.innerText||'', progress:document.querySelector('[data-testid="timing-progress-bar"]')?.style.width||'', body:d?.innerText||'' } })()`);

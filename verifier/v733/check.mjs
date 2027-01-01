@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 console.log('== A) 源码契约');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 733, `package: 0.1.4 + osuMapEditorBuild 733 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild >= 733, `package: 0.1.4 + osuMapEditorBuild ≥ 733 (实际 ${pkg.osuMapEditorBuild})`);
   const main = read('electron/main.cjs');
   assert(/fs\.watch\(dir, \{ recursive: true \}/.test(main) && /songsTopDir\(filename\)/.test(main),
     'main: fs.watch 递归监听 Songs 目录 (Windows ReadDirectoryChangesW) 并按顶层目录归类');

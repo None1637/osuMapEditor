@@ -8,14 +8,14 @@
 //   平均偏差 / 较大偏差 / 整体偏差 / 建议补一条红线，并保留悬停释义；后端/字段名仍保持原技术标识。
 // v679: 顶部 BPM 范围由只读数字改为可编辑的最低/最高整数输入，带合法性校验并传入分析后端。
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, AudioWaveform, CheckCircle2, CircleAlert, Eye, EyeOff, Gauge, Maximize2, Pause, Play, RefreshCw, Settings2, SlidersHorizontal, Target, TriangleAlert, ZoomIn, ZoomOut } from 'lucide-react'
+import { Activity, AudioLines, AudioWaveform, CheckCircle2, CircleAlert, Eye, EyeOff, Gauge, Maximize2, Pause, Play, RefreshCw, Settings2, SlidersHorizontal, Target, TriangleAlert, ZoomIn, ZoomOut } from 'lucide-react'
 import { DraggableDialog } from './DraggableDialog'
 import { store, useEditor, usePlaybackFrame } from '@/osu/store'
 import { formatMsTime } from '@/osu/timingEdit'
 import { useT } from '@/i18n'
 import {
   TIMING_DEFAULTS, encodeTimingWavBase64, makeTimingSource, runTimingAnalysis,
-  type TimingAnalysisOptions, type TimingAnalyzeResult, type TimingProgress, type TimingRedLine,
+  type TimingAnalysisOptions, type TimingAnalyzeRequest, type TimingAnalyzeResult, type TimingProgress, type TimingRedLine,
 } from '@/osu/timingClient'
 import {
   GRADE_COLOR, applyPreview, gradeTimingLine, nextTimingSensitivity, summarizeTiming, toApplyPoints,
@@ -23,9 +23,34 @@ import {
 } from '@/osu/timingLab'
 import { TimingOverview } from './TimingOverview'
 
-type Phase = 'running' | 'done' | 'error'
+type Phase = 'idle' | 'running' | 'done' | 'error'
 type Density = 'conservative' | 'balanced' | 'sensitive'
 type ListFilter = 'all' | 'review' | 'stable'
+
+// v734: 分析任务缓存 — 对话框关闭后任务继续运行, 重新打开同一谱面/区间/参数直接恢复进度或结果
+interface LabJob {
+  key: string
+  promise: Promise<TimingAnalyzeResult>
+  progress: TimingProgress
+  startedAt: number
+  elapsedMs?: number
+  result?: TimingAnalyzeResult
+  error?: string
+  listeners: Set<(p: TimingProgress) => void>
+}
+const labJobs = new Map<string, LabJob>()
+function labJobKey(request: TimingAnalyzeRequest): string {
+  const { audioWavBase64: _audio, ...rest } = request
+  return JSON.stringify(rest)
+}
+function trimLabJobs() {
+  if (labJobs.size <= 12) return
+  for (const [key, job] of labJobs) {
+    if (job.result || job.error) { labJobs.delete(key); if (labJobs.size <= 12) break }
+  }
+}
+// v734: 本次应用会话记住上次的分析模式/补线倾向/范围, 重新打开对话框时使用同一请求键, 可复用任务缓存
+let lastLabChoice: { options: TimingAnalysisOptions; density: Density } | null = null
 
 const STAGES = [
   { id: 'features', icon: AudioWaveform },
@@ -50,24 +75,37 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
   const buf = store.getAudioBuffer()
   const seedRed = (store.beatmap?.timingPoints || []).filter(tp => tp.uninherited).map(tp => ({ time: tp.time, bpm: 60000 / tp.beatLength }))
   const range = store.bpmDetectRange
-  const [phase, setPhase] = useState<Phase>('running')
+  const [phase, setPhase] = useState<Phase>('idle')
   const [progress, setProgress] = useState(1)
   const [stage, setStage] = useState<TimingProgress>({ stage: 'spawn', progress: 1, title: 'Starting Timing Lab', detail: 'Preparing analysis engine' })
   const [elapsedMs, setElapsedMs] = useState(0)
   const [result, setResult] = useState<TimingAnalyzeResult | null>(null)
   const [error, setError] = useState('')
-  const [options, setOptions] = useState<TimingAnalysisOptions>(() => ({ ...TIMING_DEFAULTS, mode: seedRed.length ? 'refine' : 'auto' }))
-  const [density, setDensity] = useState<Density>('balanced')
+  const [options, setOptions] = useState<TimingAnalysisOptions>(() => {
+    const base: TimingAnalysisOptions = lastLabChoice
+      ? { ...lastLabChoice.options }
+      : { ...TIMING_DEFAULTS, mode: seedRed.length ? 'refine' : 'auto' }
+    if (base.mode === 'refine' && !seedRed.length) base.mode = 'auto'
+    return base
+  })
+  const [density, setDensity] = useState<Density>(() => lastLabChoice?.density ?? 'balanced')
   const [excluded, setExcluded] = useState<Set<number>>(new Set())
   const [selected, setSelected] = useState<number | null>(null)
   const [filter, setFilter] = useState<ListFilter>('all')
   const [zoom, setZoom] = useState(1)
   const [confirmReplace, setConfirmReplace] = useState(false)
   const [runNonce, setRunNonce] = useState(0)
-  const [bpmDraft, setBpmDraft] = useState({ min: String(TIMING_DEFAULTS.minBpm), max: String(TIMING_DEFAULTS.maxBpm) })
+  const [bpmDraft, setBpmDraft] = useState(() => {
+    const o = lastLabChoice?.options ?? TIMING_DEFAULTS
+    return { min: String(o.minBpm), max: String(o.maxBpm) }
+  })
   const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { lastLabChoice = { options, density } }, [options, density])
   const rows = useMemo<TimingRedLine[]>(() => result?.redlines ?? [], [result])
   const totalMs = Math.max((result?.analysis.duration || buf?.duration || 0) * 1000, rows.at(-1)?.offset_ms ?? 0, 1000)
+  // v734: 书签区间分析时, 图表默认视野也只显示该区间 (结果红线偏移仍是全曲绝对时间)
+  const scopeStart = range ? Math.max(0, range.startMs) : 0
+  const scopeEnd = range ? Math.max(range.endMs, scopeStart + 1000) : Math.max(1000, totalMs)
 
   const effective = useMemo<TimingAnalysisOptions>(() => {
     const tune = nextTimingSensitivity(density)
@@ -101,45 +139,80 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
   }
 
   useEffect(() => {
-    // setTimeout(0) avoids StrictMode's setup/cleanup/setup from launching two Python jobs.
+    // v734: 打开窗口不自动扫描 — 用户先选模式, 点击 Analyze (runNonce 1) 才开始
+    if (runNonce === 0) return
+    // v734: 分析任务放模块级缓存 — 关闭对话框不取消, 重新打开同一请求直接恢复进度或结果
+    let disposed = false
+    let ticker = 0
+    let job: LabJob | null = null
+    let onProgress: ((p: TimingProgress) => void) | null = null
     const timer = window.setTimeout(() => {
-      const ac = new AbortController()
-      const startedAt = Date.now()
-      let disposed = false
-      let ticker = 0
-      if (store.bpmDetectNoBookmark) {
-        setError('__no_bookmark__')
-        setPhase('error')
-        return () => { disposed = true; ac.abort() }
-      }
-      if (!store.getAudioBuffer()) {
-        setError('__no_audio__')
-        setPhase('error')
-        return () => { disposed = true; ac.abort() }
-      }
-      setPhase('running'); setError(''); setResult(null); setProgress(2); setElapsedMs(0)
-      setStage({ stage: 'spawn', progress: 2, title: 'Starting Timing Lab', detail: 'Preparing analysis engine' })
-      ticker = window.setInterval(() => { if (!disposed) setElapsedMs(Date.now() - startedAt) }, 200)
+      if (store.bpmDetectNoBookmark) { setError('__no_bookmark__'); setPhase('error'); return }
+      if (!store.getAudioBuffer()) { setError('__no_audio__'); setPhase('error'); return }
       const seed = store.beatmap ? store.beatmap.timingPoints.filter(tp => tp.uninherited).map(tp => ({ time: tp.time, bpm: 60000 / tp.beatLength })) : []
       const source = makeTimingSource(store.mapSource?.dir as { serverRoot?: string; serverRel?: string; serverAbs?: string } | undefined, store.beatmap?.general.audioFilename ?? '')
-      const request: Parameters<typeof runTimingAnalysis>[0] = { options: { ...effective }, source, seedRedlines: effective.mode === 'refine' ? seed : [] }
+      const request: TimingAnalyzeRequest = {
+        options: { ...effective }, source, seedRedlines: effective.mode === 'refine' ? seed : [], range: range ?? null,
+      }
       if (!source) {
         try { const decoded = store.getAudioBuffer(); if (decoded) request.audioWavBase64 = encodeTimingWavBase64(decoded) } catch { /* backend reports the actionable error */ }
       }
-      void runTimingAnalysis(request, p => {
-        if (disposed) return
-        setProgress(Math.max(1, Math.min(100, p.progress || 0)))
-        if (p.stage) setStage(p)
-      }, ac.signal).then(r => {
-        if (disposed) return
-        setResult(r); setExcluded(new Set()); setSelected(r.redlines.length ? 0 : null); setZoom(1); setConfirmReplace(false); setPhase('done'); setProgress(100); setElapsedMs(r.elapsedMs ?? Date.now() - startedAt)
-      }).catch(e => {
-        if (disposed || ac.signal.aborted) return
-        setError(e instanceof Error ? e.message : String(e)); setPhase('error')
-      }).finally(() => window.clearInterval(ticker))
-      return () => { disposed = true; ac.abort(); window.clearInterval(ticker) }
+      const key = labJobKey(request)
+      // 首次点击 (runNonce 1) 可复用同一请求的已完成/进行中任务; 再次点击强制重新运行
+      const existing = runNonce > 1 ? undefined : labJobs.get(key)
+      if (!existing) {
+        const listeners = new Set<(p: TimingProgress) => void>()
+        const startedAt = Date.now()
+        const fresh: LabJob = {
+          key, startedAt, listeners,
+          progress: { stage: 'spawn', progress: 2, title: 'Starting Timing Lab', detail: 'Preparing analysis engine' },
+          promise: Promise.resolve(null as never),
+        }
+        fresh.promise = runTimingAnalysis(request, p => {
+          fresh.progress = p
+          for (const listener of [...listeners]) listener(p)
+        }).then(r => { fresh.result = r; fresh.elapsedMs = r.elapsedMs ?? Date.now() - startedAt; return r })
+          .catch(e => { fresh.error = e instanceof Error ? e.message : String(e); throw e })
+        labJobs.set(key, fresh)
+        trimLabJobs()
+        job = fresh
+      } else job = existing
+      const current = job
+      if (current.result) {
+        setPhase('done'); setError(''); setResult(current.result); setExcluded(new Set()); setSelected(current.result.redlines.length ? 0 : null)
+        setZoom(1); setConfirmReplace(false); setProgress(100); setElapsedMs(current.elapsedMs ?? current.result.elapsedMs ?? 0)
+      } else if (current.error) {
+        setError(current.error); setPhase('error'); setProgress(0); setResult(null)
+      } else {
+        setPhase('running'); setError(''); setResult(null)
+        setProgress(Math.max(1, Math.min(100, current.progress.progress || 2))); setStage(current.progress)
+        setElapsedMs(Date.now() - current.startedAt)
+        ticker = window.setInterval(() => { if (!disposed && !current.result && !current.error) setElapsedMs(Date.now() - current.startedAt) }, 200)
+        const listener = (p: TimingProgress) => {
+          if (disposed) return
+          setProgress(Math.max(1, Math.min(100, p.progress || 0)))
+          if (p.stage) setStage(p)
+        }
+        onProgress = listener
+        current.listeners.add(listener)
+        listener(current.progress)
+      }
+      const settle = () => {
+        if (disposed || !job) return
+        if (onProgress) { job.listeners.delete(onProgress); onProgress = null }
+        window.clearInterval(ticker); ticker = 0
+        if (job.result) {
+          setResult(job.result); setExcluded(new Set()); setSelected(job.result.redlines.length ? 0 : null); setZoom(1); setConfirmReplace(false); setPhase('done'); setProgress(100); setElapsedMs(job.elapsedMs ?? job.result.elapsedMs ?? Date.now() - job.startedAt)
+        } else if (job.error) { setError(job.error); setPhase('error') }
+      }
+      current.promise.then(settle, settle)
     }, 0)
-    return () => window.clearTimeout(timer)
+    return () => {
+      disposed = true
+      window.clearTimeout(timer)
+      window.clearInterval(ticker)
+      if (job && onProgress) job.listeners.delete(onProgress)
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runNonce])
 
@@ -154,12 +227,13 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
   const selectedRow = selected != null ? rows[selected] : null
   const selectedGrade = selectedRow ? gradeTimingLine(selectedRow, selected != null && excluded.has(selected)) : null
   const view = useMemo(() => {
-    if (!rows.length || zoom <= 1) return { start: 0, end: Math.max(1000, totalMs) }
-    const c = selectedRow?.offset_ms ?? totalMs / 2
-    const s = Math.max(12000, totalMs / zoom)
-    const start = Math.max(0, Math.min(totalMs - s, c - s / 2))
-    return { start, end: Math.min(totalMs, start + s) }
-  }, [rows.length, zoom, selectedRow?.offset_ms, totalMs])
+    if (!rows.length || zoom <= 1) return { start: scopeStart, end: scopeEnd }
+    const c = selectedRow?.offset_ms ?? (scopeStart + scopeEnd) / 2
+    const span = Math.max(1000, scopeEnd - scopeStart)
+    const s = Math.max(12000, span / zoom)
+    const start = Math.max(scopeStart, Math.min(scopeEnd - s, c - s / 2))
+    return { start, end: Math.min(scopeEnd, start + s) }
+  }, [rows.length, zoom, selectedRow?.offset_ms, scopeStart, scopeEnd])
   const visibleRows = rows.map((r, i) => ({ r, i })).filter(({ r, i }) => {
     if (filter === 'all') return true
     const g = gradeTimingLine(r, excluded.has(i))
@@ -183,7 +257,11 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
   const stageRows = [
     { id: 'features', label: t('timing.lab_stage_decode', 'Read audio & find beats'), detail: t('timing.lab_stage_decode_detail', 'Spot every drum hit and note start') },
     { id: 'beats', label: t('timing.lab_stage_beats', 'Track the beat'), detail: t('timing.lab_stage_beats_detail', 'Follow tempo changes') },
-    { id: 'segment', label: t('timing.lab_stage_dp', 'Refine red lines'), detail: t('timing.lab_stage_dp_detail', 'Keep whole-number BPMs, avoid unnecessary tempo changes') },
+    {
+      id: 'segment',
+      label: options.mode === 'constant' ? t('timing.lab_stage_constant', 'Measure the constant BPM') : t('timing.lab_stage_dp', 'Refine red lines'),
+      detail: options.mode === 'constant' ? t('timing.lab_stage_constant_detail', 'Fit one BPM for the whole range') : t('timing.lab_stage_dp_detail', 'Keep whole-number BPMs, avoid unnecessary tempo changes'),
+    },
     { id: 'verify', label: t('timing.lab_stage_verify', 'Check alignment'), detail: t('timing.lab_stage_verify_detail', 'Average & larger differences') },
   ]
   let runningTitle = t('timing.lab_running_default', 'Analyzing audio')
@@ -198,8 +276,13 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
     runningTitle = t('timing.lab_run_beats', 'Tracing the beat across the song')
     runningDetail = t('timing.lab_run_beats_detail', 'Placing each beat and adjusting it to the sound')
   } else if (stage.stage === 'segment') {
-    runningTitle = t('timing.lab_run_segment', 'Refining red lines')
-    runningDetail = t('timing.lab_run_segment_detail', 'Correcting start times and adding red lines where needed')
+    if (options.mode === 'constant') {
+      runningTitle = t('timing.lab_run_constant', 'Measuring the constant BPM')
+      runningDetail = t('timing.lab_run_constant_detail', 'Fitting one BPM across the selected audio only')
+    } else {
+      runningTitle = t('timing.lab_run_segment', 'Refining red lines')
+      runningDetail = t('timing.lab_run_segment_detail', 'Correcting start times and adding red lines where needed')
+    }
   } else if (stage.stage === 'verify') {
     runningTitle = t('timing.lab_run_verify', 'Checking how well red lines fit the beats')
     runningDetail = t('timing.lab_run_verify_detail', 'Reviewing average and larger timing differences')
@@ -212,6 +295,7 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
     : error === '__no_lines__' ? t('timing.lab_err_no_lines', 'No included red lines to apply') : error
   const translateWarning = (w: string) => {
     const s = w.toLowerCase()
+    if (s.includes('constant-tempo')) return t('timing.lab_warn_constant', 'Tempo is not perfectly steady; check this single BPM by ear')
     if (s.includes('dp split')) return t('timing.lab_warn_dp_split', 'Extra red line suggested here')
     if (s.includes('low confidence') && s.includes('inspect')) return t('timing.lab_warn_low_inspect', 'Beats are less clear; listen before keeping this line')
     if (s.includes('low confidence')) return t('timing.lab_warn_low_review', 'Beats are less clear; give this line a listen')
@@ -225,6 +309,7 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
     if (store.playing) store.pause()
     else { store.seek(selectedRow.offset_ms); store.play() }
   }
+
 
   return <DraggableDialog title={t('timing.lab_title', 'Timing Lab · Automatic Tempo Measurement')} onClose={onClose} width={1772} testid="bpm-detect">
     <div data-testid="bpm-detect-dialog" className="w-[1724px] max-w-full rounded-xl bg-[#1b1b24] text-white/85 shadow-2xl ring-1 ring-white/10">
@@ -240,7 +325,7 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
         <div className="ml-auto flex items-center gap-2">
           <div data-testid="timing-scope" className="hidden items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2 py-1.5 font-mono text-[10px] text-white/70 xl:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#f472b6]" />{scopeLabel}</div>
           <div className="hidden items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2 py-1.5 text-[10px] text-white/70 md:flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{t('timing.lab_ready', 'Beat analysis ready')}</div>
-          <button data-testid="timing-run" type="button" onClick={() => { setConfirmReplace(false); setRunNonce(n => n + 1) }} disabled={phase === 'running' || !boundsValid} title={boundsValid ? t('timing.lab_run_title_attr', 'Run analysis again with the selected options') : t('timing.lab_bpm_invalid', 'Lowest BPM must be 40–300, highest BPM 40–400, and lowest must not exceed highest.')}
+          <button data-testid="timing-run" type="button" onClick={() => { setConfirmReplace(false); setRunNonce(n => n + 1) }} disabled={!boundsValid} title={boundsValid ? t('timing.lab_run_title_attr', 'Run analysis again with the selected options') : t('timing.lab_bpm_invalid', 'Lowest BPM must be 40–300, highest BPM 40–400, and lowest must not exceed highest.')}
             className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#e6437d] px-3 text-[11px] font-bold text-white shadow-[0_0_18px_rgba(230,67,125,.18)] transition hover:bg-[#f0558e] disabled:cursor-wait disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${phase === 'running' ? 'animate-spin' : ''}`} />{phase === 'done' ? t('timing.lab_reanalyze', 'Re-analyze') : t('timing.lab_analyze', 'Analyze')}</button>
         </div>
       </div>
@@ -249,33 +334,43 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 bg-[#20202b] px-4 py-2.5">
         <div className="flex items-center gap-1.5"><span className="text-[9px] font-bold tracking-[0.15em] text-white/40">{t('timing.lab_method', 'METHOD')}</span>
           <div className="flex rounded-md bg-black/25 p-0.5 ring-1 ring-white/10">
-            <button data-testid="timing-mode-refine" type="button" onClick={() => setOptions(o => ({ ...o, mode: 'refine' }))} disabled={!seedRed.length || phase === 'running'} title={t('timing.lab_refine_title', 'Refine the current red lines: correct start times, keep whole-number BPMs and add missing lines')}
+            <button data-testid="timing-mode-refine" type="button" onClick={() => setOptions(o => ({ ...o, mode: 'refine' }))} disabled={!seedRed.length} title={t('timing.lab_refine_title', 'Refine the current red lines: correct start times, keep whole-number BPMs and add missing lines')}
               className={`rounded px-2.5 py-1 text-[10px] font-semibold transition ${options.mode === 'refine' ? 'bg-[#e6437d]/25 text-pink-100 shadow-[inset_0_0_0_1px_rgba(230,67,125,.35)]' : 'text-white/50 hover:text-white/85'} disabled:opacity-35`}>{t('timing.lab_refine', 'Refine current')} <span className="ml-1 font-mono text-[9px] opacity-70">{seedRed.length}</span></button>
-            <button data-testid="timing-mode-auto" type="button" onClick={() => setOptions(o => ({ ...o, mode: 'auto' }))} disabled={phase === 'running'} title={t('timing.lab_auto_title', 'Use the audio only and ignore the current red lines')}
+            <button data-testid="timing-mode-auto" type="button" onClick={() => setOptions(o => ({ ...o, mode: 'auto' }))} title={t('timing.lab_auto_title', 'Use the audio only and ignore the current red lines')}
               className={`rounded px-2.5 py-1 text-[10px] font-semibold transition ${options.mode === 'auto' ? 'bg-[#e6437d]/25 text-pink-100 shadow-[inset_0_0_0_1px_rgba(230,67,125,.35)]' : 'text-white/50 hover:text-white/85'} disabled:opacity-35`}>{t('timing.lab_auto', 'Auto scan')}</button>
+            <button data-testid="timing-mode-constant" type="button" onClick={() => setOptions(o => ({ ...o, mode: 'constant' }))} title={t('timing.lab_constant_title', 'Measure one constant BPM only (no tempo changes)')}
+              className={`rounded px-2.5 py-1 text-[10px] font-semibold transition ${options.mode === 'constant' ? 'bg-[#e6437d]/25 text-pink-100 shadow-[inset_0_0_0_1px_rgba(230,67,125,.35)]' : 'text-white/50 hover:text-white/85'} disabled:opacity-35`}>{t('timing.lab_constant', 'Constant')}</button>
           </div>
         </div>
         <div className="h-5 w-px bg-white/10" />
         <div className="flex items-center gap-1.5"><span className="text-[9px] font-bold tracking-[0.15em] text-white/40">{t('timing.lab_density', 'EXTRA LINES')}</span>
-          {(['conservative','balanced','sensitive'] as Density[]).map(d => <button key={d} type="button" data-testid={`timing-density-${d}`} onClick={() => setDensity(d)} disabled={phase === 'running'}
+          {(['conservative','balanced','sensitive'] as Density[]).map(d => <button key={d} type="button" data-testid={`timing-density-${d}`} onClick={() => setDensity(d)} disabled={options.mode === 'constant'}
             className={`rounded px-2 py-1 text-[10px] capitalize transition ${density === d ? 'bg-[#e6437d]/20 text-pink-200 ring-1 ring-[#e6437d]/35' : 'text-white/50 hover:bg-white/10 hover:text-white/85'} disabled:opacity-35`}>{d === 'conservative' ? t('timing.lab_density_conservative', 'Fewer lines') : d === 'sensitive' ? t('timing.lab_density_sensitive', 'More lines') : t('timing.lab_density_balanced', 'Balanced')}</button>)}
         </div>
         <div className="h-5 w-px bg-white/10" />
-        <button type="button" data-testid="timing-split" onClick={() => setOptions(o => ({ ...o, split: !o.split }))} disabled={phase === 'running' || options.mode !== 'refine'} title={t('timing.lab_gap_fill_title', 'Suggest an extra red line where the beats stop matching the current red lines')}
+        <button type="button" data-testid="timing-split" onClick={() => setOptions(o => ({ ...o, split: !o.split }))} disabled={options.mode !== 'refine'} title={t('timing.lab_gap_fill_title', 'Suggest an extra red line where the beats stop matching the current red lines')}
           className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-semibold ring-1 transition disabled:opacity-35 ${options.split && options.mode === 'refine' ? 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/25' : 'bg-black/20 text-white/40 ring-white/10'}`}><span className={`h-1.5 w-1.5 rounded-full ${options.split && options.mode === 'refine' ? 'bg-emerald-400' : 'bg-white/20'}`} />{t('timing.lab_gap_fill', 'Add missing lines')}</button>
-        <button type="button" data-testid="timing-tune-bpm" onClick={() => setOptions(o => ({ ...o, tuneBpm: !o.tuneBpm }))} disabled={phase === 'running' || options.mode !== 'refine'} title={t('timing.lab_retune_title', 'Try nearby whole-number BPMs. When off, keep the current BPM unless an extra red line is suggested.')}
+        <button type="button" data-testid="timing-tune-bpm" onClick={() => setOptions(o => ({ ...o, tuneBpm: !o.tuneBpm }))} disabled={options.mode !== 'refine'} title={t('timing.lab_retune_title', 'Try nearby whole-number BPMs. When off, keep the current BPM unless an extra red line is suggested.')}
           className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-semibold ring-1 transition disabled:opacity-35 ${options.tuneBpm && options.mode === 'refine' ? 'bg-violet-400/10 text-violet-200 ring-violet-400/25' : 'bg-black/20 text-white/40 ring-white/10'}`}><span className={`h-1.5 w-1.5 rounded-full ${options.tuneBpm && options.mode === 'refine' ? 'bg-violet-400' : 'bg-white/20'}`} />{t('timing.lab_retune', 'Retune BPM')}</button>
         <div data-testid="timing-bpm-bounds" className="ml-auto flex items-center gap-1.5 font-mono text-[9px] text-white/40">
           <span title={t('timing.lab_bpm_bounds_hint', 'Choose the BPM range used for automatic tempo search and new redline suggestions.')}><Settings2 className="h-3 w-3" /></span>
           <span className="mr-0.5 text-white/50">{t('timing.lab_integer_bpm', 'INTEGER BPM')}</span>
-          <input data-testid="timing-min-bpm" type="number" inputMode="numeric" min={40} max={300} step={1} value={bpmDraft.min} disabled={phase === 'running'} aria-label={t('timing.lab_bpm_min_label', 'Lowest allowed BPM')} aria-invalid={!minDraftOk} title={t('timing.lab_bpm_min_label', 'Lowest allowed BPM')} onChange={e => changeBpmBound('min', e.target.value)} onBlur={finishBpmEdit}
+          <input data-testid="timing-min-bpm" type="number" inputMode="numeric" min={40} max={300} step={1} value={bpmDraft.min} aria-label={t('timing.lab_bpm_min_label', 'Lowest allowed BPM')} aria-invalid={!minDraftOk} title={t('timing.lab_bpm_min_label', 'Lowest allowed BPM')} onChange={e => changeBpmBound('min', e.target.value)} onBlur={finishBpmEdit}
             className={`h-6 w-[58px] rounded bg-black/25 px-1.5 text-center font-mono text-[11px] font-bold text-white/90 outline-none ring-1 tabular-nums transition disabled:opacity-40 ${minDraftOk ? 'ring-white/15 focus:ring-[#e6437d]/70' : 'ring-rose-400/70'}`} />
           <span className="text-white/35">–</span>
-          <input data-testid="timing-max-bpm" type="number" inputMode="numeric" min={40} max={400} step={1} value={bpmDraft.max} disabled={phase === 'running'} aria-label={t('timing.lab_bpm_max_label', 'Highest allowed BPM')} aria-invalid={!maxDraftOk || (minDraftOk && maxDraftOk && minBpmDraft > maxBpmDraft)} title={t('timing.lab_bpm_max_label', 'Highest allowed BPM')} onChange={e => changeBpmBound('max', e.target.value)} onBlur={finishBpmEdit}
+          <input data-testid="timing-max-bpm" type="number" inputMode="numeric" min={40} max={400} step={1} value={bpmDraft.max} aria-label={t('timing.lab_bpm_max_label', 'Highest allowed BPM')} aria-invalid={!maxDraftOk || (minDraftOk && maxDraftOk && minBpmDraft > maxBpmDraft)} title={t('timing.lab_bpm_max_label', 'Highest allowed BPM')} onChange={e => changeBpmBound('max', e.target.value)} onBlur={finishBpmEdit}
             className={`h-6 w-[58px] rounded bg-black/25 px-1.5 text-center font-mono text-[11px] font-bold text-white/90 outline-none ring-1 tabular-nums transition disabled:opacity-40 ${maxDraftOk && minDraftOk && minBpmDraft <= maxBpmDraft ? 'ring-white/15 focus:ring-[#e6437d]/70' : 'ring-rose-400/70'}`} />
           {!boundsValid && <span role="alert" data-testid="timing-bpm-error" className="ml-1 whitespace-nowrap text-rose-300">{t('timing.lab_bpm_invalid', 'Lowest BPM must be 40–300, highest BPM 40–400, and lowest must not exceed highest.')}</span>}
         </div>
       </div>
+
+      {phase === 'idle' && <div data-testid="bpm-detect-idle" className="px-4 py-8">
+        <div className="mx-auto flex max-w-[760px] flex-col items-center gap-3 rounded-xl border border-white/10 bg-[#101016] px-6 py-10 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e6437d]/15 text-[#f472b6]"><AudioLines className="h-5 w-5" /></div>
+          <div className="text-[15px] font-bold text-white">{t('timing.lab_idle_title', 'Choose a method, then start analysis')}</div>
+          <div className="text-[11px] leading-relaxed text-white/50">{t('timing.lab_idle_detail', 'Pick Refine current, Auto scan, or Constant, then click Analyze. Opening this window does not start a scan.')}</div>
+        </div>
+      </div>}
 
       {phase === 'running' && <div data-testid="bpm-detect-progress" className="px-4 py-4">
         <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-3">
@@ -376,7 +471,7 @@ export function BpmDetectDialog({ onClose }: { onClose: () => void }) {
         {/* Summary + apply bar */}
         <div className="mx-4 mb-4 mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-[#20202b] px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,.15)]">
           <div className="flex items-center gap-4 pr-3">
-            <div><div className="flex items-center gap-1 text-[9px] font-bold tracking-[0.14em] text-white/40"><CheckCircle2 className="h-3 w-3 text-emerald-400" />{t('timing.lab_analysis_complete', 'ANALYSIS COMPLETE')}</div><div className="mt-1 flex items-baseline gap-2"><span data-testid="timing-line-count" className="font-mono text-[21px] font-bold leading-none text-white">{summary.included}</span><span className="text-[10px] text-white/50">{t('timing.lab_red_lines_proposed', 'red lines proposed')}</span><span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] text-white/50">{effective.mode === 'auto' ? t('timing.lab_mode_auto', 'AUTO') : t('timing.lab_mode_seed', 'BASED ON CURRENT')}</span></div></div>
+            <div><div className="flex items-center gap-1 text-[9px] font-bold tracking-[0.14em] text-white/40"><CheckCircle2 className="h-3 w-3 text-emerald-400" />{t('timing.lab_analysis_complete', 'ANALYSIS COMPLETE')}</div><div className="mt-1 flex items-baseline gap-2"><span data-testid="timing-line-count" className="font-mono text-[21px] font-bold leading-none text-white">{summary.included}</span><span className="text-[10px] text-white/50">{t('timing.lab_red_lines_proposed', 'red lines proposed')}</span><span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] text-white/50">{effective.mode === 'auto' ? t('timing.lab_mode_auto', 'AUTO') : effective.mode === 'constant' ? t('timing.lab_constant', 'Constant') : t('timing.lab_mode_seed', 'BASED ON CURRENT')}</span></div></div>
             <div className="h-8 w-px bg-white/10" />
             <div title={t('timing.lab_weighted_rms_hint', 'Timing deviation across the whole song. Smaller means the red lines follow the beats more closely.')}><div className="text-[9px] font-bold tracking-[0.14em] text-white/40">{t('timing.lab_weighted_rms', 'OVERALL DEVIATION')}</div><div className="mt-1 font-mono text-[16px] font-bold leading-none text-pink-200">{summary.weightedRms == null ? '—' : `${summary.weightedRms.toFixed(1)} ms`}</div></div>
             <div className="h-8 w-px bg-white/10" />
