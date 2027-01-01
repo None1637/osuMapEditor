@@ -4,6 +4,7 @@ import { parseOsu, type Beatmap } from './parser';
 import type { FsDirLike, FsFileLike } from './fsTypes'; // v644: 独立文件系统类型，不依赖渲染层
 import { SAMPLE_FILE_RE } from './clock/hitSounds';
 import { tNow } from '@/i18n'; // v346: 多语言
+import type { LibraryIndexMeta } from './libraryCache'; // v731: 索引完整性标记
 
 export type { FsDirLike, FsFileLike } from './fsTypes'; // 保留既有 library 类型导出，调用方无需迁移
 
@@ -230,6 +231,17 @@ export async function idbLibraryIndexPut<T>(rootName: string, entries: T[]): Pro
     tx.oncomplete = () => { db.close(); resolve(); };
     tx.onerror = () => { db.close(); reject(tx.error); };
   });
+}
+
+// v731: 索引完整性标记 (存 settings store, 与条目数组分开) — 旧缓存没有该标记, 首次打开会完整校验一次
+const KEY_LIBRARY_INDEX_META = 'libraryIndexMeta:';
+
+export async function idbLibraryIndexMetaGet(rootName: string): Promise<LibraryIndexMeta | null> {
+  try { return await idbGet<LibraryIndexMeta>(KEY_LIBRARY_INDEX_META + rootName); } catch { return null; }
+}
+
+export async function idbLibraryIndexMetaPut(rootName: string, meta: LibraryIndexMeta): Promise<void> {
+  await idbPut(KEY_LIBRARY_INDEX_META + rootName, meta);
 }
 
 // v656: 删除无调用的 idbLibraryIndexDel；索引更新统一走 idbLibraryIndexPut 覆盖。

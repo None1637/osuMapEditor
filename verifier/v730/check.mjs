@@ -13,7 +13,7 @@ const assert = (cond, msg) => { if (!cond) { failures++; console.error('  FAIL:'
 console.log('== A) 源码契约');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 730, `package: 0.1.4 + osuMapEditorBuild 730 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild >= 730, `package: 0.1.4 + osuMapEditorBuild ≥ 730 (实际 ${pkg.osuMapEditorBuild})`);
   const sv = read('src/osu/timingSv.ts');
   assert(/export function svBoostWindowAt\(/.test(sv) && /\(boostRed\.effects & 8\)/.test(sv) && /\(restoreRed\.effects & 8\)/.test(sv)
     && /Math\.abs\(boostRed\.beatLength - restoreRed\.beatLength\) < 1e-9/.test(sv),

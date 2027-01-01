@@ -40,15 +40,15 @@ check('worker: batch/done/error 回传',
   /type: 'batch', entries: batch/.test(wk) && /type: 'done'/.test(wk) && /type: 'error'/.test(wk));
 
 // SongLibrary 接入
-check('startScan 签名 (h, native, thorough, preserveView)', /startScan = useCallback\(async \(h: FsDirLike, native: FileSystemDirectoryHandle \| null = null, thorough = false, preserveView = false\)/.test(sl)); // v575 续扫参数
+check('startScan 签名 (h, native, thorough, preserveView, rootPath)', /startScan = useCallback\(async \(h: FsDirLike, native: FileSystemDirectoryHandle \| null = null, thorough = false, preserveView = false, rootPath\?: string\)/.test(sl)); // v575 续扫参数; v731 缓存归属路径
 check('索引进 buildLibraryIndexAuto + trustNames: !thorough',
   /buildLibraryIndexAuto\(h, native, cached, null,[\s\S]{0,120}\{ trustNames: !thorough \}\)/.test(sl));
 check('UI 节流: pendingRef + 250ms flush (v299: scheduleFlush 封装)',
   /pendingEntriesRef\.current = \[\.\.\.all\]/.test(sl) && /\}, 250\)/.test(sl));
 check('终态立即刷新 (v299: flushNow 清定时器 + setEntries)',
-  /flushNow = \(list[\s\S]{0,150}clearTimeout\(flushTimerRef\.current\)[\s\S]{0,150}setEntries\(list\)/.test(sl) && /flushNow\(\[\.\.\.all\]\)/.test(sl));
+  /flushNow = \(list[\s\S]{0,150}clearTimeout\(flushTimerRef\.current\)[\s\S]{0,700}setEntries\(list\)/.test(sl) && /flushNow\(\[\.\.\.all\]\)/.test(sl));
 check('手动重新扫描传 thorough=true', /startScan\(root, rootNative, true\)/.test(sl));
-check('服务器模式传 native=null 回退', /startScan\(dir, null\)/.test(sl));
+check('服务器模式传 native=null 回退', /startScan\(dir, null(?:, false, false, server\.songsDir)?\)/.test(sl));
 
 if (fails) { console.error(`v297: ${fails} check(s) failed`); process.exit(1); }
 console.log('v297: all checks passed');

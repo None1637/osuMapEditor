@@ -33,7 +33,8 @@ check('Pass A 骨架先行 (无缓存分支)',
 check('Pass B 同 key 就地升级 (idxByKey)',
   /idxByKey\.get\(entryKey\(e\)\)/.test(sl) && /all\[i\] = e/.test(sl));
 check('落库剔除骨架 (partial 不入 IDB)',
-  /idbLibraryIndexPut\(h\.name, all\.filter\(e => !e\.partial\)\)/.test(sl));
+  /const completeEntries = entriesRef\.current\.filter\(e => !e\.partial\)/.test(sl)
+  && /idbLibraryIndexPut\(h\.name, completeEntries\)/.test(sl));
 
 // 选中/滚动
 check('无占位迁移残留 (v296 机制废弃)', !/sk\.endsWith\('\/'\)/.test(sl));

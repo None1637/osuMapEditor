@@ -7159,3 +7159,17 @@
 - 验证：`node verifier/v730/check.mjs` 通过（源码断言 + `svBoostWindowAt` 纯函数：识别/不误判/无标记不识别/同 BPM 不识别/缺头绿线）；v455、v466、v729、v346 回归通过。
 - 仍未完成：物件吸附后视觉略偏（需进一步定位具体 snap/绘制路径）；锚点弹簧新生成规则（生成数量、回归位置百分比、±100% 偏移、物件复制翻转、交错模式、缩放与角度函数、模板头尾红锚点语义及形状不对称）。
 - 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 730；`npm run build` 通过；无 native 改动。本版尚未发布。
+
+## v731 — release/服务器曲库持久索引：完整缓存启动直接复用
+
+- 反馈：release 版曲库每次打开都要重新索引，速度很慢；旧索引已完成过。
+- 实测：`F:\osu!\Songs` 有 12,833 个顶层目录 / 53,790 个 `.osu`；IndexedDB `libraryIndex` 键 `Songs` 已有 17,819 条完整条目，读取约 30ms；启动仍逐页请求 `tree-page`（每 256 目录页约 5 秒，共约 51 页）并重新 stat 全部 `.osu`。旧缓存没有完整性标记，扫描中星级队列会写回已完成条目，无法判断缓存是否完整；扫描中关闭应用后下次仍从清单开始。服务端口 7199 被占用时回退随机端口也会让原 origin 的 IndexedDB 不可见。
+- 修复：
+  - 新增 `src/osu/libraryCache.ts`：`LibraryIndexMeta`（v / complete / entries / savedAt / rootPath）、`canTrustServerIndexCache`、`makeCompleteIndexMeta`、`makeIncompleteIndexMeta`。
+  - `library.ts`：`idbLibraryIndexMetaGet` / `idbLibraryIndexMetaPut`（settings store，键 `libraryIndexMeta:<rootName>`，不改条目数组结构）。
+  - `SongLibrary.tsx`：服务器模式自动打开时，若缓存带完整标记、条目数一致、Songs 绝对路径一致，直接恢复条目与目录并 return，不请求 `tree-page` / `read-batch`；旧缓存/未完成缓存先显示旧列表，再做一次完整校验。开始完整校验前先把标记置为未完成；扫描中仍写回已完成条目作为续扫进度；完整结束后用 `entriesRef`（保留已算星级）写条目并写完整标记。换目录、旧缓存、未完成、条目数不一致均不直接信任。新增日志键 `library.restored_from_index_cache_fast`。
+  - `electron/main.cjs`：仅在 `OSU_VERIFIER=1` 时允许 `OSU_VERIFIER_PORT` 指定内部服务端口，让验证器两次启动共用同一 origin；正式运行仍固定 7199，被占用仍随机回退。
+- 验证：`node verifier/v731/check.mjs` 通过（源码契约；纯函数覆盖完整/缺失/未完成/版本/条目数/目录归属；真实 Electron 两次启动：首次完整索引写 12 条 + 完整标记，第二次 0 次 `tree-page`、0 次 `read-batch`，直接显示 12 个难度并输出直接恢复日志；删除标记后重新完整校验一次并重写标记）。
+- 回归：完整列表 73 项中 69 项通过；失败 4 项 v366、v700、v710、ui-audit 已在 v730 独立工作树复测同样失败（v366 滑条预览时长、v700 Stream 预览数量、v710 索引中星数捕获时序、ui-audit 既有布局溢出），本版未引入新失败。v128、v290、v297、v299、v346、v575、v576、v578、v579、v716 等通过。
+- 使用变化：服务器模式有完整缓存时启动不再自动遍历曲库；新增/修改/删除歌曲后需点击「重新扫描」(Rescan) 做完整校验。旧版缓存没有完整性标记，升级后首次打开会完整校验一次并写入标记，此后启动直接复用；扫描中途关闭会保留续扫进度，下次继续校验。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 731；`npm run build` 通过；无 native 改动。本版尚未发布（未推送、未上传 release）。

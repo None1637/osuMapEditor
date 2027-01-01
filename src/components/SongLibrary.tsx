@@ -7,12 +7,13 @@ import { openServerDifficulty } from '../osu/electronMenu';
 import { scanServerFileManifest, scanServerLibraryIndex, serverDirectories, serverSkeletons } from '../osu/serverLibraryIndex'; // v575/v576
 import {
   asDirLike, dirHandleFromDropEx, getDirBackgroundUrl,
-  getLastPersistError, getLastRestoreReason, getRememberedSongsDir, idbLibraryIndexGet, idbLibraryIndexPut,
+  getLastPersistError, getLastRestoreReason, getRememberedSongsDir, idbLibraryIndexGet, idbLibraryIndexMetaGet, idbLibraryIndexMetaPut, idbLibraryIndexPut,
   idbSelfTest, isFileSystemAccessSupported, listDifficulties, loadDifficulty,
   persistSongsDirHandle, pickSongsDir, rememberSongsDir, requestReadPermission, restoreSongsDir, scanSongDirs,
   type FsDirLike, type FsFileLike,
 } from '../osu/library';
 import { buildLibraryIndexAuto, enumerateDifficultySkeletons, parseIndexEntry, type LibraryIndexEntry } from '../osu/libraryIndex'; // v290/v297 (worker 索引)/v299 (文件名骨架); v403: parseIndexEntry (选中谱面插队解析); v703: 星级改由 libraryStars worker 计算
+import { canTrustServerIndexCache, makeCompleteIndexMeta, makeIncompleteIndexMeta } from '../osu/libraryCache'; // v731: 完整索引标记 (启动免重扫)
 import { matchLibraryEntry, matchLibraryEntryPartial, partialQueryNeedsIndex, parseLibraryQuery } from '../osu/librarySearch'; // v290; v403: 骨架条目文件名可搜
 import { buildLibrarySongs, groupLibrarySongs, loadLibraryViewPrefs, saveLibraryViewPrefs, sortLibrarySongs, songArtist, songTitle, type LibraryGroupBy, type LibraryMetadataMode, type LibrarySong, type LibrarySortBy, type LibrarySortDir } from '../osu/libraryView'; // v703; v711: 排序方向/原文显示
 import { runLibraryStarQueue } from '../osu/libraryStars'; // v703
@@ -173,7 +174,10 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
     starRunningRef.current = true;
     setStarActive(true);
 
-    const cacheWrite = () => { void idbLibraryIndexPut(ctx.rootName, entriesRef.current.filter(e => !e.partial)).catch(() => {}); };
+    const cacheWrite = () => {
+      // v731: 扫描中也写回已完成的条目作为续扫进度; 完整性由 libraryIndexMeta 判断 (扫描开始时已置为未完成)
+      void idbLibraryIndexPut(ctx.rootName, entriesRef.current.filter(e => !e.partial)).catch(() => {});
+    };
     starCacheWriteRef.current = cacheWrite;
     const scheduleCache = () => {
       if (starCacheTimerRef.current) clearTimeout(starCacheTimerRef.current);
@@ -286,7 +290,7 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
   // v290: 扫描 = 构建/增量校验难度索引, 边扫边显示 (按批 yield, 让出主线程)
   // v297: native 句柄直传 worker (枚举/读文件/解析全在 worker); thorough=true 逐文件 stat
   // 彻底校验 (手动「重新扫描」), 否则 trustNames 快路径 (文件名集合一致即整目录复用缓存)
-  const startScan = useCallback(async (h: FsDirLike, native: FileSystemDirectoryHandle | null = null, thorough = false, preserveView = false) => {
+  const startScan = useCallback(async (h: FsDirLike, native: FileSystemDirectoryHandle | null = null, thorough = false, preserveView = false, rootPath?: string) => {
     const myGen = ++scanGenRef.current;
     // v710: 重扫先结束旧队列并把未落盘的星数写回; 新扫描从第一批 entries 起就增量算星
     resetStarQueue(h.name, h.serverRel !== undefined, myGen);
@@ -347,16 +351,34 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
         setEntries(list);
       };
       if (h.serverRel !== undefined) {
+        // v731: 完整缓存带完整性标记 → 直接使用, 不再每次打开都遍历整棵 Songs 目录并逐文件 stat/重读
         if (!thorough && !preserveView) {
-          cached = await Promise.race([cachedPromise, new Promise<null>(resolve => setTimeout(() => resolve(null), 250))]);
+          const cachedNow = await Promise.race([cachedPromise, new Promise<LibraryIndexEntry[] | null>(resolve => setTimeout(() => resolve(null), 5000))]);
           if (scanGenRef.current !== myGen) return;
-          if (cached?.length) {
-            dirsRef.current = [...new Set(cached.map(e => e.dirName))].sort()
+          if (cachedNow?.length) {
+            const meta = await idbLibraryIndexMetaGet(h.name).catch(() => null);
+            if (scanGenRef.current !== myGen) return;
+            if (canTrustServerIndexCache(meta, cachedNow.length, rootPath)) {
+              cached = cachedNow;
+              dirsRef.current = [...new Set(cached.map(e => e.dirName))].sort()
+                .map(name => ({ name, handle: serverDir('songs', name, name) }));
+              flushNow(cached);
+              scanDoneRef.current = true;
+              say(tNow('library.restored_from_index_cache_fast', 'Restored {n} difficulties from index cache (no rescan)', { n: cached.length }));
+              startStarQueue([...cached], h.name, true);
+              return;
+            }
+            // 旧版缓存/未完成缓存: 先显示旧列表, 再走下方分页校验 (升级后完整校验一次, 完成后写入标记)
+            dirsRef.current = [...new Set(cachedNow.map(e => e.dirName))].sort()
               .map(name => ({ name, handle: serverDir('songs', name, name) }));
-            flushNow(cached);
-            say(tNow('library.restored_from_index_cache', 'Restored {n} difficulties from index cache, verifying in background…', { n: cached.length }));
+            flushNow(cachedNow);
+            say(tNow('library.restored_from_index_cache', 'Restored {n} difficulties from index cache, verifying in background…', { n: cachedNow.length }));
+            cached = cachedNow;
           }
         }
+        // v731: 即将完整校验 → 标记置为未完成; 中途关闭时缓存只作续扫进度, 下次启动继续校验 (不会当作完整索引直接信任)
+        try { await idbLibraryIndexMetaPut(h.name, makeIncompleteIndexMeta(rootPath)); } catch { /* 标记写失败仅导致下次完整校验 */ }
+        if (scanGenRef.current !== myGen) return;
         const manifest = [];
         const all: LibraryIndexEntry[] = [];
         // v576/v579: 无缓存时每页立即显示; 有缓存时保留完整旧列表, 避免重开缩水及每页全量重排
@@ -391,12 +413,23 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
           scheduleFlush();
         }
         flushNow([...all]);
-        scanDoneRef.current = true;
+        scanDoneRef.current = true; // v128: 扫描完成
         say(tNow('library.index_done', 'Indexing complete: {diffs} difficulties / {dirs} directories', { diffs: all.length, dirs: dirsRef.current.length }));
-        try { await idbLibraryIndexPut(h.name, all.filter(e => !e.partial)); } catch { say(tNow('library.index_cache_write_failed', 'Failed to write index cache (does not affect this session)')); }
+        // v731: 落盘取 entriesRef (v716 起保留已算好的星数); 同时写完整性标记, 下次启动免重扫
+        let scanRootPath = rootPath;
+        if (!scanRootPath) scanRootPath = (await fetchServerDirs().catch(() => null))?.songsDir ?? undefined;
+        if (scanGenRef.current !== myGen) return;
+        const completeEntries = entriesRef.current.filter(e => !e.partial);
+        try {
+          await idbLibraryIndexPut(h.name, completeEntries);
+          await idbLibraryIndexMetaPut(h.name, makeCompleteIndexMeta(completeEntries.length, scanRootPath));
+        } catch { say(tNow('library.index_cache_write_failed', 'Failed to write index cache (does not affect this session)')); }
         startStarQueue([...all], h.name, true);
         return;
       }
+      // v731: 原生模式同样在开始校验时把完整性标记置为未完成
+      try { await idbLibraryIndexMetaPut(h.name, makeIncompleteIndexMeta()); } catch { /* 标记写失败仅导致下次完整校验 */ }
+      if (scanGenRef.current !== myGen) return;
       const all: LibraryIndexEntry[] = [];
       if (cached?.length) {
         setEntries(cached); entriesRef.current = cached;
@@ -435,7 +468,12 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
       scanDoneRef.current = true; // v128: 扫描完成, 允许写会话缓存
       say(tNow('library.index_done', 'Indexing complete: {diffs} difficulties / {dirs} directories', { diffs: all.length, dirs: dirsRef.current.length }));
       // v299: 落库剔除骨架 (partial size=0 会导致下轮 reconcile 重解析; 损坏文件的骨架不入库)
-      try { await idbLibraryIndexPut(h.name, all.filter(e => !e.partial)); } catch { say(tNow('library.index_cache_write_failed', 'Failed to write index cache (does not affect this session)')); }
+      // v731: 落盘取 entriesRef (保留星数) 并写入完整性标记
+      const completeEntries = entriesRef.current.filter(e => !e.partial);
+      try {
+        await idbLibraryIndexPut(h.name, completeEntries);
+        await idbLibraryIndexMetaPut(h.name, makeCompleteIndexMeta(completeEntries.length));
+      } catch { say(tNow('library.index_cache_write_failed', 'Failed to write index cache (does not affect this session)')); }
       // v703: 索引完成后启动后台星级队列 (worker 计算, 每 8 张一批合并, 不再逐张打断列表)
       startStarQueue([...all], h.name, false);
     } catch (e) {
@@ -525,7 +563,7 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
         say(tNow('library.restored_from_server', 'Restored "{name}" from server configuration', { name: dir.name }));
         setRootNative(null);
         setRoot(dir);
-        startScan(dir, null); // v297: 服务器直读模式无 native 句柄 → 主线程回退路径
+        startScan(dir, null, false, false, server.songsDir); // v297: 服务器直读模式无 native 句柄 → 主线程回退路径; v731: 传 Songs 绝对路径校验缓存归属
         return;
       }
       if (!supported) { say(tNow('library.fs_api_not_supported', 'File System Access API not supported')); return; }

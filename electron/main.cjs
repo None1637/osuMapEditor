@@ -132,7 +132,10 @@ function listen(server, port) {
 
 async function startServer() {
   const server = createServer()
-  try { return await listen(server, 7199) } // v248: exe 专用固定端口 (7100 是 dev vite 端口, 同开时旧版会劫持/混乱)
+  // v731: 验证器可指定端口, 使两次启动共用同一 origin (IndexedDB 曲库缓存按 origin 隔离); 正式运行仍固定 7199
+  const verifierPort = process.env.OSU_VERIFIER === "1" && process.env.OSU_VERIFIER_PORT ? Number(process.env.OSU_VERIFIER_PORT) : 0
+  const preferredPort = verifierPort > 0 ? verifierPort : 7199
+  try { return await listen(server, preferredPort) } // v248: exe 专用固定端口 (7100 是 dev vite 端口, 同开时旧版会劫持/混乱)
   catch { return await listen(server, 0) }  // 被占用则随机端口
 }
 
