@@ -16,7 +16,7 @@ const near = (a, b, eps = 0.01) => Math.abs(a - b) <= eps;
 console.log('== A) 源码契约');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 732, `package: 0.1.4 + osuMapEditorBuild 732 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild >= 732, `package: 0.1.4 + osuMapEditorBuild ≥ 732 (实际 ${pkg.osuMapEditorBuild})`);
   const sp = read('src/osu/sliderPath.ts');
   assert(/export function sliderTailIsRed\(/.test(sp) && /export function sliderTailCanBeRed\(/.test(sp),
     'sliderPath: 导出尾端红锚点判断与按钮显示条件');

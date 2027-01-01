@@ -37,8 +37,9 @@ console.log('== A) 源码契约');
   assert(trustedAt > 0 && fastLogAt > trustedAt && manifestAt > fastLogAt,
     'SongLibrary: 完整缓存恢复在分页清单遍历之前');
   const trustedBlock = sl.slice(trustedAt, manifestAt);
-  assert(/scanDoneRef\.current = true;[\s\S]{0,200}startStarQueue\(\[\.\.\.cached\], h\.name, true\);\s*return;/.test(trustedBlock),
-    'SongLibrary: 完整缓存恢复后标记完成并直接 return (不再启动后台全量校验)');
+  assert(/scanDoneRef\.current = true;[\s\S]{0,400}startStarQueue\(\[\.\.\.cached\], h\.name, true\);/.test(trustedBlock)
+    && /verifyServerIndexInBackground\(h, rootPath, myGen\)/.test(trustedBlock) && /return;/.test(trustedBlock),
+    'v733: 完整缓存恢复后立即显示; 本次会话首次在后台静默校验一次 (自动发现关闭期间的外部改动)');
   const invalidateServerAt = sl.indexOf('idbLibraryIndexMetaPut(h.name, makeIncompleteIndexMeta(rootPath))');
   assert(invalidateServerAt > fastLogAt && invalidateServerAt < manifestAt,
     'SongLibrary: 进入完整校验前先把完整性标记置为未完成 (中途关闭的进度下次继续校验)');
@@ -214,24 +215,34 @@ console.log('== C) 真实 Electron: 首次完整索引写标记; 再次启动直
     if (proc) await stop(proc);
   }
 
-  // 第二次启动: 完整缓存 → 直接恢复, 不请求 tree-page/read-batch
+  // 第二次启动: 完整缓存 → 首屏直接恢复; 本次会话首次后台静默校验一次, 未变更文件不重读
   try {
     const cdpPort = await freePort();
     proc = spawnApp(cdpPort);
     cdp = await connect(cdpPort);
     await cdp.waitFor(readyExpr, 40000);
     await cdp.evalJs(`window.__osuSetLang && window.__osuSetLang('en')`);
+    const beforeReload = await cdp.evalJs(cacheInfoExpr).catch(() => null);
+    const beforeSavedAt = beforeReload?.meta?.savedAt ?? 0;
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: spySource });
     await cdp.send('Page.reload', { ignoreCache: true });
     await cdp.waitFor(readyExpr, 40000);
     await cdp.evalJs(`window.__osuSetLang && window.__osuSetLang('en')`);
     await cdp.waitFor(doneExpr, 30000);
-    await sleep(1500);
+    let infoB = null;
+    const endB = Date.now() + 20000;
+    while (Date.now() < endB) {
+      infoB = await cdp.evalJs(cacheInfoExpr).catch(() => null);
+      if (infoB && infoB.meta && infoB.meta.complete === true && infoB.meta.savedAt > beforeSavedAt) break;
+      await sleep(200);
+    }
+    assert(!!infoB && infoB.meta && infoB.meta.savedAt > beforeSavedAt, `第二次启动后台静默校验完成 (savedAt ${beforeSavedAt} → ${infoB?.meta?.savedAt})`);
+    await sleep(300);
     const fetches = await cdp.evalJs(`window.__v731FetchCalls || []`);
     const manifestCalls = fetches.filter(u => u.includes('tree-page'));
     const batchCalls = fetches.filter(u => u.includes('read-batch'));
-    assert(manifestCalls.length === 0, `第二次启动不再遍历曲库清单 tree-page (实际 ${manifestCalls.length} 次)`);
-    assert(batchCalls.length === 0, `第二次启动不再批量读取 .osu 重新解析 (实际 ${batchCalls.length} 次)`);
+    assert(manifestCalls.length > 0, `第二次启动在后台静默校验 (tree-page ${manifestCalls.length} 次)`);
+    assert(batchCalls.length === 0, `未变更文件不重新读取 (read-batch ${batchCalls.length} 次)`);
     const headerText = await cdp.evalJs(`document.querySelector('[data-library-indexing]')?.textContent || ''`);
     assert(headerText.includes(`${TOTAL} difficulties`), `第二次启动直接显示 ${TOTAL} 个难度 (${headerText.trim()})`);
     await cdp.evalJs(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.getAttribute('title') === 'Diagnostic Log'); if (b) b.click(); return !!b; })()`);

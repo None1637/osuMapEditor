@@ -29,6 +29,10 @@ export interface SaveSettingsResult {
 export interface ElectronAPI {
   isElectron: true;
   getSettings(): Promise<ElectronSettings>;
+  /** v733: 外部歌曲文件变化信号 (主进程 Windows 文件系统监听) */
+  onSongsChanged(cb: () => void): () => void;
+  /** v733: 取走累计变动的顶层目录 (取走后清空; all=true 表示无法定位、需要完整校验) */
+  drainSongsChanges(): Promise<{ dirs: string[]; all: boolean }>;
   pickOsuDir(defaultPath?: string | null): Promise<PickOsuDirResult | null>;
   /** v609/v611: 原生选择指定 .osu; Songs 内返回相对路径, 目录外返回 external 根与绝对目录 */
   pickBeatmap(): Promise<{ root: 'songs' | 'external'; folderRel: string; file: string; folderAbs?: string } | null>;

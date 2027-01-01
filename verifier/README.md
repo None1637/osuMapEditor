@@ -7184,3 +7184,22 @@
 - 验证：`node verifier/v732/check.mjs` 通过（源码契约 + 纯函数：普通 L/B/B4 可转换、尾端重复对/头+同坐标唯一控制点/无控制点不可转换、尾点回到头坐标但前一点不同仍可转换；真实 Electron：非红尾滑条显示且可用 → 点击后 L→B、尾端重复对 (220,120)、长度保持 120 → 按钮随之隐藏 → 撤销恢复非红尾并重新显示 → 锁定物件时按钮显示但禁用且点击无效 → 解除锁定恢复可用 → 尾端已是红锚点的滑条不显示 → 选中 circle 不显示；全程无页面异常）。
 - 回归：v727、v15、v75、v346、v697、v699、v703、v707、v708、v731、v36、v45、v102、v113、v117、v128、v222、v230、v290、v299、v372、v409、v425、v426、v522、v575、v576、v578、v579、v690、v716、v719、v728、v729、v730 通过；v700 仅剩既有 Stream 预览数量失败（v730 基线同样失败）。
 - 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 732；`npm run build` 通过；无 native 改动。
+
+## v733 — 外部歌曲文件自动检测 (Windows 文件系统监听 + 首次打开静默校验)
+
+- 反馈：v731 之后，外部新增/修改/删除歌曲文件仍需手动点「重新扫描」；改为自动检测，使用 Windows 的文件系统变更通知。
+- 实现：
+  - `electron/main.cjs`：`fs.watch(songsDir, { recursive: true })`（Windows 下走 ReadDirectoryChangesW）持续监听 Songs 目录；按顶层目录累积变动，400ms 防抖后向渲染端发送 `songs-changed` 信号。`songs-watch-drain` IPC 返回并清空累计变动（`dirs` + `all`）。filename 缺失或监听出错时置 `all`，回退一次完整校验。监听在应用启动及 `settings.json` 的 songsDir 变化后同步重建；退出时关闭。
+  - `electron/preload.cjs` / `src/osu/electronBridge.ts`：暴露 `onSongsChanged(cb)` 与 `drainSongsChanges()`；`onSongsChanged` 返回退订函数。
+  - 新增 `src/osu/serverLibrarySync.ts`：
+    - `fetchServerDirsEntries`：只枚举并批量读取变动顶层目录内的 `.osu`（不遍历全库）。
+    - `mergeServerDirEntries`：目录内 size+lastModified 未变的条目复用旧对象/星级；修改、新增条目替换；已删除文件与已删除目录的旧条目移除。
+    - `fetchServerLibrarySnapshot`：分页 manifest + 增量 reconcile 的完整快照（静默校验用，未变更文件不读内容）。
+  - `src/components/SongLibrary.tsx`：
+    - 订阅 `songs-changed` → drain 变动目录 → 增量刷新；完整扫描进行中不并发刷新，变动留在主进程累计；面板关闭期间主进程继续累积，重开时处理；未处理完的目录保留到下次挂载。
+    - 每次应用会话首次打开曲库、使用可信持久缓存时，后台静默做一次完整校验（`autoVerifiedRoots` / `autoVerifyInFlight` 去重），自动补上应用未运行期间的改动；首屏仍直接使用缓存，不显示「索引中」。无变化时只刷新元数据时间，不重写整份索引。
+    - 监听增量刷新与静默校验通过 `enqueueServerSync` 串行执行，写回缓存与完整性标记。
+- 验证：`node verifier/v733/check.mjs` 通过（源码契约 + 纯函数合并断言 + 真实 Electron：首次完整索引 3 条；重载后在后台静默校验，有 tree-page、无 read-batch；运行中外部新增目录 D、修改 A 标题、删除 B 文件与整个 C 目录后，缓存与界面自动变为 2 条，期间 tree-page 次数为 0、有 read-batch；关闭应用后外部修改 D、新增 E、删除 A，重新启动后自动同步为 2 条，无需点击重新扫描）。
+- 回归：v731（已按自动后台校验更新断言）、v732、v727、v128、v290、v297、v299、v346、v575、v576、v578、v579、v697、v699、v703、v707、v708、v716、v15、v36、v45、v102、v113、v117、v222、v230、v372、v409、v425、v426、v522、v690、v719、v728、v729、v730 通过；v700、v710 为已确认的 v730 基线失败项，本次未新增失败。
+- 说明：运行中的改动由 Windows 文件系统监听即时触发，只刷新变动目录；应用未运行期间的改动由下一次首次打开曲库的静默完整校验发现（空闲实测完整清单约 1–1.7 秒，未变更文件不读取内容）。监听不可用（例如不支持的磁盘类型）时回退到完整校验，不会丢失自动检测。
+- 构建：`package.json` version `0.1.4`，`osuMapEditorBuild` 733；`npm run build` 通过；无 native 改动。

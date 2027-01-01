@@ -4,6 +4,13 @@ const { contextBridge, ipcRenderer } = require("electron")
 contextBridge.exposeInMainWorld("osuEditor", {
   isElectron: true,
   getSettings: () => ipcRenderer.invoke("get-settings"),
+  // v733: Songs 目录文件系统变动 (主进程 fs.watch) — 信号 + 取走累计变动的顶层目录
+  onSongsChanged: (cb) => {
+    const listener = () => cb()
+    ipcRenderer.on("songs-changed", listener)
+    return () => ipcRenderer.removeListener("songs-changed", listener)
+  },
+  drainSongsChanges: () => ipcRenderer.invoke("songs-watch-drain"),
   pickOsuDir: (defaultPath) => ipcRenderer.invoke("pick-osu-dir", defaultPath),
   pickBeatmap: () => ipcRenderer.invoke("pick-beatmap"),
   useExternalBeatmapDir: (dir) => ipcRenderer.invoke("use-external-beatmap-dir", dir), // v611

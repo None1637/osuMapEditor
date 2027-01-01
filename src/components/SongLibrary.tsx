@@ -5,6 +5,7 @@ import { fetchServerDirs, readServerFileBatch, serverDir } from '../osu/serverFs
 import { getElectronAPI } from '../osu/electronBridge'; // v609
 import { openServerDifficulty } from '../osu/electronMenu';
 import { scanServerFileManifest, scanServerLibraryIndex, serverDirectories, serverSkeletons } from '../osu/serverLibraryIndex'; // v575/v576
+import { fetchServerDirsEntries, fetchServerLibrarySnapshot, mergeServerDirEntries } from '../osu/serverLibrarySync'; // v733: 监听增量刷新 / 静默完整校验
 import {
   asDirLike, dirHandleFromDropEx, getDirBackgroundUrl,
   getLastPersistError, getLastRestoreReason, getRememberedSongsDir, idbLibraryIndexGet, idbLibraryIndexMetaGet, idbLibraryIndexMetaPut, idbLibraryIndexPut,
@@ -50,6 +51,14 @@ interface LibraryCache {
 }
 let libraryCache: LibraryCache | null = null;
 
+// v733: 外部文件变动自动同步状态
+//  - 本次应用会话内已校验/完整扫描过的 Songs 根路径 (避免每次打开曲库面板都重新做一次静默全量校验)
+//  - 文件系统监听累计的待刷新顶层目录; 面板已关闭时保留到下次挂载继续处理
+const autoVerifiedRoots = new Set<string>();
+const autoVerifyInFlight = new Set<string>();
+const pendingWatchDirs = new Set<string>();
+let pendingWatchAll = false;
+
 export function SongLibrary({ onClose }: { onClose: () => void }) {
   const t = useT(); // v346: i18n
   const supported = isFileSystemAccessSupported();
@@ -75,6 +84,8 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
   const [selBg, setSelBg] = useState<string | null>(null);
   // v296: starProg 状态已随全局星数队列一并移除
   const scanGenRef = useRef(0);
+  const serverRootPathRef = useRef<string | null>(null); // v733: 当前服务器模式 Songs 绝对路径 (静默校验写 meta 用)
+  const serverSyncChainRef = useRef<Promise<void>>(Promise.resolve()); // v733: 后台校验与目录增量刷新串行执行
   const dirsRef = useRef<DirEntry[]>([]);            // 目录名 → 句柄 (打开难度/取背景用, 不入缓存)
   const selKeyRef = useRef<string | null>(curMapKey ?? libraryCache?.selKey ?? null); // 双击同行 openDiff 时 state 尚未落地, 用 ref
   const entriesRef = useRef<LibraryIndexEntry[]>(entries); // v703: 星级批次合并后的完整列表 (写回索引缓存/跨批次基准)
@@ -268,6 +279,97 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
     feedStars(list);
   }, [feedStars, resetStarQueue]);
 
+  // v733: 服务器模式同步任务串行执行 — 静默完整校验与文件监听增量刷新都会改写 entriesRef / 索引缓存
+  const enqueueServerSync = useCallback((task: () => Promise<void>) => {
+    const next = serverSyncChainRef.current.then(task, task);
+    serverSyncChainRef.current = next.catch(() => {});
+    return next;
+  }, []);
+
+  /**
+   * v733: 静默完整校验 — 每次应用会话首次打开曲库时在后台执行一次.
+   * 读取分页 manifest, 未变更文件按 size+lastModified 复用缓存条目 (不重读内容), 自动发现应用未运行期间的
+   * 外部新增/修改/删除. 不设置 indexing 状态, 首屏始终直接使用持久缓存.
+   */
+  const verifyServerIndexInBackground = useCallback(async (h: FsDirLike, rootPath: string | undefined, myGen: number) => {
+    const key = rootPath ?? h.name;
+    let done = false;
+    try {
+      const snapshot = await fetchServerLibrarySnapshot(entriesRef.current, () => scanGenRef.current !== myGen);
+      if (!snapshot || scanGenRef.current !== myGen) return;
+      const current = entriesRef.current;
+      const currentByKey = new Map(current.map(e => [entryKey(e), e]));
+      const next = snapshot.entries.map(e => {
+        const cur = currentByKey.get(entryKey(e));
+        // 与当前条目同 size+lastModified: 未变更文件, 保留校验期间已算好的星级
+        return cur && cur.star != null && e.star == null
+          && cur.size === e.size && cur.lastModified === e.lastModified
+          ? { ...e, star: cur.star } : e;
+      });
+      dirsRef.current = snapshot.dirNames.map(name => ({ name, handle: serverDir('songs', name, name) }));
+      const same = next.length === current.length && next.every((e, i) => {
+        const c = current[i]!;
+        return entryKey(e) === entryKey(c) && e.size === c.size && e.lastModified === c.lastModified
+          && Object.is(e.star, c.star) && !!e.partial === !!c.partial;
+      });
+      const complete = next.filter(e => !e.partial);
+      const rootAbs = rootPath ?? (await fetchServerDirs().catch(() => null))?.songsDir ?? undefined;
+      if (scanGenRef.current !== myGen) return;
+      if (!same) {
+        for (const k of snapshot.changedKeys) starQueuedRef.current.delete(k);
+        entriesRef.current = next;
+        setEntries(next);
+      }
+      try {
+        if (!same) await idbLibraryIndexPut(h.name, complete);
+        // 条目未变化也刷新 savedAt: 可据此确认本次静默校验已完成
+        await idbLibraryIndexMetaPut(h.name, makeCompleteIndexMeta(complete.length, rootAbs));
+      } catch { say(tNow('library.index_cache_write_failed', 'Failed to write index cache (does not affect this session)')); }
+      if (!same) startStarQueue([...next], h.name, true);
+      done = true;
+    } finally {
+      autoVerifyInFlight.delete(key);
+      if (done) autoVerifiedRoots.add(key);
+    }
+  }, [say, startStarQueue]);
+
+  /**
+   * v733: 文件系统监听 → 只刷新变动的顶层目录 (读取这些目录内的 .osu, 按 size+lastModified 复用未变更条目).
+   * 目录被删除时其旧条目整体移除. 不遍历整棵曲库.
+   */
+  const refreshServerDirsFromWatcher = useCallback(async (h: FsDirLike, dirs: string[], myGen: number) => {
+    if (scanGenRef.current !== myGen) throw new Error('stale');
+    if (!dirs.length) return;
+    const fresh = await fetchServerDirsEntries(dirs, () => scanGenRef.current !== myGen);
+    if (scanGenRef.current !== myGen) throw new Error('stale');
+    const current = entriesRef.current;
+    const merged = mergeServerDirEntries(current, dirs, fresh);
+    const target = new Set(dirs);
+    const nextDirs = dirsRef.current.filter(d => !target.has(d.name));
+    for (const dir of dirs) {
+      const got = fresh.get(dir);
+      if (got && got.length) nextDirs.push({ name: dir, handle: serverDir('songs', dir, dir) });
+    }
+    dirsRef.current = nextDirs.sort((a, b) => a.name.localeCompare(b.name));
+    const same = merged.entries.length === current.length && merged.entries.every((e, i) => {
+      const c = current[i]!;
+      return entryKey(e) === entryKey(c) && e.size === c.size && e.lastModified === c.lastModified
+        && Object.is(e.star, c.star) && !!e.partial === !!c.partial;
+    });
+    if (same) return;
+    for (const k of merged.changedKeys) starQueuedRef.current.delete(k);
+    entriesRef.current = merged.entries;
+    setEntries(merged.entries);
+    const complete = merged.entries.filter(e => !e.partial);
+    const server = await fetchServerDirs().catch(() => null);
+    try {
+      await idbLibraryIndexPut(h.name, complete);
+      await idbLibraryIndexMetaPut(h.name, makeCompleteIndexMeta(
+        complete.length, server?.songsDir ?? serverRootPathRef.current ?? undefined));
+    } catch { say(tNow('library.index_cache_write_failed', 'Failed to write index cache (does not affect this session)')); }
+    startStarQueue([...merged.entries], h.name, true);
+  }, [say, startStarQueue]);
+
   // v710: 索引批次/缓存恢复刷新 entries 后, 立刻把新出现的完整条目送入星级队列
   useEffect(() => { feedStars(entries); }, [entries, feedStars]);
 
@@ -366,6 +468,13 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
               scanDoneRef.current = true;
               say(tNow('library.restored_from_index_cache_fast', 'Restored {n} difficulties from index cache (no rescan)', { n: cached.length }));
               startStarQueue([...cached], h.name, true);
+              if (rootPath) serverRootPathRef.current = rootPath;
+              // v733: 本次应用会话首次打开 → 后台静默完整校验一次, 自动发现应用未运行期间的外部新增/修改/删除
+              if (rootPath && !autoVerifiedRoots.has(rootPath) && !autoVerifyInFlight.has(rootPath)) {
+                autoVerifyInFlight.add(rootPath);
+                void enqueueServerSync(() => verifyServerIndexInBackground(h, rootPath, myGen))
+                  .catch(() => { autoVerifyInFlight.delete(rootPath); });
+              }
               return;
             }
             // 旧版缓存/未完成缓存: 先显示旧列表, 再走下方分页校验 (升级后完整校验一次, 完成后写入标记)
@@ -424,6 +533,10 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
           await idbLibraryIndexPut(h.name, completeEntries);
           await idbLibraryIndexMetaPut(h.name, makeCompleteIndexMeta(completeEntries.length, scanRootPath));
         } catch { say(tNow('library.index_cache_write_failed', 'Failed to write index cache (does not affect this session)')); }
+        if (scanRootPath) {
+          serverRootPathRef.current = scanRootPath;
+          autoVerifiedRoots.add(scanRootPath); // v733: 完整扫描已完成校验, 本次会话不再重复后台校验
+        }
         startStarQueue([...all], h.name, true);
         return;
       }
@@ -561,6 +674,7 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
         const dir = serverDir('songs', '', server.songsName ?? 'Songs');
         rememberSongsDir(dir, null);
         say(tNow('library.restored_from_server', 'Restored "{name}" from server configuration', { name: dir.name }));
+        serverRootPathRef.current = server.songsDir; // v733
         setRootNative(null);
         setRoot(dir);
         startScan(dir, null, false, false, server.songsDir); // v297: 服务器直读模式无 native 句柄 → 主线程回退路径; v731: 传 Songs 绝对路径校验缓存归属
@@ -622,6 +736,56 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
     libraryCache = { rootName: s.rootName, entries: s.entries, filter: s.filter, selKey: s.selKey, scrollTop: s.scrollTop, complete: scanDoneRef.current };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // v733: 外部歌曲文件自动检测 — 主进程 fs.watch (Windows ReadDirectoryChangesW) 推送 songs-changed 信号,
+  //   这里取走累计变动的顶层目录并增量刷新; 面板关闭期间主进程继续累积, 重开时补处理.
+  useEffect(() => {
+    const api = getElectronAPI();
+    if (!api?.onSongsChanged || !api?.drainSongsChanges) return;
+    if (!root || root.serverRel === undefined) return;
+    if (indexing) return; // 完整扫描进行中: 变动留在主进程累计, 扫描结束 (indexing=false) 后处理
+    const rootDir = root;
+    const myGen = scanGenRef.current;
+    let cancelled = false;
+    let running = false;
+    let again = false;
+    const run = async () => {
+      if (cancelled) return;
+      if (running) { again = true; return; }
+      running = true;
+      try {
+        for (;;) {
+          if (cancelled) break;
+          let payload: { dirs: string[]; all: boolean };
+          try { payload = await api.drainSongsChanges(); } catch { break; }
+          if (cancelled) break;
+          if (payload.all) pendingWatchAll = true;
+          for (const d of payload.dirs) pendingWatchDirs.add(d);
+          if (!pendingWatchDirs.size && !pendingWatchAll) break;
+          const dirs = [...pendingWatchDirs]; pendingWatchDirs.clear();
+          const all = pendingWatchAll; pendingWatchAll = false;
+          try {
+            await enqueueServerSync(async () => {
+              if (scanGenRef.current !== myGen) throw new Error('stale');
+              if (all) await verifyServerIndexInBackground(rootDir, serverRootPathRef.current ?? undefined, myGen);
+              else await refreshServerDirsFromWatcher(rootDir, dirs, myGen);
+            });
+          } catch {
+            // 未处理 (面板卸载/新扫描开始/队列异常): 放回待处理, 下次挂载继续
+            for (const d of dirs) pendingWatchDirs.add(d);
+            if (all) pendingWatchAll = true;
+            break;
+          }
+        }
+      } finally {
+        running = false;
+        if (again && !cancelled) { again = false; void run(); }
+      }
+    };
+    const off = api.onSongsChanged(() => { void run(); });
+    void run(); // 面板打开时先处理关闭期间累计的变动 (以及上次未处理完的目录)
+    return () => { cancelled = true; off(); };
+  }, [root, indexing, enqueueServerSync, verifyServerIndexInBackground, refreshServerDirsFromWatcher]);
 
   // v290: 查询解析 + 匹配 (空串显示全部)
   const query = useMemo(() => parseLibraryQuery(filter), [filter]);

@@ -33,10 +33,75 @@ function readSettings() {
 }
 function writeSettings(s) {
   fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2) + "\n", "utf-8")
+  try { syncSongsWatcher() } catch { /* 监听重建失败不影响配置保存 */ } // v733: songsDir 变化时重建监听
 }
 function dirExists(p) {
   try { return !!p && fs.statSync(p).isDirectory() } catch { return false }
 }
+
+// ---------- v733: Songs 目录文件系统监听 (Windows ReadDirectoryChangesW; Node fs.watch recursive) ----------
+// 主进程持续监听歌曲目录, 按顶层目录累积变动, 通过 IPC 通知渲染端只刷新变动目录;
+// 曲库面板未打开时累积到下次打开再处理. 外部新增/修改/删除 .osu 文件都会产生事件.
+let songsWatcher = null
+let songsWatchedDir = null
+const songsDirtyDirs = new Set()
+let songsDirtyAll = false
+let songsDirtyTimer = null
+
+function songsTopDir(filename) {
+  if (!filename) return null
+  const parts = String(filename).replace(/\\/g, "/").split("/").filter(Boolean)
+  return parts.length ? parts[0] : null
+}
+
+function songDirtyScheduled() {
+  if (songsDirtyTimer) return
+  songsDirtyTimer = setTimeout(() => {
+    songsDirtyTimer = null
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w.isDestroyed()) w.webContents.send("songs-changed")
+    }
+  }, 400)
+}
+
+/** 与 settings.json 的 songsDir 同步监听 (目录未变时不重建; writeSettings 后调用) */
+function syncSongsWatcher() {
+  const s = readSettings()
+  const dir = dirExists(s.songsDir) ? path.resolve(s.songsDir) : null
+  if (dir === songsWatchedDir) return
+  if (songsWatcher) { try { songsWatcher.close() } catch { /* already closed */ } }
+  songsWatcher = null
+  songsWatchedDir = dir
+  songsDirtyDirs.clear()
+  songsDirtyAll = false
+  if (!dir) return
+  try {
+    songsWatcher = fs.watch(dir, { recursive: true }, (_eventType, filename) => {
+      const top = songsTopDir(filename)
+      if (top) songsDirtyDirs.add(top)
+      else songsDirtyAll = true // filename 缺失时无法定位: 让渲染端做一次完整校验
+      songDirtyScheduled()
+    })
+    songsWatcher.on("error", () => {
+      try { songsWatcher?.close() } catch { /* ignore */ }
+      songsWatcher = null
+      songsWatchedDir = null
+      songsDirtyAll = true // 监听失效: 让渲染端做一次完整校验
+      songDirtyScheduled()
+      logCrash("songs-watch-error", "watcher closed; fallback to full verification")
+    })
+  } catch (e) {
+    songsWatcher = null
+    songsWatchedDir = null
+    songsDirtyAll = true
+    logCrash("songs-watch-start", e?.message ?? e)
+  }
+}
+
+app.on("will-quit", () => {
+  if (songsDirtyTimer) { clearTimeout(songsDirtyTimer); songsDirtyTimer = null }
+  if (songsWatcher) { try { songsWatcher.close() } catch { /* ignore */ } songsWatcher = null }
+})
 
 // v661: 难度改名或文件移动后，旧最近记录不能继续留在菜单/启动恢复里指向不存在的文件。
 function readExistingRecents() {
@@ -152,6 +217,14 @@ ipcMain.handle("get-settings", () => {
     suggestedOsuPath: dirExists(suggested) ? suggested : null,
     hideTitleBar: !!s.hideTitleBar, // v263: 窗口条隐藏开关 (重启生效)
   }
+})
+
+// v733: 曲库文件监听 — 渲染端取走累计的外部变动顶层目录, 取走后清空
+ipcMain.handle("songs-watch-drain", () => {
+  const payload = { dirs: [...songsDirtyDirs], all: songsDirtyAll }
+  songsDirtyDirs.clear()
+  songsDirtyAll = false
+  return payload
 })
 
 // v599: 原生 BASS Tempo 音乐通道 (文件路径只在主进程解析, 渲染端不接触绝对路径)
@@ -847,6 +920,7 @@ async function main() {
     },
   })
   buildMenu()
+  syncSongsWatcher() // v733: 启动即监听 Songs 目录 (配置由 settings.json 恢复)
   await createWindow()
 }
 main().catch(e => { console.error(e); app.quit() })
