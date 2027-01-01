@@ -137,3 +137,18 @@ select option:checked {
   background-color: #3b2a4a;
   color: #ffffff;
 }
+
+/* v728: 隐藏 number 原生上下箭头, 把原本被箭头占用的空间还给数值; 聚焦时按数字长度扩展 */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+input[type="number"]:focus {
+  min-width: 8ch;
+}

@@ -16,10 +16,10 @@ import { saveBeatmap, mapFileName, createDifficultyCopy, type MapSource, type Sa
 import { DEFAULT_GROUP, instantiatePattern, loadPatternGroups, loadPatterns, makePattern, newPatternId, savePatternGroups, savePatterns, type StoredPattern } from './patternLibrary';
 import { reportMenuState, reportDirtyState } from './electronMenuState'; // v644: 上报适配器不依赖 store，解除菜单循环
 import { getElectronAPI } from './electronBridge'; // v185: 谱面备份 IPC
-import { defaultNewPoint, effectivePointAt, activePointAt, snapTimeToRedBeat, metronomeBeats, rangeTimes } from './timingEdit'; // v156; v372: rangeTimes
+import { defaultNewPoint, effectivePointAt, activePointAt, snapTimeToRedBeat, metronomeBeats, rangeTimes, setEffectBit, EFFECT_KIAI, EFFECT_OMIT_BARLINE } from './timingEdit'; // v156; v372: rangeTimes; v728: 批量只改指定效果位
 import { resnapSliderLength, snapPlacementTime, placementLength, pendingSliderTimeline, sliderLengthSnapDivisor, snapSliderLength, parseBSplineType, resolveSliderCurveType, splitSliderAtAnchors, deleteSliderPoints } from './sliderPath'; // v156: 重新计算滑条长度; v357: 粘贴锚点节拍吸附; v364: 调试暴露吸附纯函数; v388: 选中集 B4 判定; v409: 锚点处分割; v424: 批量删锚点; v490: 锚点粘贴改建新滑条 (v408 插入管线引用随之移除)
 import { sliderVelocityAt, svPointAt } from './parser'; // v366: 调试暴露 (SV 绿线边界验证)
-import { snapshotNodes, withRedPartners, transformNodesFromSnapshot, nodeSelectionEquals } from './nodeSelection';
+import { snapshotNodes, withRedPartners, transformNodesFromSnapshot, nodeSelectionEquals, setNodePoint } from './nodeSelection';
 import { lockDistanceAfterTransform } from './spacing'; // v583/v635 // v304: F08 节点选区快捷键变换; v462: 无差别 emit 守卫
 import { setDisplayFlag as applyDisplayFlag, setDisplayNumber as applyDisplayNumber, setDisplayString as applyDisplayString, type BoolDisplayKey, type DisplaySettings, type StrDisplayKey } from './displaySettings'; // v132: 显示设置
 import { setEditorPref as applyEditorPref, type EditorPrefKey } from './editorPrefs'; // v381: 通用编辑器偏好
@@ -1743,6 +1743,52 @@ class EditorStore {
     this.emit();
   }
 
+  /** v728: Ctrl+方向键 — 微调选中滑条节点 1px (红锚点重复对一起移动; 一次按键一次 undo) */
+  nudgeSelectedNodes(dx: number, dy: number) {
+    if (!this.beatmap || !this.selectedNodes.size || (!dx && !dy) || this.lockNotes) return;
+    this.pushUndo();
+    const sel = withRedPartners(this.beatmap, this.selectedNodes);
+    const snap = snapshotNodes(this.beatmap, sel);
+    const ids = transformNodesFromSnapshot(this.beatmap, snap, p => ({ x: p.x + dx, y: p.y + dy }));
+    for (const id of ids) invalidatePath(id);
+    this.transformSeq++; // v614: 离散几何变换, 与物件微调一致
+    this.emit();
+  }
+
+  /** v728: 底部节点信息面板 x/y 输入 — 把选中的滑条锚点移到指定坐标 (红锚点重复对一起移动) */
+  setSelectedNodePosition(x: number, y: number) {
+    const bm = this.beatmap;
+    if (!bm || this.lockNotes || !this.selectedNodes.size || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    this.pushUndo();
+    const sel = withRedPartners(bm, this.selectedNodes);
+    for (const [objId, idxs] of sel) {
+      const o = bm.hitObjects.find(o2 => o2.id === objId);
+      if (!o || o.type !== 'slider') continue;
+      for (const idx of idxs) setNodePoint(o, idx, { x, y });
+      invalidatePath(o.id);
+    }
+    this.transformSeq++;
+    this.emit();
+  }
+
+  /** v728: 底部详细资讯面板 x/y 输入 — 移动当前唯一选中物件到指定坐标 (滑条控制点同步平移) */
+  setSelectedObjectPosition(x: number, y: number) {
+    const bm = this.beatmap;
+    if (!bm || this.lockNotes || this.selected.size !== 1 || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    const o = bm.hitObjects.find(o2 => this.selected.has(o2.id));
+    if (!o) return;
+    const dx = x - o.x, dy = y - o.y;
+    if (!dx && !dy) return;
+    this.pushUndo();
+    o.x = x; o.y = y;
+    if (o.type === 'slider') {
+      o.curvePoints?.forEach(p => { p.x += dx; p.y += dy; });
+      invalidatePath(o.id);
+    }
+    this.transformSeq++;
+    this.emit();
+  }
+
   updateObject(o: HitObject) {
     if (!this.beatmap || this.lockNotes) return;
     const i = this.beatmap.hitObjects.findIndex(x => x.id === o.id);
@@ -2307,7 +2353,7 @@ class EditorStore {
   }
 
   /** v157: 批量修改选中绿线属性 (timing 面板批量编辑栏; patch 不含 time/uninherited; 一次 undo) */
-  updateGreenLinesAt(times: Iterable<number>, patch: Partial<TimingPoint>) {
+  updateGreenLinesAt(times: Iterable<number>, patch: Partial<TimingPoint>, effectBits?: { kiai?: boolean; omitBar?: boolean }) {
     const bm = this.beatmap; if (!bm) return;
     const ts = new Set(times);
     if (!ts.size) return;
@@ -2317,6 +2363,8 @@ class EditorStore {
       if (tp.uninherited || !ts.has(tp.time)) continue;
       if (patch.volume !== undefined && tp.volume !== patch.volume) volumeChanged.push(tp.time);
       Object.assign(tp, patch);
+      if (effectBits?.kiai !== undefined) tp.effects = setEffectBit(tp.effects, EFFECT_KIAI, effectBits.kiai);
+      if (effectBits?.omitBar !== undefined) tp.effects = setEffectBit(tp.effects, EFFECT_OMIT_BARLINE, effectBits.omitBar);
     }
     // v712: 批量改音量后清除受影响区间内物件的逐物件音量覆盖, 让新的 timing 音量在播放时生效
     if (volumeChanged.length) this.inheritObjectVolumeAt(volumeChanged);
@@ -2362,7 +2410,7 @@ class EditorStore {
   }
 
   /** v372/v713: 批量修改选中红线 (仅红线; 可含 BPM; 一次 undo)。绿线批量用 updateGreenLinesAt。 */
-  updateTimingPointsAt(times: Iterable<number>, patch: Partial<TimingPoint>) {
+  updateTimingPointsAt(times: Iterable<number>, patch: Partial<TimingPoint>, effectBits?: { kiai?: boolean; omitBar?: boolean }) {
     const bm = this.beatmap; if (!bm) return;
     const ts = new Set(times);
     if (!ts.size) return;
@@ -2375,6 +2423,8 @@ class EditorStore {
       if (patch.volume !== undefined && tp.volume !== patch.volume) volumeChanged.push(tp.time);
       if (patch.beatLength !== undefined && tp.uninherited) redBpmChanges.push({ tp, oldBeatLength: tp.beatLength, oldTime: tp.time });
       Object.assign(tp, patch);
+      if (effectBits?.kiai !== undefined) tp.effects = setEffectBit(tp.effects, EFFECT_KIAI, effectBits.kiai);
+      if (effectBits?.omitBar !== undefined) tp.effects = setEffectBit(tp.effects, EFFECT_OMIT_BARLINE, effectBits.omitBar);
     }
     // v713: 修改红线 BPM 后按拍位保持重算该红线区间内物件 (从后往前, 避免跨红线区间重入)
     for (const c of redBpmChanges.sort((a, b) => b.tp.time - a.tp.time)) {
@@ -2957,7 +3007,8 @@ class EditorStore {
     }
     let t = this.currentTime;
     const dir = steps > 0 ? 1 : -1;
-    for (let i = 0; i < Math.abs(steps); i++) t = seekByBeats(bm.timingPoints, this.beatSnap, t, dir);
+    // v728: 暂停滚轮不因下一条红线截停 (参考 291 -> 325 但 320 有红线时仍继续预览)
+    for (let i = 0; i < Math.abs(steps); i++) t = seekByBeats(bm.timingPoints, this.beatSnap, t, dir, 1, false);
     this.seek(t);
   }
 

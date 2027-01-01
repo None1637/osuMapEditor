@@ -69,7 +69,7 @@ console.log('== A) 源码契约');
     'Timelines: 物件时间轴 Ctrl+wheel 也 store.emit (同一触发源)');
 
   const s2t = read('src/i18n/s2t.ts');
-  assert(/'强': '強'/.test(s2t) && s2t.includes('它剩初\''), 's2t: 补齐圆弧新文案引入的 初(同形) / 强→強');
+  assert(/'强': '強'/.test(s2t) && s2t.includes('它剩初'), 's2t: 补齐圆弧新文案引入的 初(同形) / 强→強 (v728: 同形字集继续追加)');
 }
 
 console.log('== B) 纯函数: scheduler 去重语义');

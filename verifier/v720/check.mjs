@@ -27,8 +27,8 @@ console.log('== A) 源码契约');
     'v720: 拖动中 previewDraft = 把被拖令牌按落点插入后的排/合成排 (v727 实时落点)');
   assert(/flattenRowTokens\(previewDraft\.rows\)/.test(md) && /buildMergedSlider\(bm, sliders, previewOrder\)/.test(md),
     'v720: previewMerged 对所有排 (不要求 rows.length===1) 按当前压平顺序构建');
-  assert(/useConversionPreview\([\s\S]{0,220}previewMerged[\s\S]{0,220}\[previewMerged\]/.test(md),
-    'v720: useConversionPreview 始终使用全程预览 previewMerged');
+  assert(/useConversionPreview\([\s\S]{0,220}previewConfig[\s\S]{0,220}\[previewMerged, soloKey\]/.test(md),
+    'v720: useConversionPreview 始终使用全程预览 previewMerged (v728: previewConfig / 单排单独显示)');
   assert(/previewMerged && sliders\.length \? \{ hideIds: sliders\.map\(o => o\.id\), objects: \[previewMerged\] \} : null/.test(md),
     'v720: 预览隐藏源滑条并显示当前合并结果 (多排时也显示)');
   assert(/data-merge-live=\{finalReady \? 'final' : 'tentative'\}/.test(md) && /merge_order_preview_summary/.test(md),

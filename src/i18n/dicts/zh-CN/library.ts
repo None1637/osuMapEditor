@@ -20,6 +20,8 @@ export const zhCN: Record<string, string> = {
   'library.reauth_needed': '已记住目录「{name}」，需要重新授权读取权限',
   'library.grant_access': '授权访问',
   'library.search_placeholder': '搜索 (支持 ar>8 bpm<180 creator="短语")…',
+  'library.clear_search': '清除搜索内容', // v728
+  'library.tile_color_tip': '装饰色，由歌曲文件夹名生成，不表示分类', // v728: 回答歌曲前图标颜色含义
   // v703: 顶部「分组 / 排序」+ 歌曲/难度分层
   'library.group_label': '分组',
   'library.group_none': '不分组',

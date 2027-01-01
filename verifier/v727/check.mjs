@@ -21,7 +21,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 console.log('== A) 源码契约');
 {
   const pkg = JSON.parse(read('package.json'));
-  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild === 727, `package: 0.1.4 + osuMapEditorBuild 727 (实际 ${pkg.osuMapEditorBuild})`);
+  assert(pkg.version === '0.1.4' && pkg.osuMapEditorBuild >= 727, `package: 0.1.4 + osuMapEditorBuild ≥ 727 (实际 ${pkg.osuMapEditorBuild})`);
 
   const ss = read('src/osu/seekSnapping.ts');
   assert(/if \(!reds\.length\) return Math\.max\(0, current \+ \(500 \/ divisor\) \* amount \* direction\);/.test(ss),
@@ -115,7 +115,7 @@ console.log('== A) 源码契约');
   assert(/let mergeOrderHistoryBridge/.test(md) && /export function mergeOrderHistoryStep/.test(md) && /historyRef\.current\.past\.push/.test(md)
     && /historyRef\.current\.future/.test(md), 'MergeOrderDialog: 窗口内撤销/重做历史');
   const app = read('src/App.tsx');
-  assert(/import \{ MergeOrderDialog, mergeOrderHistoryStep \} from '@\/components\/convert\/MergeOrderDialog'/.test(app)
+  assert(/import \{ MergeOrderDialog, mergeOrderActionStep, mergeOrderHistoryStep \} from '@\/components\/convert\/MergeOrderDialog'/.test(app)
     && /mergeOrderHistoryStep\(idMerge === 'redo'\)/.test(app) && /mergeOrderHistoryStep\(cmd\.type === 'edit-redo'\)/.test(app),
     'App: Ctrl+Z/Ctrl+Y 与 Electron 菜单 undo/redo 在合并窗口内路由到窗口历史');
 }
@@ -258,13 +258,14 @@ console.log('== D) 真实 Electron: 合成排交互 / 尾端红锚点 / 节点�
     let resultRect = await evalJs(`(() => { const r = document.querySelector('[data-merge-result-row]').getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, cy: r.top + r.height / 2 }; })()`);
     await mouseDrag({ x: tr['727102:1'].cx, y: tr['727102:1'].cy }, { x: resultRect.left + 120 + 18 + 22, y: resultRect.cy });
     m = await mergeState();
-    assert(m.result.length === 1 && m.result[0].id === '727102:1' && m.result[0].anchor === 'red' && m.result[0].num === '1',
+    assert(m.result.length === 1 && m.result[0].id.endsWith('727102:1') && m.result[0].anchor === 'red' && m.result[0].num === '1',
       `令牌拖入合成排: 序号 1, 红锚点 (${JSON.stringify(m.result)})`);
-    assert(m.rows.length === 2 && m.rows[1].tokens.join(',') === '727102:0,727102:2', '源排剩余令牌保持顺序');
+    assert(m.rows.length === 2 && m.rows[1].tokens.join(',') === '727102:0,727102:1,727102:2', '源排仍保留全部原点与序号 (v728 拖入合成排为复制)');
 
     // ---- D2) 中键切换白/红 + Ctrl+Z/Ctrl+Y + 右键删除/撤销 ----
+    const cloneId = m.result[0].id;
     tr = await tokenRects();
-    await clickAt('middle', { x: tr['727102:1'].cx, y: tr['727102:1'].cy });
+    await clickAt('middle', { x: tr[cloneId].cx, y: tr[cloneId].cy });
     m = await mergeState();
     assert(m.result.length === 1 && m.result[0].anchor === 'white', '中键: 合成排上的红锚点切换成白锚点');
     await pressCtrl('z');
@@ -274,20 +275,21 @@ console.log('== D) 真实 Electron: 合成排交互 / 尾端红锚点 / 节点�
     m = await mergeState();
     assert(m.result.length === 1 && m.result[0].anchor === 'white', 'Ctrl+Y: 重做为白锚点');
     tr = await tokenRects();
-    await clickAt('right', { x: tr['727102:1'].cx, y: tr['727102:1'].cy });
+    await clickAt('right', { x: tr[cloneId].cx, y: tr[cloneId].cy });
     m = await mergeState();
     assert(m.result.length === 0 && m.resultHint, '右键: 删除合成排上的点 (回到空提示)');
     await pressCtrl('z');
     m = await mergeState();
-    assert(m.result.length === 1 && m.result[0].id === '727102:1' && m.result[0].anchor === 'white', 'Ctrl+Z: 删除可撤销, 点与白锚点状态恢复');
+    assert(m.result.length === 1 && m.result[0].id.endsWith('727102:1') && m.result[0].anchor === 'white', 'Ctrl+Z: 删除可撤销, 点与白锚点状态恢复');
 
     // ---- D3) 单选点 -> 详细信息 + 编辑器节点选中 ----
+    const resultTokenId = cloneId;
     tr = await tokenRects();
-    await clickAt('left', { x: tr['727102:1'].cx, y: tr['727102:1'].cy });
+    await clickAt('left', { x: tr[resultTokenId].cx, y: tr[resultTokenId].cy });
     await sleep(200);
     m = await mergeState();
     const nodeSel = await evalJs(`(() => { const s = window.__osuStore; return { count: s.nodeSelectionCount, entries: [...s.selectedNodes.entries()].map(([id, set]) => [id, [...set].sort((a, b) => a - b)]) }; })()`);
-    assert(m.detail && /Slider Point #1\/2/.test(m.detail) && /x:200 y:250/.test(m.detail) && /Slider 2/.test(m.detail) && /White anchor/.test(m.detail) && /1 point/.test(m.detail),
+    assert(m.detail && /Slider Point #2\/3/.test(m.detail) && /x:200 y:250/.test(m.detail) && /Slider 2/.test(m.detail) && /White anchor/.test(m.detail) && /1 point/.test(m.detail),
       `单选点下方显示详细信息: ${m.detail?.replace(/\s+/g, ' ').slice(0, 160)}`);
     assert(nodeSel.count === 2 && nodeSel.entries.length === 1 && nodeSel.entries[0][0] === 727102 && nodeSel.entries[0][1].join(',') === '1,2',
       `对话框选中映射到编辑器源滑条节点选区 (727102 -> 1,2): ${JSON.stringify(nodeSel)}`);
@@ -297,7 +299,7 @@ console.log('== D) 真实 Electron: 合成排交互 / 尾端红锚点 / 节点�
     resultRect = await evalJs(`(() => { const r = document.querySelector('[data-merge-result-row]').getBoundingClientRect(); return { left: r.left, top: r.top, cy: r.top + r.height / 2 }; })()`);
     await mouseDrag({ x: tr['727102:2'].cx, y: tr['727102:2'].cy }, { x: resultRect.left + 120 + 18 + 44, y: resultRect.cy });
     m = await mergeState();
-    assert(m.result.map(r => r.id).join(',') === '727102:1,727102:2' && m.live === 'final' && m.applyDisabled === false,
+    assert(m.result.map(r => r.id.replace(/^r\d+:/, '')).join(',') === '727102:1,727102:2' && m.live === 'final' && m.applyDisabled === false,
       `合成排顺序 727102:1,727102:2 -> 可应用 (live=${m.live}, disabled=${m.applyDisabled})`);
     await evalJs(`document.querySelector('[data-dialog="mergeOrder"] [data-conv="apply"]')?.click()`);
     await sleep(360);

@@ -15,10 +15,10 @@ section('store.ts: 绿线多选支撑方法');
 {
   const src = readSrc('src/osu/store.ts');
   assert(/toggleGreenLineSelected\(time: number\)/.test(src), 'toggleGreenLineSelected 存在');
-  assert(/updateGreenLinesAt\(times: Iterable<number>, patch: Partial<TimingPoint>\)/.test(src), 'updateGreenLinesAt 存在');
+  assert(/updateGreenLinesAt\(times: Iterable<number>, patch: Partial<TimingPoint>/.test(src), 'updateGreenLinesAt 存在 (v728: 可带 effectBits)');
   const blk = src.slice(src.indexOf('updateGreenLinesAt('), src.indexOf('updateGreenLinesAt(') + 600);
   assert(/pushUndo\(\)/.test(blk), '批量修改一次 undo');
-  assert(/!tp\.uninherited && ts\.has\(tp\.time\)/.test(blk), '只改绿线 (uninherited=false)');
+  assert(/if \(tp\.uninherited \|\| !ts\.has\(tp\.time\)\) continue;/.test(blk), '只改绿线 (跳过 red, 仅处理 selected time)');
   assert(/deleteGreenLinesAt/.test(src), 'deleteGreenLinesAt (批量删除) 沿用');
 }
 

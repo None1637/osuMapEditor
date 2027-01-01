@@ -11,6 +11,7 @@ export const zhCN: Record<string, string> = {
   'timing.red_selected': '已选 {n} 条红线',
   'timing.batch_edit': '批量修改',
   'timing.batch_title': '批量修改{type} ({n} 条)',
+  'timing.batch_only_changed': '只应用你改动过的字段；未改动的数值保持每条选中线原来的值。', // v728
   'timing.sample': '音效集',
   'timing.sample_set': '音效集',
   'timing.volume': '音量',

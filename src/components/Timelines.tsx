@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioWaveform, Layers, Pause, Play, X, ZoomIn, ZoomOut } from 'lucide-react'; // v181; v537: 时间轴可配置图标
+import { AudioWaveform, ChevronLeft, ChevronRight, Layers, Pause, Play, X, ZoomIn, ZoomOut } from 'lucide-react'; // v181; v537: 时间轴可配置图标; v728: 节点前后切换箭头
 import { store, useEditor, usePlaybackFrame } from '@/osu/store';
 import { timingAt, sliderVelocityAt, snapAcrossRedLine, stableTimestamp, type TimingPoint, type Beatmap, type HitObject } from '@/osu/parser'; // v322: stableTimestamp (F27 跳转时间)
 import { computeCombos, comboColor, invalidatePath, mergedWithPreview, objectEndAt } from '@/osu/renderer';
@@ -30,6 +30,7 @@ import {
 import { UiControl, UiIcon, UiText } from '@/components/uiLayout/UiControl'; // v524: 时间轴控件布局覆盖
 import { useT } from '@/i18n';
 import { recordDiagnosticSample } from '@/osu/diagnostics'; // v658
+import { anchorGroupAt, logicalAnchorAt, logicalAnchorGroups } from '@/osu/anchorIndex'; // v728: 逻辑锚点编号 (红锚点重复对算一个, 1 起)
 
 // v390: fmt 删除 — 底栏时间显示改用 stableTimestamp (mm:ss:fff, lazer 布局)
 
@@ -689,6 +690,18 @@ export function TopTimeline() {
             g.rect(bx - 0.5, 0, 1, r.height);
           }
           g.fill();
+        }
+        // v728: 预览时间点黄线 — stable 在物件时间轴也显示 [General] PreviewTime (此前只画在下方时间轴)
+        if (bm.general.previewTime >= 0) {
+          const px = x(bm.general.previewTime);
+          if (px >= -6 && px <= r.width + 6) {
+            g.fillStyle = 'rgba(255,220,60,0.95)';
+            g.fillRect(px - 1, 0, 2, r.height);
+            g.beginPath();
+            g.moveTo(px - 5, r.height); g.lineTo(px + 5, r.height); g.lineTo(px, r.height - 7);
+            g.closePath();
+            g.fill();
+          }
         }
         // 分隔线
         g.strokeStyle = 'rgba(255,255,255,0.12)';
@@ -1661,19 +1674,27 @@ export function SelectionInfoPanel() {
   const t = useT();
   useEditor();
   const bm = store.beatmap;
+  const [xyEdit, setXyEdit] = useState<{ kind: 'node' | 'object'; text: string } | null>(null);
+  const [idxEdit, setIdxEdit] = useState<string | null>(null);
+  const cancelEditRef = useRef(false);
   const info = bm ? selectionSpacingInfo(bm, store.selected) : null;
   // v145: 无选区且有放置预览幽灵时, 实时显示预览间距 (time 取 currentTime, 与 snapPlacement 放置公式同源);
   // 拖动选中物件时 info 分支因 EditorCanvas 拖动末尾 emitSelection 而实时刷新
   const pv = !info && bm && store.placementPreview ? previewSpacingInfo(bm, store.placementPreview, store.currentTime) : null;
-  // v268: 节点信息改首末距离 (用户反馈: 不要逐节点列出, 要「所有选中节点中最前一个节点到前一节点的距离」
-  // 与「最后一个节点到后一节点的距离」; 跨滑条时按物件时间排序取两端; 索引语义同 v260: ctrl=[头,...curvePoints])
+
+  // v728: 单个滑条点选择 (红锚点重复对算一个逻辑点) — 记录逻辑编号/总数与前后距离
+  let singleNode: {
+    objId: number; ctrl: { x: number; y: number }[]; group: number[];
+    index: number; total: number; prevDist: number | null; nextDist: number | null; x: number; y: number;
+  } | null = null;
+  // v268: 节点信息改首末距离 (跨滑条时按物件时间排序取两端)
   let nodeInfo: { count: number; firstIdx: number; prevDist: number | null; lastIdx: number; nextDist: number | null; x: number | null; y: number | null } | null = null;
   if (bm && store.nodeSelectionCount) {
-    const groups: { time: number; ctrl: { x: number; y: number }[]; idxs: number[] }[] = [];
+    const groups: { objId: number; time: number; ctrl: { x: number; y: number }[]; idxs: number[] }[] = [];
     for (const [objId, idxs] of store.selectedNodes) {
       const o = bm.hitObjects.find(x => x.id === objId);
       if (!o || o.type !== 'slider') continue;
-      groups.push({ time: o.time, ctrl: [{ x: o.x, y: o.y }, ...(o.curvePoints ?? [])], idxs: [...idxs].sort((a, b) => a - b) });
+      groups.push({ objId, time: o.time, ctrl: [{ x: o.x, y: o.y }, ...(o.curvePoints ?? [])], idxs: [...idxs].sort((a, b) => a - b) });
     }
     if (groups.length) {
       groups.sort((a, b) => a.time - b.time);
@@ -1681,64 +1702,154 @@ export function SelectionInfoPanel() {
         c[a] && c[b] ? Math.round(Math.hypot(c[a].x - c[b].x, c[a].y - c[b].y)) : null;
       const gf = groups[0], gl = groups[groups.length - 1];
       const firstIdx = gf.idxs[0], lastIdx = gl.idxs[gl.idxs.length - 1];
-      // v415: 单节点选区 (含 v410 无修饰点选/拖拽) 附节点实时坐标 — 拖拽中面板显示节点位置而非物件头
-      const single = groups.length === 1 && gf.idxs.length === 1 ? gf.ctrl[firstIdx] : null;
+      if (groups.length === 1 && gf.idxs.length) {
+        const anchorGroups = logicalAnchorGroups(gf.ctrl);
+        const hit = anchorGroups.find(g => gf.idxs.every(i => g.includes(i)));
+        if (hit) {
+          const lo = hit[0], hi = hit[hit.length - 1];
+          const logical = logicalAnchorAt(gf.ctrl, lo);
+          const pt = gf.ctrl[lo];
+          singleNode = {
+            objId: gf.objId, ctrl: gf.ctrl, group: hit,
+            index: logical?.index ?? 1, total: logical?.total ?? anchorGroups.length,
+            prevDist: dist(gf.ctrl, lo - 1, lo), nextDist: dist(gf.ctrl, hi, hi + 1),
+            x: Math.round(pt.x), y: Math.round(pt.y),
+          };
+        }
+      }
       nodeInfo = {
         count: groups.reduce((n, g) => n + g.idxs.length, 0),
         firstIdx, prevDist: dist(gf.ctrl, firstIdx - 1, firstIdx),
         lastIdx, nextDist: dist(gl.ctrl, lastIdx, lastIdx + 1),
-        x: single ? Math.round(single.x) : null, y: single ? Math.round(single.y) : null,
+        x: singleNode?.x ?? null, y: singleNode?.y ?? null,
       };
     }
   }
   // v415: 拖拽中的滑条锚点 (Ctrl 单点拖) — 最高优先级显示被拖节点实时坐标
-  //   (修: 拖滑条点时面板显示的 x/y 是物件头位置, 不是节点位置); 无修饰拖拽由 nodeInfo 分支覆盖 (v410 点选)
   let dragPt: { idx: number; x: number; y: number; total: number } | null = null;
   if (bm && store.activeNodeDrag) {
     const ho = bm.hitObjects.find(x => x.id === store.activeNodeDrag!.objId);
     if (ho && ho.type === 'slider') {
       const ctrl = [{ x: ho.x, y: ho.y }, ...(ho.curvePoints ?? [])];
       const pt = ctrl[store.activeNodeDrag!.idx];
-      if (pt) dragPt = { idx: store.activeNodeDrag!.idx, x: Math.round(pt.x), y: Math.round(pt.y), total: ctrl.length };
+      if (pt) {
+        const logical = logicalAnchorAt(ctrl, store.activeNodeDrag!.idx);
+        dragPt = { idx: logical?.index ?? store.activeNodeDrag!.idx + 1, x: Math.round(pt.x), y: Math.round(pt.y), total: logical?.total ?? ctrl.length };
+      }
     }
   }
-  // v381: hover 滑条锚点位置信息 (EditorCanvas refreshHover 维护 store.hoverNode; 优先级低于节点选区信息,
-  //   高于物件/预览信息 — 拖拽进行中 canvasDragging 会清空 hoverNode, 不会盖掉实时拖拽数据)
+  // v381/v728: hover 滑条锚点信息 — 优先于已选中节点信息, 光标移到其他滑条点时显示该点详情
   let hoverPt: { idx: number; x: number; y: number; total: number } | null = null;
-  if (!dragPt && !nodeInfo && bm && store.hoverNode) {
+  if (!dragPt && bm && store.hoverNode) {
     const ho = bm.hitObjects.find(x => x.id === store.hoverNode!.objId);
     if (ho && ho.type === 'slider') {
       const ctrl = [{ x: ho.x, y: ho.y }, ...(ho.curvePoints ?? [])];
       const pt = ctrl[store.hoverNode!.idx];
-      if (pt) hoverPt = { idx: store.hoverNode!.idx, x: Math.round(pt.x), y: Math.round(pt.y), total: ctrl.length };
+      if (pt) {
+        const logical = logicalAnchorAt(ctrl, store.hoverNode!.idx);
+        hoverPt = { idx: logical?.index ?? store.hoverNode!.idx + 1, x: Math.round(pt.x), y: Math.round(pt.y), total: logical?.total ?? ctrl.length };
+      }
     }
   }
+  // v728: 其他物件 (圆/滑条头) 的 x,y 在唯一选中时也可直接编辑
+  const singleObj = bm && store.selected.size === 1 ? bm.hitObjects.find(o => store.selected.has(o.id)) ?? null : null;
+  const xyValue = xyEdit?.kind === 'node' && singleNode ? { x: singleNode.x, y: singleNode.y }
+    : xyEdit?.kind === 'object' && singleObj ? { x: Math.round(singleObj.x), y: Math.round(singleObj.y) } : null;
+  const startXyEdit = (kind: 'node' | 'object') => {
+    if (kind === 'node' && singleNode) setXyEdit({ kind, text: `${singleNode.x},${singleNode.y}` });
+    else if (kind === 'object' && singleObj) setXyEdit({ kind, text: `${Math.round(singleObj.x)},${Math.round(singleObj.y)}` });
+  };
+  const commitXyEdit = () => {
+    const e = xyEdit;
+    if (!e) return;
+    if (cancelEditRef.current) { cancelEditRef.current = false; setXyEdit(null); return; }
+    const m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(e.text);
+    if (m) {
+      const x = parseFloat(m[1]), y = parseFloat(m[2]);
+      if (e.kind === 'node') store.setSelectedNodePosition(x, y);
+      else store.setSelectedObjectPosition(x, y);
+    }
+    setXyEdit(null);
+  };
+  const selectAnchor = (target: number) => {
+    if (!singleNode) return;
+    const group = anchorGroupAt(singleNode.ctrl, target);
+    if (!group) return;
+    store.setSelectedNodes(group.map(i => [singleNode!.objId, i] as [number, number]));
+  };
+  const commitIndexEdit = () => {
+    if (cancelEditRef.current) { cancelEditRef.current = false; setIdxEdit(null); return; }
+    if (idxEdit !== null && singleNode) {
+      const n = parseInt(idxEdit, 10);
+      if (Number.isFinite(n)) selectAnchor(Math.max(1, Math.min(singleNode.total, n)));
+    }
+    setIdxEdit(null);
+  };
+  const xyInput = (
+    <input data-sel-xy-input autoFocus value={xyEdit?.text ?? ''} onChange={e => setXyEdit(x => x ? { ...x, text: e.target.value } : x)}
+      onKeyDown={e => {
+        if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
+        else if (e.key === 'Escape') { e.preventDefault(); cancelEditRef.current = true; e.currentTarget.blur(); }
+      }}
+      onBlur={commitXyEdit}
+      className="w-24 bg-black/50 border border-white/20 rounded px-1 text-right text-white tabular-nums" />
+  );
   return (
-    <UiControl id="timeline.selection-info"><div className="w-40 shrink-0 border-l border-white/10 flex flex-col items-end justify-center px-2 font-mono text-[11px] leading-5 text-white/85 select-none whitespace-nowrap" style={{ background: 'rgba(12,12,17,0.15)' }}>{/* v129: 背景半透明; v284: 固定 (开关移除) */}
+    <UiControl id="timeline.selection-info"><div className="w-40 shrink-0 border-l border-white/10 flex flex-col items-end justify-center px-2 font-mono text-[11px] leading-5 text-white/85 select-none whitespace-nowrap" style={{ background: 'rgba(12,12,17,0.15)' }}>
       {dragPt ? (
         <>
-          {/* v415: 拖拽中的锚点 — 实时坐标 (hover 锚点同款两行) */}
-          <div className="text-white/60">{t('timeline.hover_node', 'Slider Point #{i}/{n}', { i: dragPt.idx, n: dragPt.total - 1 })}</div>
+          <div className="text-white/60">{t('timeline.hover_node', 'Slider Point #{i}/{n}', { i: dragPt.idx, n: dragPt.total })}</div>
           <div>x:{dragPt.x} y:{dragPt.y}</div>
+        </>
+      ) : hoverPt && !xyEdit && idxEdit === null ? (
+        <>
+          <div className="text-white/60">{t('timeline.hover_node', 'Slider Point #{i}/{n}', { i: hoverPt.idx, n: hoverPt.total })}</div>
+          <div>x:{hoverPt.x} y:{hoverPt.y}</div>
+        </>
+      ) : singleNode ? (
+        <>
+          <div className="group flex items-center gap-1" data-sel-node-nav
+            onWheel={e => { e.preventDefault(); e.stopPropagation(); selectAnchor(singleNode!.index + (e.deltaY > 0 ? 1 : -1)); }}>
+            <button type="button" data-sel-node-prev disabled={singleNode.index <= 1} onClick={() => selectAnchor(singleNode.index - 1)}
+              title={t('timeline.prev_slider_point', 'Previous slider point')}
+              className="opacity-0 group-hover:opacity-100 disabled:opacity-0 text-white/60 hover:text-white transition-opacity"><ChevronLeft className="w-3.5 h-3.5" /></button>
+            {idxEdit !== null ? (
+              <input data-sel-node-index-input autoFocus value={idxEdit} onChange={e => setIdxEdit(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
+                  else if (e.key === 'Escape') { e.preventDefault(); cancelEditRef.current = true; e.currentTarget.blur(); }
+                }}
+                onBlur={commitIndexEdit}
+                className="w-10 bg-black/50 border border-white/20 rounded px-1 text-center text-white" />
+            ) : (
+              <button type="button" data-sel-node-index onClick={() => setIdxEdit(String(singleNode.index))}
+                title={t('timeline.edit_node_index_tip', 'Click to type a slider point number')} className="text-white/60 hover:text-white">
+                {t('timeline.hover_node', 'Slider Point #{i}/{n}', { i: singleNode.index, n: singleNode.total })}
+              </button>
+            )}
+            <button type="button" data-sel-node-next disabled={singleNode.index >= singleNode.total} onClick={() => selectAnchor(singleNode.index + 1)}
+              title={t('timeline.next_slider_point', 'Next slider point')}
+              className="opacity-0 group-hover:opacity-100 disabled:opacity-0 text-white/60 hover:text-white transition-opacity"><ChevronRight className="w-3.5 h-3.5" /></button>
+          </div>
+          {xyEdit?.kind === 'node' && xyValue ? xyInput : (
+            <button type="button" data-sel-xy onClick={() => startXyEdit('node')} title={t('timeline.edit_xy_tip', 'Click to edit x,y')} className="hover:text-white">x:{singleNode.x} y:{singleNode.y}</button>
+          )}
+          <div className="text-white/60">{t('timeline.node_first', 'First #{i} ←', { i: singleNode.index })} <span className="text-cyan-300">{singleNode.prevDist === null ? '—' : `${singleNode.prevDist}px`}</span></div>
+          <div className="text-white/60">{t('timeline.node_last', 'Last #{i} →', { i: singleNode.index })} <span className="text-cyan-300">{singleNode.nextDist === null ? '—' : `${singleNode.nextDist}px`}</span></div>
         </>
       ) : nodeInfo ? (
         <>
           <div className="text-white/60">{t('timeline.slider_nodes', 'Slider Points ×{n}', { n: nodeInfo.count })}</div>
-          {/* v415: 单节点选区附实时坐标 (拖拽中随动) */}
           {nodeInfo.x !== null && <div>x:{nodeInfo.x} y:{nodeInfo.y}</div>}
-          {/* v268: 最前选中节点到前一节点的距离 / 最后选中节点到后一节点的距离 (无端点显示 —) */}
           <div className="text-white/60">{t('timeline.node_first', 'First #{i} ←', { i: nodeInfo.firstIdx })} <span className="text-cyan-300">{nodeInfo.prevDist === null ? '—' : `${nodeInfo.prevDist}px`}</span></div>
           <div className="text-white/60">{t('timeline.node_last', 'Last #{i} →', { i: nodeInfo.lastIdx })} <span className="text-cyan-300">{nodeInfo.nextDist === null ? '—' : `${nodeInfo.nextDist}px`}</span></div>
         </>
-      ) : hoverPt ? (
-        <>
-          {/* v381: hover 滑条锚点 — 显示锚点序号与坐标 (节点选区信息的 hover 版) */}
-          <div className="text-white/60">{t('timeline.hover_node', 'Slider Point #{i}/{n}', { i: hoverPt.idx, n: hoverPt.total - 1 })}</div>
-          <div>x:{hoverPt.x} y:{hoverPt.y}</div>
-        </>
       ) : info ? (
         <>
-          <div>x:{info.x} y:{info.y}</div>
+          {xyEdit?.kind === 'object' && xyValue ? xyInput : (
+            singleObj ? <button type="button" data-sel-xy onClick={() => startXyEdit('object')} title={t('timeline.edit_xy_tip', 'Click to edit x,y')} className="hover:text-white">x:{info.x} y:{info.y}</button>
+              : <div>x:{info.x} y:{info.y}</div>
+          )}
           {/* v55: 倍率后括号附原始 osu 像素距离, 如 0.00x(0px) */}
           <div className="text-white/60">Prev: <span className="text-cyan-300">{info.prev === null ? '—' : `${info.prev.toFixed(2)}x(${info.prevPx}px)`}</span></div>
           <div className="text-white/60">Next: <span className="text-cyan-300">{info.next === null ? '—' : `${info.next.toFixed(2)}x(${info.nextPx}px)`}</span></div>

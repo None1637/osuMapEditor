@@ -128,11 +128,12 @@ export function AnchorStampDialog() {
                   setNum={v => updRule(i, { intervalNum: v })} setDen={v => updRule(i, { intervalDen: v })} />
                 <span className="text-white/50">{t('convert.stamp_erase', 'Erase')}</span>
                 <BeatFrac uid={r.uid} num={r.eraseNum} den={r.eraseDen} idNum={`erase-num-${i}`} idDen={`erase-den-${i}`}
+                  minNum={0}
                   setNum={v => updRule(i, { eraseNum: v })} setDen={v => updRule(i, { eraseDen: v })} />
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-white/50">{t('convert.stamp_offset', 'Offset')}</span>
-                <BeatFrac uid={r.uid} num={r.offsetNum} den={r.offsetDen} idNum={`offset-num-${i}`} idDen={`offset-den-${i}`} minNum={0}
+                <BeatFrac uid={r.uid} num={r.offsetNum} den={r.offsetDen} idNum={`offset-num-${i}`} idDen={`offset-den-${i}`} minNum={-99}
                   setNum={v => updRule(i, { offsetNum: v })} setDen={v => updRule(i, { offsetDen: v })} />
               </div>
               <div className="flex items-center gap-2">

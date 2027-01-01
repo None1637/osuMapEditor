@@ -29,7 +29,7 @@ import { DuplicateDialog } from '@/components/convert/DuplicateDialog';
 import { SymSliderDialog } from '@/components/convert/SymSliderDialog'; // v236: 对称滑条
 import { AnchorStampDialog } from '@/components/convert/AnchorStampDialog'; // v486: 批量插入锚点 (弹簧)
 import { ShapeGenDialog } from '@/components/convert/ShapeGenDialog'; // v690: 在选中点后插入图形
-import { MergeOrderDialog, mergeOrderHistoryStep } from '@/components/convert/MergeOrderDialog'; // v719: 自定义锚点顺序合并; v727: 窗口内撤销重做
+import { MergeOrderDialog, mergeOrderActionStep, mergeOrderHistoryStep } from '@/components/convert/MergeOrderDialog'; // v719: 自定义锚点顺序合并; v727: 窗口内撤销重做; v728: 窗口内复制粘贴/删除/反转
 import { SplitDialog } from '@/components/convert/SplitDialog';
 import { SongLibrary } from '@/components/SongLibrary';
 import { BackupBrowserDialog } from '@/components/BackupBrowserDialog'; // v707: 备份列表/预览/恢复
@@ -354,6 +354,13 @@ export default function App() {
           mergeOrderHistoryStep(idMerge === 'redo');
           return;
         }
+        // v728: 输入框聚焦时保留文本编辑/复制粘贴/删除的原生行为
+        const editing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+        if (!editing && (idMerge === 'copy' || idMerge === 'paste' || idMerge === 'delete' || idMerge === 'reverse')) {
+          e.preventDefault();
+          mergeOrderActionStep(idMerge);
+          return;
+        }
       }
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
         // v380: number 输入框无原生文本撤销语义 — 放行 undo/redo (修复「网格间距输入框聚焦时 Ctrl+Z 被吞,
@@ -445,8 +452,10 @@ export default function App() {
           store.pendingSlider = []; store.pendingSpinner = null; store.clearSelection(); store.emit(); return;
         case 'ctrl-left': case 'ctrl-right': case 'ctrl-up': case 'ctrl-down': {
           const bm = store.beatmap; if (!bm) return;
+          const v = ({ 'ctrl-left': [-1, 0], 'ctrl-right': [1, 0], 'ctrl-up': [0, -1], 'ctrl-down': [0, 1] } as const)[id];
+          // v728: 选中滑条节点时 Ctrl+方向键移动节点 1px (红锚点对一起移动)
+          if (store.nodeSelectionCount > 0 && !store.lockNotes) { e.preventDefault(); store.nudgeSelectedNodes(v[0], v[1]); return; }
           if (store.selected.size) { // v55: 有选区 = 逐 px 移动选中物件 (stable 同款)
-            const v = ({ 'ctrl-left': [-1, 0], 'ctrl-right': [1, 0], 'ctrl-up': [0, -1], 'ctrl-down': [0, 1] } as const)[id];
             e.preventDefault(); store.nudgeSelectedPosition(v[0], v[1]); return;
           }
           if (id === 'ctrl-left' || id === 'ctrl-right') { // 无选区 Ctrl+←/→ = 跳到前/后一个物件
@@ -492,6 +501,13 @@ export default function App() {
       if (store.conversionDialog === 'mergeOrder' && (cmd.type === 'edit-undo' || cmd.type === 'edit-redo')) {
         mergeOrderHistoryStep(cmd.type === 'edit-redo');
         return;
+      }
+      // v728: Electron 菜单复制/粘贴/删除/反转在合并窗口内走窗口动作
+      if (store.conversionDialog === 'mergeOrder') {
+        if (cmd.type === 'edit-copy') { mergeOrderActionStep('copy'); return; }
+        if (cmd.type === 'edit-paste') { mergeOrderActionStep('paste'); return; }
+        if (cmd.type === 'edit-delete') { mergeOrderActionStep('delete'); return; }
+        if (cmd.type === 'edit-reverse') { mergeOrderActionStep('reverse'); return; }
       }
       // v156: Timing 菜单 — 页签跳转/平移弹窗在 App 层处理, 其余命令走 handleMenuCommand
       if (cmd.type === 'timing-open-settings') { setTab('timing'); return; }

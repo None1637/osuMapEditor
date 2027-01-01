@@ -23,4 +23,8 @@ export const zhCN: Record<string, string> = {
   'timeline.node_last': '后 #{i} →',
   'timeline.hover_node': '滑条点 #{i}/{n}',
   'timeline.no_selection': '未选中物件',
+  'timeline.prev_slider_point': '上一个滑条点', // v728
+  'timeline.next_slider_point': '下一个滑条点', // v728
+  'timeline.edit_xy_tip': '点击编辑坐标 (x,y)', // v728
+  'timeline.edit_node_index_tip': '点击输入滑条点编号', // v728
 };

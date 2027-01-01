@@ -6,10 +6,11 @@ import type { TimingPoint } from './parser';
  * 按节拍网格向前/向后移动一个吸附步 (对齐 lazer EditorClock.seek):
  *  - 步长 = 红线 beatLength / divisor * amount; 落点吸附到该红线节拍网格 (向前 floor / 向后 ceil);
  *  - 向后且恰在红线边界时, 用目标侧红线的 beatLength 计算步长;
- *  - 向前不越过下一条红线; 向后不越过本红线起点 (首条红线除外, 可退到 0);
+ *  - 向前默认不越过下一条红线; 向后不越过本红线起点 (首条红线除外, 可退到 0);
+ *  - v728: clampNextRed=false (暂停滚轮) 时向前按当前红线步长继续, 不再被下一条红线截停;
  *  - 吸附后落回原地 (已在网格点上) 时, 沿方向多走一拍。
  */
-export function seekByBeats(points: TimingPoint[], divisor: number, current: number, direction: 1 | -1, amount = 1): number {
+export function seekByBeats(points: TimingPoint[], divisor: number, current: number, direction: 1 | -1, amount = 1, clampNextRed = true): number {
   const reds = points.filter(p => p.uninherited);
   if (divisor <= 0 || amount <= 0) return current;
   // v727: 无红线谱面暂停滚轮预览 — 播放分支用 500ms 兜底, 暂停分支同样按 500ms/divisor 步进
@@ -30,7 +31,7 @@ export function seekByBeats(points: TimingPoint[], divisor: number, current: num
     : Math.ceil(rel / seekAmount - 1e-6);
   let seekTime = tp.time + beat * seekAmount;
   const next = reds.find(p => p.time > tp.time + 1e-6);
-  if (next && seekTime > next.time) seekTime = next.time;
+  if (clampNextRed && next && seekTime > next.time) seekTime = next.time;
   if (Math.abs(seekTime - current) < 0.5) {
     beat += direction > 0 ? 1 : -1;
     seekTime = tp.time + beat * seekAmount;

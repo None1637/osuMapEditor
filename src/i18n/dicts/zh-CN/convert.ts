@@ -199,7 +199,7 @@ export const zhCN: Record<string, string> = {
   'convert.shape_err_shape': '无法生成此图形',
   // v719: 自定义锚点顺序合并滑条
   'convert.merge_order_title': '自定义锚点顺序合并滑条',
-  'convert.merge_order_hint': '每个选中的滑条是一排。拖动圆点，或框选多个圆点后拖到另一排的两个点之间即可插入；插入位置之后的点顺序后移。所有点都在同一排后即可合并。圆点颜色表示它来自哪个滑条。画布全程按当前排顺序实时预览，拖动时按当前落点预览。也可以把点拖到底部的合成排：合成排上的点可右键删除、中键切换白锚点/红锚点；点上的数字是该点在当前排中的序号。',
+  'convert.merge_order_hint': '每个选中的滑条是一排。拖动圆点，或框选多个圆点后拖到另一排的两个点之间即可插入；插入位置之后的点顺序后移。所有点都在同一排后即可合并。圆点颜色表示它来自哪个滑条。画布全程按当前排顺序实时预览，拖动时按当前落点预览。也可以把点拖到底部的合成排（拖入是复制，源排保留原来的点与序号）：合成排上的点可右键删除、中键切换白锚点/红锚点；点上的数字是该点在当前排中的序号。',
   'convert.merge_order_row': '第 {n} 排',
   'convert.merge_order_spacing': '点间距',
   'convert.merge_order_point_size': '点大小',
@@ -218,11 +218,12 @@ export const zhCN: Record<string, string> = {
   'convert.merge_result_row': '合成排',
   'convert.merge_result_count': '{n} 个点',
   'convert.merge_result_empty_short': '把点拖到这里',
-  'convert.merge_result_empty': '把点拖到这里排列最终顺序。右键删除点；中键切换白锚点/红锚点。',
+  'convert.merge_result_empty': '把点拖到这里排列最终顺序（拖入是复制，源排保留原点）。右键删除点；中键切换白锚点/红锚点。',
   'convert.merge_result_status': '合成排：{n} 个点。可继续拖入点、右键删除点、中键切换白锚点/红锚点。',
   'convert.merge_token_detail': '滑条 {s} · {anchor} · {count} 个点',
   'convert.merge_anchor_red': '红锚点',
   'convert.merge_anchor_white': '白锚点',
   'convert.merge_order_select_hint': '点选一个点，这里会显示该滑条点的详细信息。',
-  'convert.merge_order_undo_hint': 'Ctrl+Z / Ctrl+Y 撤销与重做本窗口内的编辑。',
+  'convert.merge_order_undo_hint': 'Ctrl+Z / Ctrl+Y 撤销与重做；Ctrl+C / Ctrl+V 复制粘贴到合成排；Delete 或右键删除选中的点；Ctrl+G 反转选中点群顺序。',
+  'convert.merge_solo_tip': '点击单独显示这条滑条（再点取消）', // v728: 点排标题单独显示
 };

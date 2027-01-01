@@ -64,7 +64,7 @@ console.log('== A) 源码契约');
   const st = read('src/osu/store.ts');
   assert(/'mergeOrder'/.test(st), 'store.conversionDialog 联合类型含 mergeOrder');
   const app = read('src/App.tsx');
-  assert(/import \{ MergeOrderDialog, mergeOrderHistoryStep \} from '@\/components\/convert\/MergeOrderDialog'/.test(app)
+  assert(/import \{ MergeOrderDialog, mergeOrderActionStep, mergeOrderHistoryStep \} from '@\/components\/convert\/MergeOrderDialog'/.test(app)
     && /\{store\.conversionDialog === 'mergeOrder' && <MergeOrderDialog \/>\}/.test(app), 'App 挂载 MergeOrderDialog');
   assert(/selMultiSliders: selCount >= 2/.test(app) && /s\.selMultiSliders/.test(app), 'App: 上报 selMultiSliders 菜单置灰状态');
   const ui = read('src/osu/uiLayout.ts');

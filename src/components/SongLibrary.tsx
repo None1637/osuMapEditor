@@ -969,7 +969,14 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" />
                 <UiControl id="library.search"><input value={filter} onChange={e => { setFilter(e.target.value); listRef.current?.scrollTo({ top: 0 }); setView(v => ({ ...v, top: 0 })); }}
                        placeholder={t('library.search_placeholder', 'Search (supports ar>8 bpm<180 creator="phrase")…')}
-                       className="w-full bg-black/40 border border-white/10 rounded-full pl-10 pr-4 py-1.5 text-sm outline-none text-white placeholder:text-white/30 focus:border-[#ff66aa] transition-colors" /></UiControl>
+                       className="w-full bg-black/40 border border-white/10 rounded-full pl-10 pr-9 py-1.5 text-sm outline-none text-white placeholder:text-white/30 focus:border-[#ff66aa] transition-colors" /></UiControl>
+                {filter && (
+                  <button data-library-search-clear onClick={() => { setFilter(''); listRef.current?.scrollTo({ top: 0 }); setView(v => ({ ...v, top: 0 })); }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+                    title={t('library.clear_search', 'Clear search')} aria-label={t('library.clear_search', 'Clear search')}>
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
               <label className="flex items-center gap-1.5 text-xs text-white/40">
                 <span>{t('library.group_label', 'Group')}</span>
@@ -1078,7 +1085,8 @@ export function SongLibrary({ onClose }: { onClose: () => void }) {
                                title={song.dirName}
                                onClick={() => selectSong(song)}
                                onDoubleClick={() => openSong(song)}>
-                            <div className="w-8 h-8 rounded-md shrink-0 flex items-center justify-center shadow-inner" style={tileBg(song.key)}>
+                            <div className="w-8 h-8 rounded-md shrink-0 flex items-center justify-center shadow-inner" style={tileBg(song.key)}
+                              title={t('library.tile_color_tip', 'Decorative color generated from the song folder name (not a category)')}>
                               <Music className="w-4 h-4 text-white/80" />
                             </div>
                             <div className="flex-1 min-w-0">

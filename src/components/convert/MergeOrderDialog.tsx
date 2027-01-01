@@ -11,6 +11,12 @@
 //  - 窗口内 Ctrl+Z / Ctrl+Y (以及 Electron 菜单撤销/重做) 撤销重做合成排与排间移动, 不误撤销谱面;
 //  - 选中的令牌映射到编辑器对应源滑条的节点选区 (画布高亮); 单选一个点时下方空白处显示该点的
 //    编号/坐标/白红锚点/来源等详细信息。
+// v728:
+//  - 从源排拖到合成排改为复制: 源排仍保留全部原点与序号; 合成排可继续编辑/重排, 支持复制粘贴/删除/反转;
+//  - 框选拖动时实时高亮将选中的点; 框选到滚动容器边缘自动横向/纵向滚动;
+//  - 点排标题可点击: 单独在画布显示该来源滑条 (合成排单独显示合成结果), 再点取消;
+//  - 详情编号按逻辑锚点计算 (红锚点重复对算一个, 从 1 开始);
+//  - 合成排样式与源排统一; Ctrl+C/Ctrl+V 粘贴到合成排, 按住 Ctrl 显示黄色插入条。
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { store, useEditor } from '@/osu/store';
 import type { HitObject } from '@/osu/parser';
@@ -19,7 +25,7 @@ import { ConversionActions, ConversionRow } from './ConversionControls';
 import { useConversionPreview } from './useConversionPreview';
 import { useT } from '@/i18n';
 import {
-  buildMergedSlider, buildMergedSliderFromResult, flattenRowTokens, initialMergeRows, insertTokensAt, moveTokens, rowsWithout,
+  buildMergedSlider, buildMergedSliderFromResult, flattenRowTokens, initialMergeRows, insertTokensAt, moveTokens, rowsWithout, tokenizeSlider,
   toggleMergeTokenAnchor, type MergeRow, type MergeToken,
 } from '@/osu/convert/mergeOrder';
 
@@ -39,17 +45,24 @@ type TokenDrag = {
   x: number;
   y: number;
   moved: boolean;
+  /** true = 从合成排内部拖动 (只能在合成排内重排); false = 从源排拖动 */
+  fromResult: boolean;
 };
 type BoxDrag = { kind: 'box'; pointerId: number; startX: number; startY: number; x: number; y: number; additive: boolean };
 type DragState = TokenDrag | BoxDrag;
 type DropTarget = { result: true; index: number } | { result: false; rowIndex: number; key: string; index: number };
 type Draft = { rows: MergeRow[]; resultTokens: MergeToken[] };
 
+export type MergeOrderAction = 'copy' | 'paste' | 'delete' | 'reverse';
 // v727: App 的 Ctrl+Z/Ctrl+Y 与 Electron 菜单 undo/redo 在合并窗口打开时优先走窗口内历史.
-let mergeOrderHistoryBridge: { undo: () => boolean; redo: () => boolean } | null = null;
+// v728: 复制/粘贴/删除/反转同样走窗口内动作.
+let mergeOrderHistoryBridge: { undo: () => boolean; redo: () => boolean; action: (a: MergeOrderAction) => boolean } | null = null;
 export function mergeOrderHistoryStep(redo: boolean): boolean {
   if (!mergeOrderHistoryBridge) return false;
   return redo ? mergeOrderHistoryBridge.redo() : mergeOrderHistoryBridge.undo();
+}
+export function mergeOrderActionStep(action: MergeOrderAction): boolean {
+  return mergeOrderHistoryBridge?.action(action) ?? false;
 }
 
 export function MergeOrderDialog() {
@@ -69,6 +82,16 @@ export function MergeOrderDialog() {
   const [pointSize, setPointSize] = useState(20);
   const [drag, setDrag] = useState<DragState | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [clipboard, setClipboard] = useState<MergeToken[]>([]);
+  const clipboardRef = useRef<MergeToken[]>([]);
+  clipboardRef.current = clipboard;
+  const [ctrlDown, setCtrlDown] = useState(false);
+  const [hoverLocal, setHoverLocal] = useState<{ x: number; y: number } | null>(null);
+  const pointerClientRef = useRef<{ x: number; y: number } | null>(null);
+  const [soloKey, setSoloKey] = useState<string | null>(null);
+  const cloneSeqRef = useRef(0);
+  const actionStepRef = useRef<(a: MergeOrderAction) => boolean>(() => false);
 
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
@@ -93,6 +116,8 @@ export function MergeOrderDialog() {
   };
   const undoStepRef = useRef<() => boolean>(() => false);
   const redoStepRef = useRef<() => boolean>(() => false);
+  const cloneTokensForResult = (tokens: MergeToken[]): MergeToken[] =>
+    tokens.map(tok => ({ ...tok, id: `r${++cloneSeqRef.current}:${tok.id}` }));
   undoStepRef.current = () => {
     const h = historyRef.current;
     const prev = h.past.pop();
@@ -120,8 +145,25 @@ export function MergeOrderDialog() {
     return true;
   };
   useEffect(() => {
-    mergeOrderHistoryBridge = { undo: () => undoStepRef.current(), redo: () => redoStepRef.current() };
+    mergeOrderHistoryBridge = {
+      undo: () => undoStepRef.current(), redo: () => redoStepRef.current(),
+      action: a => actionStepRef.current(a),
+    };
     return () => { mergeOrderHistoryBridge = null; };
+  }, []);
+  // v728: Ctrl 按住时在合成排上显示黄色粘贴插入条 (修饰键状态跟踪, 不注册为全局快捷键)
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => { if (e.key === 'Control') setCtrlDown(true); };
+    const up = (e: KeyboardEvent) => { if (e.key === 'Control') setCtrlDown(false); };
+    const blur = () => setCtrlDown(false);
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', blur);
+    };
   }, []);
 
   // v727: 窗口内选中的令牌 → 编辑器对应源滑条节点的选中效果 (每个令牌映射回它来自的控制点下标)
@@ -140,20 +182,25 @@ export function MergeOrderDialog() {
   let detail: { index: number; total: number; x: number; y: number; red: boolean; count: number; sourceOrder: number } | null = null;
   if (singleSelected) {
     const src = sliders.find(o => o.id === singleSelected.sourceId);
-    const total = src ? 1 + (src.curvePoints?.length ?? 0) : 0;
+    // v728: 详情编号按源滑条的逻辑锚点 (红锚点重复对算一个, 从 1 开始)
+    const srcTokens = src ? tokenizeSlider(src, singleSelected.sourceOrder) : [];
+    const logicalIdx = srcTokens.findIndex(tk => tk.sourcePointIndex === singleSelected.sourcePointIndex);
     detail = {
-      index: singleSelected.sourcePointIndex, total: Math.max(0, total - 1),
+      index: logicalIdx >= 0 ? logicalIdx + 1 : singleSelected.sourcePointIndex + 1,
+      total: Math.max(1, srcTokens.length),
       x: singleSelected.x, y: singleSelected.y, red: singleSelected.count >= 2,
       count: singleSelected.count, sourceOrder: singleSelected.sourceOrder,
     };
   }
 
   // ---- v727: 合成排 (始终位于源排下方, 不参与 data-merge-row 源排计数) ----
+  const dragFromResult = drag?.kind === 'tokens' && drag.fromResult;
   const draggedIds = drag?.kind === 'tokens' && drag.moved ? drag.ids : [];
   const draggedSet = new Set(draggedIds);
-  const baseRows = draggedIds.length ? rowsWithout(rows, draggedIds) : rows;
+  // v728: 从合成排拖动只影响合成排; 从源排拖动时源排去掉被拖令牌 (拖入合成排改为复制, 见 finishDrag)
+  const baseRows = draggedIds.length && !dragFromResult ? rowsWithout(rows, draggedIds) : rows;
   const baseResult = draggedIds.length ? resultTokens.filter(tk => !draggedSet.has(tk.id)) : resultTokens;
-  const computeDrop = (x: number, y: number, sourceRows: MergeRow[], rowTokens: MergeToken[]): DropTarget | null => {
+  const computeDrop = (x: number, y: number, sourceRows: MergeRow[], rowTokens: MergeToken[], forceResult = false): DropTarget | null => {
     if (!sourceRows.length && !rowTokens.length) return { result: true, index: 0 };
     const localX = x - (LABEL_W + PAD);
     const tokenIndex = (tokens: MergeToken[]) => {
@@ -163,24 +210,56 @@ export function MergeOrderDialog() {
       }
       return tokens.length;
     };
+    if (forceResult) return { result: true, index: tokenIndex(rowTokens) };
     const ri = Math.max(0, Math.floor(y / rowH));
     if (ri >= sourceRows.length) return { result: true, index: tokenIndex(rowTokens) };
     const target = sourceRows[ri];
     return { result: false, rowIndex: ri, key: target.key, index: tokenIndex(target.tokens) };
   };
-  const drop = drag?.kind === 'tokens' && drag.moved ? computeDrop(drag.x, drag.y, baseRows, baseResult) : null;
+  const drop = drag?.kind === 'tokens' && drag.moved ? computeDrop(drag.x, drag.y, baseRows, baseResult, drag.fromResult) : null;
   const dropIndex = drop?.index ?? -1;
+  // v728: 框选拖动中实时高亮将选中的令牌 (松手前预览选区块)
+  const boxHitsFor = (box: { startX: number; startY: number; x: number; y: number }) => {
+    const minX = Math.min(box.startX, box.x), maxX = Math.max(box.startX, box.x);
+    const minY = Math.min(box.startY, box.y), maxY = Math.max(box.startY, box.y);
+    const hits = new Set<string>();
+    const hitRow = (tokens: MergeToken[], rowIndex: number) => {
+      tokens.forEach((tok, ti) => {
+        const cx = LABEL_W + PAD + ti * spacing + pointSize / 2;
+        const cy = rowIndex * rowH + rowH / 2;
+        if (cx >= minX && cx <= maxX && cy >= minY && cy <= maxY) hits.add(tok.id);
+      });
+    };
+    baseRows.forEach((row, ri) => hitRow(row.tokens, ri));
+    hitRow(baseResult, baseRows.length);
+    return hits;
+  };
+  const boxPreviewIds = drag?.kind === 'box' ? boxHitsFor(drag) : null;
+  // v728: Ctrl+C / Ctrl+V 粘贴位置 (按住 Ctrl 时显示黄色插入条)
+  const pasteIndex = (() => {
+    if (!hoverLocal) return resultTokens.length;
+    const lx = hoverLocal.x - (LABEL_W + PAD);
+    for (let i = 0; i < resultTokens.length; i++) if (lx <= i * spacing + pointSize / 2) return i;
+    return resultTokens.length;
+  })();
+  const pasteIndexRef = useRef(pasteIndex);
+  pasteIndexRef.current = pasteIndex;
+  const showPasteDrop = !!clipboard.length && ctrlDown && !!hoverLocal && !drag;
 
   // v727: 拖动中也按当前落点构建预览排/合成排 (松手前即可看到合并结果)
   const previewDraft: Draft = (() => {
     if (drag?.kind !== 'tokens' || !drag.moved || !drop) return { rows, resultTokens };
     const ids = new Set(drag.ids);
-    const moved: MergeToken[] = [];
-    for (const r of rows) for (const tk of r.tokens) if (ids.has(tk.id)) moved.push(tk);
-    for (const tk of resultTokens) if (ids.has(tk.id)) moved.push(tk);
+    if (drag.fromResult) {
+      const moved = resultTokens.filter(tk => ids.has(tk.id));
+      const remaining = resultTokens.filter(tk => !ids.has(tk.id));
+      return { rows, resultTokens: insertTokensAt(remaining, moved, drop.index) };
+    }
+    const moved = rows.flatMap(r => r.tokens.filter(tk => ids.has(tk.id)));
     const remainingResult = resultTokens.filter(tk => !ids.has(tk.id));
     if (drop.result) {
-      return { rows: rowsWithout(rows, drag.ids), resultTokens: insertTokensAt(remainingResult, moved, drop.index) };
+      // v728: 拖到合成排是复制 — 源排保持原样 (预览用原令牌, 不改 id)
+      return { rows, resultTokens: insertTokensAt(remainingResult, moved, drop.index) };
     }
     return { rows: moveTokens(rows, drag.ids, drop.key, drop.index), resultTokens: remainingResult };
   })();
@@ -209,10 +288,15 @@ export function MergeOrderDialog() {
     [bm, sliders, rows, resultTokens],
   );
   const finalReady = resultTokens.length > 0 || rows.length === 1;
+  // v728: 点击排标题单独显示某条源滑条 (合成排显示合成预览); 再点取消
+  const soloSlider = soloKey && soloKey !== 'result' ? sliders[Number(soloKey.slice(1))] ?? null : null;
+  const previewConfig = soloSlider
+    ? { hideIds: sliders.filter(o => o.id !== soloSlider.id).map(o => o.id), objects: [] }
+    : previewMerged && sliders.length ? { hideIds: sliders.map(o => o.id), objects: [previewMerged] } : null;
   // 全程预览: 合成排有内容时预览合成排顺序; 否则多排压平当前排顺序; 一排时与最终合并对象一致
   useConversionPreview(
-    previewMerged && sliders.length ? { hideIds: sliders.map(o => o.id), objects: [previewMerged] } : null,
-    [previewMerged],
+    previewConfig,
+    [previewMerged, soloKey],
   );
 
   const maxTokens = Math.max(1, ...baseRows.map(r => r.tokens.length), baseResult.length);
@@ -245,25 +329,92 @@ export function MergeOrderDialog() {
       });
       return;
     }
+    // v728: 混选时按被点令牌所在区域分组拖动 (合成排令牌只能在合成排内重排)
+    const inOrigin = (id: string) => inResult
+      ? resultTokens.some(tk => tk.id === id)
+      : rows.some(r => r.tokens.some(tk => tk.id === id));
     let ids: string[];
-    if (selected.has(tok.id)) ids = [...selected];
+    if (selected.has(tok.id)) ids = [...selected].filter(inOrigin);
     else { ids = [tok.id]; setSelected(new Set(ids)); }
     contentRef.current?.setPointerCapture(e.pointerId);
-    setDrag({ kind: 'tokens', pointerId: e.pointerId, ids, clickedId: tok.id, startX: p.x, startY: p.y, x: p.x, y: p.y, moved: false });
+    setDrag({ kind: 'tokens', pointerId: e.pointerId, ids, clickedId: tok.id, startX: p.x, startY: p.y, x: p.x, y: p.y, moved: false, fromResult: inResult });
   };
 
   const onTokenContextMenu = (e: ReactMouseEvent, tok: MergeToken, inResult: boolean) => {
     if (!inResult) return;
-    // v727: 合成排上右键删除该点 (可撤销)
+    // v727: 合成排上右键删除该点 (可撤销); v728: 多选时一起删除选中的合成排点
     e.preventDefault();
     e.stopPropagation();
-    applyDraft({ rows, resultTokens: resultTokens.filter(tk => tk.id !== tok.id) });
-    setSelected(prev => { if (!prev.has(tok.id)) return prev; const next = new Set(prev); next.delete(tok.id); return next; });
+    const resultIds = new Set(resultTokens.map(tk => tk.id));
+    const ids = selected.has(tok.id)
+      ? new Set([...selected].filter(id => resultIds.has(id)))
+      : new Set([tok.id]);
+    if (!ids.size) ids.add(tok.id);
+    applyDraft({ rows, resultTokens: resultTokens.filter(tk => !ids.has(tk.id)) });
+    setSelected(prev => { const next = new Set(prev); for (const id of ids) next.delete(id); return next; });
+  };
+
+  // ---- v728: 窗口内选择/复制/粘贴/删除/反转 ----
+  const deleteSelectedResult = () => {
+    const resultIds = new Set(resultTokens.map(tk => tk.id));
+    const ids = [...selected].filter(id => resultIds.has(id));
+    if (!ids.length) return false;
+    applyDraft({ rows, resultTokens: resultTokens.filter(tk => !resultIds.has(tk.id) || !ids.includes(tk.id)) });
+    setSelected(new Set());
+    return true;
+  };
+  const copySelectedTokens = () => {
+    const toks = allTokens.filter(tk => selected.has(tk.id));
+    if (!toks.length) return false;
+    clipboardRef.current = toks.map(tk => ({ ...tk }));
+    setClipboard(clipboardRef.current);
+    return true;
+  };
+  const pasteTokens = () => {
+    if (!clipboardRef.current.length) return false;
+    const copies = cloneTokensForResult(clipboardRef.current);
+    applyDraft({ rows, resultTokens: insertTokensAt(resultTokens, copies, pasteIndexRef.current) });
+    setSelected(new Set(copies.map(tk => tk.id)));
+    return true;
+  };
+  const reverseSelectedTokens = () => {
+    if (!selected.size) return false;
+    let changed = false;
+    const nextRows = rows.map(row => {
+      const idxs = row.tokens.map((tk, i) => selected.has(tk.id) ? i : -1).filter(i => i >= 0);
+      if (idxs.length < 2) return row;
+      changed = true;
+      const tokens = row.tokens.slice();
+      const vals = idxs.map(i => row.tokens[i]);
+      idxs.forEach((pos, k) => { tokens[pos] = vals[vals.length - 1 - k]; });
+      return { ...row, tokens };
+    });
+    let nextResult = resultTokens;
+    const ridx = resultTokens.map((tk, i) => selected.has(tk.id) ? i : -1).filter(i => i >= 0);
+    if (ridx.length >= 2) {
+      changed = true;
+      nextResult = resultTokens.slice();
+      const vals = ridx.map(i => resultTokens[i]);
+      ridx.forEach((pos, k) => { nextResult[pos] = vals[vals.length - 1 - k]; });
+    }
+    if (!changed) return false;
+    applyDraft({ rows: nextRows, resultTokens: nextResult });
+    return true;
+  };
+  actionStepRef.current = (action) => {
+    switch (action) {
+      case 'copy': return copySelectedTokens();
+      case 'paste': return pasteTokens();
+      case 'delete': return deleteSelectedResult();
+      case 'reverse': return reverseSelectedTokens();
+    }
   };
 
   const onContentDown = (e: ReactPointerEvent) => {
     if (e.button !== 0) return;
     const p = localPoint(e.clientX, e.clientY);
+    pointerClientRef.current = { x: e.clientX, y: e.clientY };
+    setHoverLocal(p);
     const additive = e.shiftKey || e.ctrlKey || e.metaKey;
     if (!additive) setSelected(new Set());
     contentRef.current?.setPointerCapture(e.pointerId);
@@ -271,8 +422,10 @@ export function MergeOrderDialog() {
   };
 
   const onContentMove = (e: ReactPointerEvent) => {
-    if (!drag || drag.pointerId !== e.pointerId) return;
     const p = localPoint(e.clientX, e.clientY);
+    pointerClientRef.current = { x: e.clientX, y: e.clientY };
+    setHoverLocal(p);
+    if (!drag || drag.pointerId !== e.pointerId) return;
     if (drag.kind === 'tokens') {
       const moved = drag.moved || Math.abs(p.x - drag.startX) + Math.abs(p.y - drag.startY) > 3;
       setDrag({ ...drag, x: p.x, y: p.y, moved });
@@ -280,22 +433,34 @@ export function MergeOrderDialog() {
       setDrag({ ...drag, x: p.x, y: p.y });
     }
   };
+  // v728: 框选到滚动容器边缘时自动滚动 (按住不动也持续滚动), 并同步更新框选终点
+  const boxPointerId = drag?.kind === 'box' ? drag.pointerId : null;
+  useEffect(() => {
+    if (boxPointerId === null) return;
+    const timer = setInterval(() => {
+      const sc = scrollRef.current;
+      const p = pointerClientRef.current;
+      if (!sc || !p) return;
+      const r = sc.getBoundingClientRect();
+      const margin = 32, step = 18;
+      const dx = p.x < r.left + margin ? -step : p.x > r.right - margin ? step : 0;
+      const dy = p.y < r.top + margin ? -step : p.y > r.bottom - margin ? step : 0;
+      if (!dx && !dy) return;
+      const beforeL = sc.scrollLeft, beforeT = sc.scrollTop;
+      sc.scrollLeft += dx;
+      sc.scrollTop += dy;
+      if (sc.scrollLeft !== beforeL || sc.scrollTop !== beforeT) {
+        const lp = localPoint(p.x, p.y);
+        setDrag(d => d && d.kind === 'box' && d.pointerId === boxPointerId ? { ...d, x: lp.x, y: lp.y } : d);
+      }
+    }, 16);
+    return () => clearInterval(timer);
+  }, [boxPointerId]);
 
   const finishDrag = (e: ReactPointerEvent) => {
     if (!drag || drag.pointerId !== e.pointerId) return;
     if (drag.kind === 'box') {
-      const minX = Math.min(drag.startX, drag.x), maxX = Math.max(drag.startX, drag.x);
-      const minY = Math.min(drag.startY, drag.y), maxY = Math.max(drag.startY, drag.y);
-      const hits: string[] = [];
-      const hitRow = (tokens: MergeToken[], rowIndex: number) => {
-        tokens.forEach((tok, ti) => {
-          const cx = LABEL_W + PAD + ti * spacing + pointSize / 2;
-          const cy = rowIndex * rowH + rowH / 2;
-          if (cx >= minX && cx <= maxX && cy >= minY && cy <= maxY) hits.push(tok.id);
-        });
-      };
-      baseRows.forEach((row, ri) => hitRow(row.tokens, ri));
-      hitRow(baseResult, baseRows.length); // v727: 合成排也参与框选
+      const hits = [...boxHitsFor(drag)];
       // 普通框选在按下时已清空旧选区; Shift/Ctrl 按住时保留旧选区并加选
       setSelected(prev => (drag.additive ? new Set([...prev, ...hits]) : new Set(hits)));
       setDrag(null);
@@ -310,15 +475,23 @@ export function MergeOrderDialog() {
     // 用松开瞬间的指针位置重算目标排/插入下标, 避免最后一次移动状态尚未提交时落点偏差
     const p = localPoint(e.clientX, e.clientY);
     const ids = new Set(drag.ids);
-    const moved: MergeToken[] = [];
-    for (const r of rows) for (const tk of r.tokens) if (ids.has(tk.id)) moved.push(tk);
-    for (const tk of resultTokens) if (ids.has(tk.id)) moved.push(tk);
+    const movedResult = resultTokens.filter(tk => ids.has(tk.id));
+    if (drag.fromResult) {
+      const remaining = resultTokens.filter(tk => !ids.has(tk.id));
+      const finalDrop = computeDrop(p.x, p.y, rows, remaining, true);
+      if (finalDrop?.result) applyDraft({ rows, resultTokens: insertTokensAt(remaining, movedResult, finalDrop.index) });
+      setDrag(null);
+      return;
+    }
+    const movedSource = rows.flatMap(r => r.tokens.filter(tk => ids.has(tk.id)));
     const remainingRows = rowsWithout(rows, drag.ids);
     const remainingResult = resultTokens.filter(tk => !ids.has(tk.id));
     const finalDrop = computeDrop(p.x, p.y, remainingRows, remainingResult);
     if (finalDrop) {
       if (finalDrop.result) {
-        applyDraft({ rows: remainingRows, resultTokens: insertTokensAt(remainingResult, moved, finalDrop.index) });
+        // v728: 拖入合成排复制令牌 (新 id); 源排保持原样, 序号不变
+        const copies = cloneTokensForResult(movedSource);
+        applyDraft({ rows, resultTokens: insertTokensAt(remainingResult, copies, finalDrop.index) });
       } else {
         applyDraft({ rows: moveTokens(rows, drag.ids, finalDrop.key, finalDrop.index), resultTokens: remainingResult });
       }
@@ -343,14 +516,17 @@ export function MergeOrderDialog() {
   if (!bm) return null;
 
   const renderToken = (tok: MergeToken, ti: number, inResult: boolean) => {
-    const isSel = selected.has(tok.id);
+    const isSelectedReal = selected.has(tok.id);
+    const isBoxPreview = !!boxPreviewIds?.has(tok.id);
+    const isSel = isSelectedReal || isBoxPreview;
     const isRed = tok.count >= 2;
     return (
       <div
         key={tok.id}
         data-merge-token={tok.id}
         data-merge-source={tok.sourceOrder}
-        data-merge-selected={isSel ? '1' : '0'}
+        data-merge-selected={isSelectedReal ? '1' : '0'}
+        data-merge-box-preview={isBoxPreview ? '1' : '0'}
         data-merge-anchor={isRed ? 'red' : 'white'}
         data-merge-in-result={inResult ? '1' : '0'}
         title={`${t('convert.merge_order_source', 'Slider {n}', { n: tok.sourceOrder + 1 })} · (${tok.x.toFixed(1)}, ${tok.y.toFixed(1)}) · ${isRed ? t('convert.merge_anchor_red', 'Red anchor') : t('convert.merge_anchor_white', 'White anchor')}${tok.count > 1 ? ` · ×${tok.count}` : ''}`}
@@ -377,7 +553,7 @@ export function MergeOrderDialog() {
       title={t('convert.merge_order_title', 'Merge Sliders in Custom Anchor Order')}
       testid="mergeOrder" width={900} onClose={() => store.closeConversion()}>
       <div className="text-white/55 leading-relaxed">
-        {t('convert.merge_order_hint', 'Each selected slider is one row. Drag points, or box-select several and drag them between two points of another row to insert. Every point that comes after the insertion position shifts back. When all points are in one row, merge in that order. Colors show which slider each point came from. The canvas always previews the current row order, and the drop position while dragging. A dedicated Result row sits at the bottom: drop points there to build the final order; right-click a point there to delete it, middle-click to toggle a white/red anchor. Numbers on points show their position in the row.')}
+        {t('convert.merge_order_hint', 'Each selected slider is one row. Drag points, or box-select several and drag them between two points of another row to insert. Every point that comes after the insertion position shifts back. When all points are in one row, merge in that order. Colors show which slider each point came from. The canvas always previews the current row order, and the drop position while dragging. A Result row sits at the bottom: dropping points there copies them, so the source rows keep all original points and numbers; right-click deletes a point there and middle-click toggles a white/red anchor. Numbers on points show their position in the row.')}
       </div>
       <div className="flex items-center gap-5 flex-wrap">
         <ConversionRow label={t('convert.merge_order_spacing', 'Spacing')} labelClass="w-20">
@@ -393,7 +569,7 @@ export function MergeOrderDialog() {
         <span data-conv="merge-selected-count">{t('convert.merge_order_selected', '{n} points selected', { n: liveSelected })}</span>
         <span data-conv="merge-row-count">{t('convert.merge_order_rows_left', '{n} rows left', { n: rows.length })}</span>
       </div>
-      <div className="overflow-x-auto overflow-y-visible rounded border border-white/10 bg-black/25" data-conv="merge-order-canvas">
+      <div ref={scrollRef} className="overflow-x-auto overflow-y-visible rounded border border-white/10 bg-black/25" data-conv="merge-order-canvas">
         <div
           ref={contentRef}
           className="relative select-none touch-none"
@@ -402,6 +578,7 @@ export function MergeOrderDialog() {
           onPointerMove={onContentMove}
           onPointerUp={finishDrag}
           onPointerCancel={cancelDrag}
+          onPointerLeave={() => { if (!drag) { setHoverLocal(null); pointerClientRef.current = null; } }}
           data-merge-content data-merge-token-count={allTokens.length}>
           {baseRows.map((row, ri) => {
             const srcs = [...new Set(row.tokens.map(tk => tk.sourceOrder))].sort((a, b) => a - b);
@@ -410,7 +587,12 @@ export function MergeOrderDialog() {
             return (
               <div key={row.key} data-merge-row={row.key} className="absolute left-0 right-0"
                 style={{ top: ri * rowH, height: rowH }}>
-                <div className="absolute top-1/2 -translate-y-1/2" style={{ left: 10, width: LABEL_W - 16 }}>
+                <div className={`absolute top-1/2 -translate-y-1/2 cursor-pointer rounded px-1 -mx-1 hover:bg-white/5 ${soloKey === row.key ? 'ring-1 ring-sky-300/70' : ''}`}
+                  style={{ left: 10, width: LABEL_W - 16 }}
+                  data-merge-solo-row={row.key} data-merge-solo={soloKey === row.key ? '1' : '0'}
+                  title={t('convert.merge_solo_tip', 'Click to show only this slider (click again to cancel)')}
+                  onPointerDown={e => e.stopPropagation()}
+                  onClick={() => setSoloKey(k => k === row.key ? null : row.key)}>
                   <div className="text-white/60" data-merge-row-label>{t('convert.merge_order_row', 'Row {n}', { n: ri + 1 })}</div>
                   <div className="flex items-center gap-1 mt-0.5">
                     {srcs.map(s => (
@@ -428,10 +610,15 @@ export function MergeOrderDialog() {
             );
           })}
           {/* v727: 合成排 — 最终锚点顺序的编辑区 */}
-          <div data-merge-result-row="1" className="absolute left-0 right-0 border-t border-dashed border-pink-400/25 bg-pink-400/5"
+          <div data-merge-result-row="1" className="absolute left-0 right-0 border-t border-white/10 bg-white/[0.025]"
             style={{ top: baseRows.length * rowH, height: rowH }}>
-            <div className="absolute top-1/2 -translate-y-1/2" style={{ left: 10, width: LABEL_W - 16 }}>
-              <div className="text-pink-200/80 font-semibold" data-merge-result-label>{t('convert.merge_result_row', 'Result row')}</div>
+            <div className={`absolute top-1/2 -translate-y-1/2 cursor-pointer rounded px-1 -mx-1 hover:bg-white/5 ${soloKey === 'result' ? 'ring-1 ring-sky-300/70' : ''}`}
+              style={{ left: 10, width: LABEL_W - 16 }}
+              data-merge-solo-row="result" data-merge-solo={soloKey === 'result' ? '1' : '0'}
+              title={t('convert.merge_solo_tip', 'Click to show only this slider (click again to cancel)')}
+              onPointerDown={e => e.stopPropagation()}
+              onClick={() => setSoloKey(k => k === 'result' ? null : 'result')}>
+              <div className="text-white/70 font-medium" data-merge-result-label>{t('convert.merge_result_row', 'Result row')}</div>
               <div className="text-white/35 text-[10px]">{baseResult.length ? t('convert.merge_result_count', '{n} points', { n: baseResult.length }) : t('convert.merge_result_empty_short', 'Drop points here')}</div>
             </div>
             {baseResult.length > 1 && (
@@ -443,7 +630,7 @@ export function MergeOrderDialog() {
             {!baseResult.length && (
               <div className="absolute top-1/2 -translate-y-1/2 text-white/35 pointer-events-none" data-merge-result-hint
                 style={{ left: LABEL_W + PAD }}>
-                {t('convert.merge_result_empty', 'Drag points here to build the result order. Right-click deletes a point; middle-click toggles white/red anchor.')}
+                {t('convert.merge_result_empty', 'Drag points here to build the result order (drops copy; source rows keep the originals). Right-click deletes a point; middle-click toggles white/red anchor.')}
               </div>
             )}
             {baseResult.map((tok, ti) => renderToken(tok, ti, true))}
@@ -456,6 +643,10 @@ export function MergeOrderDialog() {
           {drop && (
             <div data-merge-drop="1" className="pointer-events-none absolute z-20 rounded bg-amber-300"
               style={{ left: dropLeft, top: dropTop + 4, width: 3, height: rowH - 8 }} />
+          )}
+          {showPasteDrop && (
+            <div data-merge-paste-drop="1" className="pointer-events-none absolute z-20 rounded bg-yellow-300"
+              style={{ left: Math.max(2, LABEL_W + PAD + pasteIndex * spacing - (spacing - pointSize) / 2 - 1), top: rows.length * rowH + 4, width: 3, height: rowH - 8 }} />
           )}
           {boxRect && (
             <div className="pointer-events-none absolute z-20 border border-sky-300 bg-sky-300/10"
@@ -499,7 +690,7 @@ export function MergeOrderDialog() {
         {' '}
         {t('convert.merge_order_box_hint', 'Drag on empty space to box-select several points; Shift/Ctrl+click a point to add it.')}
         {' '}
-        {t('convert.merge_order_undo_hint', 'Ctrl+Z / Ctrl+Y undo and redo the edits in this window.')}
+        {t('convert.merge_order_undo_hint', 'Ctrl+Z / Ctrl+Y undo and redo; Ctrl+C / Ctrl+V copy and paste into the result row; Delete or right-click removes selected points; Ctrl+G reverses the selected group.')}
       </div>
       {previewMerged && (
         <div className="text-white/45" data-conv="merge-order-summary" data-merge-live={finalReady ? 'final' : 'tentative'}>

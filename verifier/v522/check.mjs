@@ -103,8 +103,10 @@ console.log('== B: CDP 绿线应用/取消 + 红线应用/undo');
     assert(out.greenApplied.every(p => p.sv === 1.5 && p.volume === 77), `全部绿线应用 SV/音量 (${JSON.stringify(out.greenApplied)})`);
     assert(out.greenUndone.every(p => p.volume === 50 && (p.sv === 1 || p.sv === 2)), '一次 undo 还原全部绿线');
     assert(out.redOpen, '红线批量修改按钮打开弹窗');
-    assert(out.redApplied.every(p => p.bpm === 120 && p.meter === 6 && p.sampleSet === 3 && p.volume === 66 && p.effects === 1),
-      `全部红线应用 BPM/拍号/音效 (${JSON.stringify(out.redApplied)})`);
+    // v728: 未改动的 BPM 字段不强制写入 (第三条 100 BPM 保持原值); 改动过的 meter/sampleSet/volume/kiai 应用到全部红线
+    assert(out.redApplied[0].bpm === 120 && out.redApplied[1].bpm === 100
+      && out.redApplied.every(p => p.meter === 6 && p.sampleSet === 3 && p.volume === 66 && p.effects === 1),
+      `红线只应用调整过的字段 (${JSON.stringify(out.redApplied)})`);
     assert(out.redUndone.some(p => p.bpm === 120 && p.meter === 4) && out.redUndone.some(p => p.bpm === 100 && p.meter === 4)
       && out.redUndone.every(p => p.sampleSet === 2 && p.volume === 50 && p.effects === 0), '一次 undo 还原全部红线');
 
